@@ -398,3 +398,7 @@ document.querySelectorAll('#outRouteGroup .route-card').forEach(btn => {
         if (mode === 'bt' && window.AndroidAudio.setOutputBluetooth) window.AndroidAudio.setOutputBluetooth();
     });
 });
+
+// Isi tahun copyright secara otomatis sesuai jam perangkat
+const yearEl = document.getElementById('autoYear');
+if (yearEl) yearEl.innerText = new Date().getFullYear();

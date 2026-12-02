@@ -82,3 +82,21 @@ input[type="range"]{width:100%;accent-color:var(--accent);margin-top:8px;height:
     line-height: 1.35;
     margin-top: 2px;
 }
+
+/* Footer Copyright & Powered By di Bawah Menu Setting */
+.setting-footer-credit {
+    text-align: center;
+    padding: 14px 10px 6px;
+    margin-top: 8px;
+    border-top: 1px solid #1f2538;
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    line-height: 1.5;
+}
+.setting-footer-credit .powered-text {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 0.72rem;
+    margin-top: 2px;
+    letter-spacing: 0.3px;
+}
