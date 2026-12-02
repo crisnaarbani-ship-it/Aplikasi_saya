@@ -160,3 +160,114 @@ window.addEventListener('DOMContentLoaded',async()=>{
     if(se){if(se.music)document.querySelectorAll('input[data-type="music"]').forEach((s,i)=>{if(se.music[i]!==undefined){s.value=se.music[i];s.dispatchEvent(new Event('input'));}});if(se.mic)document.querySelectorAll('input[data-type="mic"]').forEach((s,i)=>{if(se.mic[i]!==undefined){s.value=se.mic[i];s.dispatchEvent(new Event('input'));}});}
     await openMediaDB();if(mediaDB){mediaDB.transaction('tracks','readonly').objectStore('tracks').getAll().onsuccess=e=>{const its=e.target.result||[];if(its.length){playlistData=its.map(x=>({id:x.id,name:x.name,type:x.type,url:URL.createObjectURL(x.blob)}));renderPlaylist();mediaElement.src=playlistData[0].url;document.getElementById('trackTitle').innerText=playlistData[0].name;document.getElementById('videoPlaceholder').style.display=playlistData[0].type.includes('video')?'none':'flex';}};}
 });
+
+// 1. Notifikasi Dasar Bersih (Tanpa teks https://localhost)
+window.alert = function(msg) {
+    let toast = document.getElementById('customAppToast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'customAppToast';
+        toast.className = 'app-toast';
+        document.body.appendChild(toast);
+    }
+    toast.innerText = msg;
+    toast.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+};
+
+// 2. DSP Noise Cancelling (Peredam Desis Output & Mic)
+let hissLowPassFilter = null;
+function applyNoiseCancelDSP() {
+    const isOn = document.getElementById('toggleNoiseCancel').checked;
+    const lvl = parseInt(document.getElementById('noiseCancelLevel').value, 10);
+    document.getElementById('valNoiseCancel').innerText = isOn ? lvl + '%' : 'OFF';
+    if (audioCtx && trebleFilter) {
+        if (!hissLowPassFilter) {
+            hissLowPassFilter = audioCtx.createBiquadFilter();
+            hissLowPassFilter.type = 'lowpass';
+            hissLowPassFilter.Q.value = 0.7;
+            try {
+                trebleFilter.disconnect();
+                trebleFilter.connect(hissLowPassFilter);
+                hissLowPassFilter.connect(audioCtx.destination);
+            } catch (e) {}
+        }
+        hissLowPassFilter.frequency.value = isOn ? Math.max(4500, 18000 - (lvl * 125)) : 22000;
+    }
+}
+document.getElementById('toggleNoiseCancel').addEventListener('change', applyNoiseCancelDSP);
+document.getElementById('noiseCancelLevel').addEventListener('input', applyNoiseCancelDSP);
+
+document.getElementById('btnSaveTone').addEventListener('click', () => {
+    localStorage.setItem('pk_nc_settings', JSON.stringify({
+        enabled: document.getElementById('toggleNoiseCancel').checked,
+        level: document.getElementById('noiseCancelLevel').value
+    }));
+});
+
+// 3. Detail Lokasi Folder Lengkap
+document.getElementById('folderSelectInput').addEventListener('change', (e) => {
+    const all = Array.from(e.target.files);
+    const mo = all.filter(f => (f.type && (f.type.startsWith('audio/') || f.type.startsWith('video/'))) || MEDIA_EXT_OK.test(f.name));
+    if (!mo.length) return;
+    let vidCount = 0, audCount = 0, totalBytes = 0;
+    mo.forEach(f => {
+        totalBytes += f.size || 0;
+        const isV = (f.type && f.type.startsWith('video/')) || /\.(mp4|mkv|webm|avi|mov|3gp|ts)$/i.test(f.name);
+        if (isV) vidCount++; else audCount++;
+    });
+    const rp = mo[0].webkitRelativePath || '';
+    const folderName = rp.includes('/') ? rp.split('/')[0] : 'Folder Media Terpilih';
+    const subPath = rp.includes('/') ? rp.substring(0, rp.lastIndexOf('/')) : folderName;
+    const sizeMB = (totalBytes / (1024 * 1024)).toFixed(1);
+    const detailText = 'Lokasi: /Internal Storage/' + subPath + '\nIsi: ' + vidCount + ' Video, ' + audCount + ' Audio (' + sizeMB + ' MB)';
+    localStorage.setItem('pk_saved_folder', '📁 ' + folderName);
+    localStorage.setItem('pk_saved_folder_detail', detailText);
+    document.getElementById('savedFolderName').innerText = '📁 ' + folderName;
+    document.getElementById('savedFolderDetail').innerText = detailText;
+});
+
+// 4. Kamus 16 Bahasa Internasional & Daerah
+const FULL_I18N = {
+    id: { lbl_folder: '4. Lokasi Folder Media', btn_pick_folder: 'Pilih Folder', lbl_lang: '5. Bahasa Aplikasi', lbl_bg: '6. Background & Notifikasi', lbl_nc: 'Noise Cancelling (Peredam Desis)', nc_title: 'Aktifkan Peredam Noise', nc_sub: 'Redam desis latar pada audio & mic', nc_level: 'Tingkat Peredam Noise', btn_save: 'Simpan Pengaturan', btn_save_short: 'Simpan' },
+    en: { lbl_folder: '4. Media Folder Location', btn_pick_folder: 'Select Folder', lbl_lang: '5. App Language', lbl_bg: '6. Background & Notification', lbl_nc: 'Noise Cancelling (Hiss Filter)', nc_title: 'Enable Noise Reduction', nc_sub: 'Reduce background hiss on audio & mic', nc_level: 'Noise Reduction Level', btn_save: 'Save Settings', btn_save_short: 'Save' },
+    ms: { lbl_folder: '4. Lokasi Folder Media', btn_pick_folder: 'Pilih Folder', lbl_lang: '5. Bahasa Aplikasi', lbl_bg: '6. Latar Belakang & Notifikasi', lbl_nc: 'Pembatalan Hingar (Noise Cancel)', nc_title: 'Aktifkan Penapis Hingar', nc_sub: 'Kurangkan bunyi desis pada audio & mic', nc_level: 'Tahap Penapis Hingar', btn_save: 'Simpan Tetapan', btn_save_short: 'Simpan' },
+    ar: { lbl_folder: '4. موقع مجلد الوسائط', btn_pick_folder: 'اختر مجلد', lbl_lang: '5. لغة التطبيق', lbl_bg: '6. الخلفية والإشعارات', lbl_nc: 'إلغاء الضوضاء', nc_title: 'تفعيل تقليل الضوضاء', nc_sub: 'تقليل التشويش في الصوت والميكروفون', nc_level: 'مستوى تقليل الضوضاء', btn_save: 'حفظ الإعدادات', btn_save_short: 'حفظ' },
+    zh: { lbl_folder: '4. 媒体文件夹位置', btn_pick_folder: '选择文件夹', lbl_lang: '5. 应用语言', lbl_bg: '6. 后台与通知', lbl_nc: '智能降噪 (Noise Cancelling)', nc_title: '开启降噪功能', nc_sub: '消除音频和麦克风背景底噪', nc_level: '降噪强度', btn_save: '保存设置', btn_save_short: '保存' },
+    ja: { lbl_folder: '4. メディアフォルダの場所', btn_pick_folder: 'フォルダ選択', lbl_lang: '5. アプリの言語', lbl_bg: '6. バックグラウンドと通知', lbl_nc: 'ノイズキャンセリング', nc_title: 'ノイズ低減を有効化', nc_sub: '音声とマイクの雑音を低減', nc_level: 'ノイズ低減レベル', btn_save: '設定を保存', btn_save_short: '保存' },
+    ko: { lbl_folder: '4. 미디어 폴더 위치', btn_pick_folder: '폴더 선택', lbl_lang: '5. 앱 언어', lbl_bg: '6. 백그라운드 및 알림', lbl_nc: '노이즈 캔슬링', nc_title: '노이즈 감소 활성화', nc_sub: '오디오 및 마이크 배경 잡음 제거', nc_level: '노이즈 감소 수준', btn_save: '설정 저장', btn_save_short: '저장' },
+    es: { lbl_folder: '4. Ubicación de Carpeta', btn_pick_folder: 'Elegir Carpeta', lbl_lang: '5. Idioma de la App', lbl_bg: '6. Segundo Plano y Notificaciones', lbl_nc: 'Cancelación de Ruido', nc_title: 'Activar Reducción de Ruido', nc_sub: 'Reduce el ruido de fondo en audio y mic', nc_level: 'Nivel de Reducción', btn_save: 'Guardar Ajustes', btn_save_short: 'Guardar' },
+    fr: { lbl_folder: '4. Emplacement du Dossier', btn_pick_folder: 'Choisir Dossier', lbl_lang: '5. Langue de l’Application', lbl_bg: '6. Arrière-plan et Notifications', lbl_nc: 'Réduction de Bruit', nc_title: 'Activer la Réduction de Bruit', nc_sub: 'Réduit le souffle sur audio et micro', nc_level: 'Niveau de Réduction', btn_save: 'Enregistrer', btn_save_short: 'Sauver' },
+    de: { lbl_folder: '4. Medienordner-Speicherort', btn_pick_folder: 'Ordner wählen', lbl_lang: '5. App-Sprache', lbl_bg: '6. Hintergrund & Benachrichtigungen', lbl_nc: 'Rauschunterdrückung', nc_title: 'Rauschfilter aktivieren', nc_sub: 'Hintergrundrauschen reduzieren', nc_level: 'Filterstärke', btn_save: 'Einstellungen speichern', btn_save_short: 'Speichern' },
+    ru: { lbl_folder: '4. Папка с медиафайлами', btn_pick_folder: 'Выбрать папку', lbl_lang: '5. Язык приложения', lbl_bg: '6. Фон и уведомления', lbl_nc: 'Шумоподавление', nc_title: 'Включить шумоподавление', nc_sub: 'Убрать фоновый шум звука и микрофона', nc_level: 'Уровень подавления', btn_save: 'Сохранить настройки', btn_save_short: 'Сохранить' },
+    hi: { lbl_folder: '4. मीडिया फ़ोल्डर स्थान', btn_pick_folder: 'फ़ोल्डर चुनें', lbl_lang: '5. ऐप की भाषा', lbl_bg: '6. बैकग्राउंड और सूचनाएं', lbl_nc: 'नॉइज़ कैंसलिंग', nc_title: 'नॉइज़ रिडक्शन चालू करें', nc_sub: 'ऑडियो और माइक का शोर कम करें', nc_level: 'शोर कम करने का स्तर', btn_save: 'सेटिंग्स सहेजें', btn_save_short: 'सहेजें' },
+    pt: { lbl_folder: '4. Local da Pasta de Mídia', btn_pick_folder: 'Escolher Pasta', lbl_lang: '5. Idioma do Aplicativo', lbl_bg: '6. Segundo Plano e Notificações', lbl_nc: 'Cancelamento de Ruído', nc_title: 'Ativar Redução de Ruído', nc_sub: 'Reduz chiado no áudio e microfone', nc_level: 'Nível de Redução', btn_save: 'Salvar Configurações', btn_save_short: 'Salvar' },
+    th: { lbl_folder: '4. ตำแหน่งโฟลเดอร์สื่อ', btn_pick_folder: 'เลือกโฟลเดอร์', lbl_lang: '5. ภาษาของแอป', lbl_bg: '6. พื้นหลังและการแจ้งเตือน', lbl_nc: 'ตัดเสียงรบกวน (Noise Cancel)', nc_title: 'เปิดใช้งานการลดเสียงรบกวน', nc_sub: 'ลดเสียงซ่าในเสียงเพลงและไมค์', nc_level: 'ระดับการลดเสียงรบกวน', btn_save: 'บันทึกการตั้งค่า', btn_save_short: 'บันทึก' },
+    vi: { lbl_folder: '4. Vị trí Thư mục Media', btn_pick_folder: 'Chọn Thư mục', lbl_lang: '5. Ngôn ngữ Ứng dụng', lbl_bg: '6. Chạy nền & Thông báo', lbl_nc: 'Khử tiếng ồn (Noise Cancel)', nc_title: 'Bật Khử tiếng ồn', nc_sub: 'Giảm tiếng sôi nền trên nhạc & mic', nc_level: 'Mức độ khử ồn', btn_save: 'Lưu Cài đặt', btn_save_short: 'Lưu' },
+    jv: { lbl_folder: '4. Panggonan Folder Media', btn_pick_folder: 'Pilih Folder', lbl_lang: '5. Basa Aplikasi', lbl_bg: '6. Latar Mburi & Notifikasi', lbl_nc: 'Peredam Swara Kemresek', nc_title: 'Aktifake Peredam Noise', nc_sub: 'Ngurangi swara desis ing audio & mic', nc_level: 'Tingkat Peredam Noise', btn_save: 'Simpen Setelan', btn_save_short: 'Simpen' }
+};
+
+applyLanguage = function(l) {
+    const d = FULL_I18N[l] || FULL_I18N.id;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (d[k]) el.innerText = d[k];
+    });
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+    const ncSaved = JSON.parse(localStorage.getItem('pk_nc_settings') || 'null');
+    if (ncSaved) {
+        document.getElementById('toggleNoiseCancel').checked = ncSaved.enabled;
+        document.getElementById('noiseCancelLevel').value = ncSaved.level;
+    }
+    setTimeout(applyNoiseCancelDSP, 600);
+    const sf = localStorage.getItem('pk_saved_folder');
+    const sfd = localStorage.getItem('pk_saved_folder_detail');
+    if (sf) document.getElementById('savedFolderName').innerText = sf;
+    if (sfd) document.getElementById('savedFolderDetail').innerText = sfd;
+    const sl = localStorage.getItem('pk_lang') || 'id';
+    document.getElementById('langSelect').value = sl;
+    applyLanguage(sl);
+});

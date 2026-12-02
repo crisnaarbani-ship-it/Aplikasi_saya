@@ -67,7 +67,24 @@
 <div class="control-group"><h3>2. Input Mikrofon</h3><div class="routing-grid" id="micRouteGroup"><button class="route-card active" data-mic="hp"><span class="r-title">Mic HP</span><span class="r-sub">Internal</span></button><button class="route-card" data-mic="jack"><span class="r-title">Jack Kabel</span><span class="r-sub">Mic 3.5mm</span></button><button class="route-card" data-mic="bt"><span class="r-title">Bluetooth</span><span class="r-sub">Headset BT</span></button></div><p id="routeStatusInfo" class="hint-text" style="margin-top:8px;color:#00e5ff;">Terkunci: Mic HP -> Output Bluetooth</p></div>
 <div class="control-group"><h3>3. Output Audio</h3><div class="routing-grid" id="outRouteGroup"><button class="route-card active" data-out="bt"><span class="r-title">Bluetooth</span><span class="r-sub">Ampli / BT</span></button><button class="route-card" data-out="jack"><span class="r-title">Jack Kabel</span><span class="r-sub">AUX / Kabel</span></button><button class="route-card" data-out="speaker"><span class="r-title">Speaker HP</span><span class="r-sub">Internal</span></button></div></div>
 <div class="control-group"><h3 data-i18n="lbl_folder">4. Lokasi Folder Media</h3><div class="switch-row" style="border:none;padding-bottom:4px;"><div class="switch-info"><span class="s-title" id="savedFolderName">Belum ada folder dipilih</span><span class="s-sub" data-i18n="sub_folder">Otomatis diingat saat aplikasi dibuka ulang</span></div><label for="folderSelectInput" class="btn-primary" style="width:auto;padding:8px 12px;font-size:.76rem;cursor:pointer;" data-i18n="btn_pick_folder">Pilih Folder</label><input type="file" id="folderSelectInput" webkitdirectory directory multiple hidden></div></div>
-<div class="control-group"><h3 data-i18n="lbl_lang">5. Bahasa Aplikasi</h3><select id="langSelect" class="lang-select"><option value="id">Bahasa Indonesia</option><option value="en">English</option><option value="ms">Bahasa Melayu</option></select></div>
+<div class="control-group"><h3 data-i18n="lbl_lang">5. Bahasa Aplikasi</h3><select id="langSelect" class="lang-select">
+        <option value="id">🇮🇩 Bahasa Indonesia</option>
+        <option value="en">🇺🇸 English (International)</option>
+        <option value="ms">🇲🇾 Bahasa Melayu</option>
+        <option value="ar">🇸🇦 العربية (Arabic)</option>
+        <option value="zh">🇨🇳 中文 (Chinese)</option>
+        <option value="ja">🇯🇵 日本語 (Japanese)</option>
+        <option value="ko">🇰🇷 한국어 (Korean)</option>
+        <option value="es">🇪🇸 Español (Spanish)</option>
+        <option value="fr">🇫🇷 Français (French)</option>
+        <option value="de">🇩🇪 Deutsch (German)</option>
+        <option value="ru">🇷🇺 Русский (Russian)</option>
+        <option value="hi">🇮🇳 हिन्दी (Hindi)</option>
+        <option value="pt">🇧🇷 Português (Portuguese)</option>
+        <option value="th">🇹🇭 ไทย (Thai)</option>
+        <option value="vi">🇻🇳 Tiếng Việt (Vietnamese)</option>
+        <option value="jv">🇮🇩 Basa Jawa</option>
+    </select></div>
 <div class="control-group"><h3 data-i18n="lbl_bg">6. Background & Notifikasi</h3>
 <div class="switch-row"><div class="switch-info"><span class="s-title">Background (Layar Mati)</span><span class="s-sub">Tetap jalan saat layar terkunci</span></div><label class="toggle-switch"><input type="checkbox" id="toggleBgService" checked><span class="slider-round"></span></label></div>
 <div class="switch-row"><div class="switch-info"><span class="s-title">Notifikasi Media</span><span class="s-sub">Kontrol di panel notifikasi</span></div><label class="toggle-switch"><input type="checkbox" id="toggleNotif" checked><span class="slider-round"></span></label></div>
@@ -83,6 +100,18 @@
 <label>Bass <span id="valBass">0 dB</span></label><input type="range" id="toneBass" min="-15" max="15" step="1" value="0">
 <label>Middle <span id="valMid">0 dB</span></label><input type="range" id="toneMid" min="-15" max="15" step="1" value="0">
 <label>Treble <span id="valTreble">0 dB</span></label><input type="range" id="toneTreble" min="-15" max="15" step="1" value="0">
+</div>
+<div class="control-group">
+    <h3 data-i18n="lbl_nc">Noise Cancelling (Peredam Desis)</h3>
+    <div class="switch-row" style="padding:6px 0 10px;border-bottom:1px solid #1f2538;">
+        <div class="switch-info">
+            <span class="s-title" data-i18n="nc_title">Aktifkan Peredam Noise</span>
+            <span class="s-sub" data-i18n="nc_sub">Redam desis latar pada audio & mic</span>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" id="toggleNoiseCancel" checked><span class="slider-round"></span></label>
+    </div>
+    <label><span data-i18n="nc_level">Tingkat Peredam Noise</span> <span id="valNoiseCancel">50%</span></label>
+    <input type="range" id="noiseCancelLevel" min="0" max="100" step="5" value="50">
 </div>
 <button id="btnSaveTone" class="btn-primary" style="margin-top:4px;" data-i18n="btn_save">Simpan Pengaturan</button>
 </section>
