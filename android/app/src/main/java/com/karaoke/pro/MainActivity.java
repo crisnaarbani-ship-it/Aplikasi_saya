@@ -1,5 +1,5 @@
 package com.karaoke.pro;
-import android.Manifest; import android.app.Activity; import android.content.*; import android.media.*; import android.net.Uri; import android.os.*; import android.view.View; import android.webkit.*;
+import android.Manifest; import android.app.Activity; import android.content.*; import android.content.pm.PackageManager; import android.media.*; import android.net.Uri; import android.os.*; import android.view.View; import android.webkit.*;
 import androidx.activity.result.ActivityResultLauncher; import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.app.ActivityCompat; import androidx.documentfile.provider.DocumentFile;
 import com.getcapacitor.BridgeActivity;
@@ -28,18 +28,13 @@ public class MainActivity extends BridgeActivity {
                     DocumentFile dir = DocumentFile.fromTreeUri(this, treeUri);
                     if (dir != null && dir.isDirectory()) {
                         List<Uri> uris = new ArrayList<>();
-                        for (DocumentFile f : dir.listFiles()) {
-                            if (f.isFile() && f.getUri() != null) uris.add(f.getUri());
-                        }
+                        for (DocumentFile f : dir.listFiles()) { if (f.isFile() && f.getUri() != null) uris.add(f.getUri()); }
                         results = uris.toArray(new Uri[0]);
                     }
                 } else if (data.getClipData() != null) {
-                    int n = data.getClipData().getItemCount();
-                    results = new Uri[n];
+                    int n = data.getClipData().getItemCount(); results = new Uri[n];
                     for (int i = 0; i < n; i++) results[i] = data.getClipData().getItemAt(i).getUri();
-                } else if (treeUri != null) {
-                    results = new Uri[]{treeUri};
-                }
+                } else if (treeUri != null) results = new Uri[]{treeUri};
             }
             filePathCallback.onReceiveValue(results);
             filePathCallback = null;
@@ -50,6 +45,14 @@ public class MainActivity extends BridgeActivity {
             wv.addJavascriptInterface(new AudioBridge(), "AndroidAudio");
             final WebChromeClient defClient = wv.getWebChromeClient();
             wv.setWebChromeClient(new WebChromeClient() {
+                @Override public void onPermissionRequest(final PermissionRequest request) {
+                    runOnUiThread(() -> {
+                        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                            ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.RECORD_AUDIO}, 105);
+                        }
+                        request.grant(request.getResources());
+                    });
+                }
                 @Override public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> callback, FileChooserParams params) {
                     if (filePathCallback != null) filePathCallback.onReceiveValue(null);
                     filePathCallback = callback;
@@ -58,18 +61,10 @@ public class MainActivity extends BridgeActivity {
                         for (String t : params.getAcceptTypes()) { if (t != null && t.isEmpty()) isFolder = true; }
                     }
                     try {
-                        if (isFolder && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                            fileChooserLauncher.launch(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE));
-                        } else {
-                            Intent i = params.createIntent();
-                            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                            fileChooserLauncher.launch(i);
-                        }
+                        if (isFolder && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) fileChooserLauncher.launch(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE));
+                        else { Intent i = params.createIntent(); i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); fileChooserLauncher.launch(i); }
                         return true;
-                    } catch (Exception e) {
-                        filePathCallback = null;
-                        return defClient != null && defClient.onShowFileChooser(webView, callback, params);
-                    }
+                    } catch (Exception e) { filePathCallback = null; return defClient != null && defClient.onShowFileChooser(webView, callback, params); }
                 }
             });
         }
@@ -87,11 +82,30 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface public void setAudioRouting(String mic, String out, boolean micOn) {
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE); if (am == null) return;
             try {
+                // 1. Matikan semua jalur komunikasi lama terlebih dahulu
                 am.setBluetoothScoOn(false); am.stopBluetoothSco(); am.setSpeakerphoneOn(false);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) am.clearCommunicationDevice();
-                if (micOn && "bt".equals(mic)) { am.setMode(AudioManager.MODE_IN_COMMUNICATION); am.startBluetoothSco(); am.setBluetoothScoOn(true); }
-                else am.setMode(AudioManager.MODE_NORMAL);
-                if ("speaker".equals(out)) { am.setMode(AudioManager.MODE_IN_COMMUNICATION); am.setSpeakerphoneOn(true); }
+
+                // 2. Kunci hanya satu jalur aktif sesuai pilihan tombol
+                if (micOn) {
+                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                    if ("bt".equals(mic)) {
+                        am.startBluetoothSco(); am.setBluetoothScoOn(true);
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                            int t = d.getType();
+                            if ("bt".equals(mic) && (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET)) { am.setCommunicationDevice(d); break; }
+                            if ("jack".equals(mic) && (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_USB_HEADSET)) { am.setCommunicationDevice(d); break; }
+                            if ("hp".equals(mic) && "speaker".equals(out) && t == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { am.setCommunicationDevice(d); break; }
+                            if ("hp".equals(mic) && "bt".equals(out) && t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) { am.setCommunicationDevice(d); break; }
+                        }
+                    }
+                    am.setSpeakerphoneOn("speaker".equals(out));
+                } else {
+                    am.setMode("speaker".equals(out) ? AudioManager.MODE_IN_COMMUNICATION : AudioManager.MODE_NORMAL);
+                    am.setSpeakerphoneOn("speaker".equals(out));
+                }
             } catch (Exception e) {}
         }
     }
