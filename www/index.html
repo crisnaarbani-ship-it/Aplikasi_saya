@@ -27,7 +27,7 @@
 </div>
 <div id="mediaPopupMenu" class="media-popup-menu" style="display:none;">
 <button id="btnSpeed" class="popup-item">Speed: 1.0x</button>
-<label for="subInput" class="popup-item" id="lblSub">Sub: OFF</label><input type="file" id="subInput" accept=".vtt,.srt" hidden>
+<button type="button" class="popup-item" id="btnSubToggle">Sub: OFF</button><input type="file" id="subInput" accept=".vtt,.srt" hidden>
 <button id="btnZoom" class="popup-item">Zoom: Fit</button>
 <button id="btnRotate" class="popup-item">Rotasi: 0°</button>
 </div>
@@ -111,7 +111,7 @@
         <label class="toggle-switch"><input type="checkbox" id="toggleNoiseCancel" checked><span class="slider-round"></span></label>
     </div>
     <label><span data-i18n="nc_level">Tingkat Peredam Noise</span> <span id="valNoiseCancel">50%</span></label>
-    <input type="range" id="noiseCancelLevel" min="0" max="100" step="5" value="50">
+    <input type="range" id="noiseCancelLevel" min="0" max="100" step="1" value="50">
 </div>
 <button id="btnSaveTone" class="btn-primary" style="margin-top:4px;" data-i18n="btn_save">Simpan Pengaturan</button>
 </section>

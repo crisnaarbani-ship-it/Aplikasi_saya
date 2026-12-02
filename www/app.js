@@ -271,3 +271,107 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('langSelect').value = sl;
     applyLanguage(sl);
 });
+
+// =========================================================
+// PERBAIKAN SUBTITLE TOGGLE, SLIDER HALUS & DETAIL FOLDER
+// =========================================================
+
+// 1. Tombol Subtitle: Klik saat OFF -> cari file; Klik saat ON -> langsung matikan (OFF)
+const btnSub = document.getElementById('btnSubToggle');
+const subFileInp = document.getElementById('subInput');
+
+if (btnSub && subFileInp) {
+    btnSub.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (btnSub.classList.contains('active-chip')) {
+            // Matikan subtitle langsung
+            Array.from(mediaElement.querySelectorAll('track')).forEach(t => t.remove());
+            if (mediaElement.textTracks) {
+                for (let i = 0; i < mediaElement.textTracks.length; i++) {
+                    mediaElement.textTracks[i].mode = 'disabled';
+                }
+            }
+            btnSub.innerText = 'Sub: OFF';
+            btnSub.classList.remove('active-chip');
+            subFileInp.value = '';
+        } else {
+            // Buka pemilih file subtitle
+            subFileInp.click();
+        }
+    });
+
+    subFileInp.addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = (ev) => {
+            let c = ev.target.result;
+            if (f.name.toLowerCase().endsWith('.srt')) {
+                c = 'WEBVTT\n\n' + c.replace(/\r+/g, '').replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+            }
+            Array.from(mediaElement.querySelectorAll('track')).forEach(t => t.remove());
+            const tr = document.createElement('track');
+            tr.kind = 'subtitles';
+            tr.label = 'Sub';
+            tr.srclang = 'id';
+            tr.src = URL.createObjectURL(new Blob([c], { type: 'text/vtt' }));
+            tr.default = true;
+            mediaElement.appendChild(tr);
+            if (mediaElement.textTracks && mediaElement.textTracks[0]) {
+                mediaElement.textTracks[0].mode = 'showing';
+            }
+            btnSub.innerText = 'Sub: ON';
+            btnSub.classList.add('active-chip');
+        };
+        r.readAsText(f);
+    });
+}
+
+// 2. Cegah terjemahan bahasa menimpa teks detail folder yang sudah dipilih
+const origApplyLang = applyLanguage;
+applyLanguage = function(l) {
+    origApplyLang(l);
+    const savedDetail = localStorage.getItem('pk_saved_folder_detail');
+    const detailEl = document.getElementById('savedFolderDetail');
+    if (savedDetail && detailEl) {
+        detailEl.innerText = savedDetail;
+    }
+};
+
+// 3. Tampilkan detail lokasi & tempat folder secara langsung dan simpan permanen
+document.getElementById('folderSelectInput').addEventListener('change', (e) => {
+    const all = Array.from(e.target.files);
+    const mo = all.filter(f => (f.type && (f.type.startsWith('audio/') || f.type.startsWith('video/'))) || MEDIA_EXT_OK.test(f.name));
+    if (!mo.length) return;
+
+    let vidCount = 0, audCount = 0, totalBytes = 0;
+    mo.forEach(f => {
+        totalBytes += f.size || 0;
+        const isV = (f.type && f.type.startsWith('video/')) || /\.(mp4|mkv|webm|avi|mov|3gp|ts)$/i.test(f.name);
+        if (isV) vidCount++; else audCount++;
+    });
+
+    const rp = mo[0].webkitRelativePath || '';
+    const folderName = rp.includes('/') ? rp.split('/')[0] : 'Folder Media Terpilih';
+    const subPath = rp.includes('/') ? rp.substring(0, rp.lastIndexOf('/')) : folderName;
+    const sizeMB = (totalBytes / (1024 * 1024)).toFixed(1);
+    const detailText = 'Lokasi: /storage/emulated/0/' + subPath + '\nIsi: ' + vidCount + ' Video, ' + audCount + ' Audio (' + sizeMB + ' MB)';
+
+    localStorage.setItem('pk_saved_folder', '📁 ' + folderName);
+    localStorage.setItem('pk_saved_folder_detail', detailText);
+
+    const nameEl = document.getElementById('savedFolderName');
+    const detailEl = document.getElementById('savedFolderDetail');
+    if (nameEl) nameEl.innerText = '📁 ' + folderName;
+    if (detailEl) detailEl.innerText = detailText;
+});
+
+// Pastikan detail folder langsung muncul saat tab Setting dibuka atau aplikasi dinyalakan ulang
+setInterval(() => {
+    const sf = localStorage.getItem('pk_saved_folder');
+    const sfd = localStorage.getItem('pk_saved_folder_detail');
+    const nameEl = document.getElementById('savedFolderName');
+    const detailEl = document.getElementById('savedFolderDetail');
+    if (sf && nameEl && nameEl.innerText !== sf) nameEl.innerText = sf;
+    if (sfd && detailEl && detailEl.innerText !== sfd) detailEl.innerText = sfd;
+}, 800);
