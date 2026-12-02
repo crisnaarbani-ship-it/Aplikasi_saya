@@ -85,7 +85,7 @@ public class MainActivity extends BridgeActivity {
             } else stopService(i);
         }
 
-        private void forceKillAllRoutes(AudioManager am) {
+        private void resetAllAudioRoutes(AudioManager am) {
             try {
                 am.setBluetoothScoOn(false);
                 am.stopBluetoothSco();
@@ -93,93 +93,104 @@ public class MainActivity extends BridgeActivity {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     am.clearCommunicationDevice();
                 }
-            } catch (Exception e) {}
+            } catch (Exception ignored) {}
         }
 
-        private void lockToDeviceType(AudioManager am, int[] allowedTypes) {
+        @JavascriptInterface public void setInputMicHP() {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            resetAllAudioRoutes(am);
+            am.setMode(AudioManager.MODE_NORMAL);
+        }
+
+        @JavascriptInterface public void setInputMicJack() {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            resetAllAudioRoutes(am);
+            am.setMode(AudioManager.MODE_IN_COMMUNICATION);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                for (AudioDeviceInfo dev : am.getAvailableCommunicationDevices()) {
-                    int t = dev.getType();
-                    for (int target : allowedTypes) {
-                        if (t == target) {
-                            am.setCommunicationDevice(dev);
-                            return;
-                        }
+                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                    int t = d.getType();
+                    if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_USB_HEADSET) {
+                        am.setCommunicationDevice(d); break;
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface public void setInputMicBluetooth() {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            resetAllAudioRoutes(am);
+            am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            am.startBluetoothSco();
+            am.setBluetoothScoOn(true);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                    int t = d.getType();
+                    if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET) {
+                        am.setCommunicationDevice(d); break;
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface public void setOutputSpeakerHP() {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            am.setBluetoothScoOn(false);
+            am.stopBluetoothSco();
+            am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            am.setSpeakerphoneOn(true);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                    if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
+                        am.setCommunicationDevice(d); break;
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface public void setOutputJackKabel() {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            am.setBluetoothScoOn(false);
+            am.stopBluetoothSco();
+            am.setSpeakerphoneOn(false);
+            am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                    int t = d.getType();
+                    if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_USB_HEADSET) {
+                        am.setCommunicationDevice(d); break;
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface public void setOutputBluetooth() {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            am.setSpeakerphoneOn(false);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                    int t = d.getType();
+                    if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET) {
+                        am.setCommunicationDevice(d); break;
                     }
                 }
             }
         }
 
         @JavascriptInterface public void setAudioRouting(String mic, String out, boolean micOn) {
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (am == null) return;
-            try {
-                // LANGKAH 1: MATIKAN SEMUA JALUR TERLEBIH DAHULU
-                forceKillAllRoutes(am);
-                am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-
-                // LANGKAH 2: EKSEKUSI ATURAN INPUT MIC EKSKLUSIF
-                if (micOn) {
-                    if ("bt".equals(mic)) {
-                        // Diklik Mic Bluetooth -> Mic HP & Mic Jack Kabel MATI
-                        am.startBluetoothSco();
-                        am.setBluetoothScoOn(true);
-                        lockToDeviceType(am, new int[]{
-                            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
-                            AudioDeviceInfo.TYPE_BLE_HEADSET
-                        });
-                    } else if ("jack".equals(mic)) {
-                        // Diklik Mic Jack Kabel -> Mic HP & Mic Bluetooth MATI
-                        am.setBluetoothScoOn(false);
-                        am.stopBluetoothSco();
-                        lockToDeviceType(am, new int[]{
-                            AudioDeviceInfo.TYPE_WIRED_HEADSET,
-                            AudioDeviceInfo.TYPE_USB_HEADSET
-                        });
-                    } else if ("hp".equals(mic)) {
-                        // Diklik Mic HP -> Mic Bluetooth & Mic Jack Kabel MATI
-                        am.setBluetoothScoOn(false);
-                        am.stopBluetoothSco();
-                        lockToDeviceType(am, new int[]{
-                            AudioDeviceInfo.TYPE_BUILTIN_EARPIECE,
-                            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
-                        });
-                    }
-                }
-
-                // LANGKAH 3: EKSEKUSI ATURAN OUTPUT AUDIO EKSKLUSIF
-                if ("bt".equals(out)) {
-                    // Diklik Output Bluetooth -> Speaker HP & Jack Kabel MATI
-                    am.setSpeakerphoneOn(false);
-                    if (!micOn || !"bt".equals(mic)) {
-                        am.startBluetoothSco();
-                        am.setBluetoothScoOn(true);
-                    }
-                    lockToDeviceType(am, new int[]{
-                        AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
-                        AudioDeviceInfo.TYPE_BLE_HEADSET,
-                        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
-                    });
-                } else if ("speaker".equals(out)) {
-                    // Diklik Output HP -> Bluetooth & Jack Kabel MATI
-                    am.setBluetoothScoOn(false);
-                    am.stopBluetoothSco();
-                    am.setSpeakerphoneOn(true);
-                    lockToDeviceType(am, new int[]{
-                        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
-                    });
-                } else if ("jack".equals(out)) {
-                    // Diklik Output Jack Kabel -> Bluetooth & Speaker HP MATI
-                    am.setBluetoothScoOn(false);
-                    am.stopBluetoothSco();
-                    am.setSpeakerphoneOn(false);
-                    lockToDeviceType(am, new int[]{
-                        AudioDeviceInfo.TYPE_WIRED_HEADSET,
-                        AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
-                        AudioDeviceInfo.TYPE_USB_HEADSET
-                    });
-                }
-            } catch (Exception e) {}
+            if (micOn) {
+                if ("hp".equals(mic)) setInputMicHP();
+                else if ("jack".equals(mic)) setInputMicJack();
+                else if ("bt".equals(mic)) setInputMicBluetooth();
+            }
+            if ("speaker".equals(out)) setOutputSpeakerHP();
+            else if ("jack".equals(out)) setOutputJackKabel();
+            else if ("bt".equals(out)) setOutputBluetooth();
         }
     }
 }

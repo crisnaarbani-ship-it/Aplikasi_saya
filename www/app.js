@@ -375,3 +375,26 @@ setInterval(() => {
     if (sf && nameEl && nameEl.innerText !== sf) nameEl.innerText = sf;
     if (sfd && detailEl && detailEl.innerText !== sfd) detailEl.innerText = sfd;
 }, 800);
+
+// =========================================================
+// PEMISAHAN FUNGSI MANDIRI PER TOMBOL INPUT & OUTPUT
+// =========================================================
+document.querySelectorAll('#micRouteGroup .route-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const mode = btn.dataset.mic;
+        if (!window.AndroidAudio) return;
+        if (mode === 'hp' && window.AndroidAudio.setInputMicHP) window.AndroidAudio.setInputMicHP();
+        if (mode === 'jack' && window.AndroidAudio.setInputMicJack) window.AndroidAudio.setInputMicJack();
+        if (mode === 'bt' && window.AndroidAudio.setInputMicBluetooth) window.AndroidAudio.setInputMicBluetooth();
+    });
+});
+
+document.querySelectorAll('#outRouteGroup .route-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const mode = btn.dataset.out;
+        if (!window.AndroidAudio) return;
+        if (mode === 'speaker' && window.AndroidAudio.setOutputSpeakerHP) window.AndroidAudio.setOutputSpeakerHP();
+        if (mode === 'jack' && window.AndroidAudio.setOutputJackKabel) window.AndroidAudio.setOutputJackKabel();
+        if (mode === 'bt' && window.AndroidAudio.setOutputBluetooth) window.AndroidAudio.setOutputBluetooth();
+    });
+});
