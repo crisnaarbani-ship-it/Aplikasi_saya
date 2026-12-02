@@ -104,7 +104,15 @@ const zooms=[{l:'Fit',s:1,f:'contain'},{l:'1.3x',s:1.3,f:'contain'},{l:'1.7x',s:
 function updTrans(){const z=zooms[zIdx];mediaElement.style.objectFit=z.f;mediaElement.style.transform=`rotate(${rot}deg) scale(${z.s*(rot%180!==0?0.65:1)})`;}
 document.getElementById('btnZoom').addEventListener('click',function(){zIdx=(zIdx+1)%zooms.length;updTrans();this.innerText='Zoom: '+zooms[zIdx].l;this.classList.toggle('active-chip',zIdx!==0);});
 document.getElementById('btnRotate').addEventListener('click',function(){rot=(rot+90)%360;updTrans();document.getElementById('videoPlaceholder').style.transform=`rotate(${rot}deg)`;this.innerText='Rotasi: '+rot+'°';this.classList.toggle('active-chip',rot!==0);});
-document.getElementById('btnFullscreen').addEventListener('click',()=>{const w=document.getElementById('videoWrapper');if(!document.fullscreenElement){if(w.requestFullscreen)w.requestFullscreen();}else{if(document.exitFullscreen)document.exitFullscreen();}});
+document.getElementById("btnFullscreen").addEventListener("click", () => {
+    const w = document.getElementById("videoWrapper");
+    const isFull = w.classList.toggle("video-fullscreen-mode");
+    if (isFull) {
+        if (w.requestFullscreen) w.requestFullscreen().catch(() => {});
+    } else {
+        if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    }
+});
 
 function fmtTime(s){if(!s||isNaN(s)||!isFinite(s))return'00:00';const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=Math.floor(s%60);return h>0?h+':'+String(m).padStart(2,'0')+':'+String(sc).padStart(2,'0'):String(m).padStart(2,'0')+':'+String(sc).padStart(2,'0');}
 function loadTrack(idx){initAudioEngine();if(audioCtx.state==='suspended')audioCtx.resume();currentTrackIndex=idx;const t=playlistData[idx];mediaElement.src=t.url;mediaElement.playbackRate=speeds[sIdx];document.getElementById('trackTitle').innerText=t.name;document.getElementById('videoPlaceholder').style.display=t.type.includes('video')?'none':'flex';mediaElement.play();setPlayIcon(true);syncSystemServices();renderPlaylist();if(isNotifEnabled)setupMediaSession(t.name);}
