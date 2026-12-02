@@ -76,36 +76,75 @@ public class MainActivity extends BridgeActivity {
 
     public class AudioBridge {
         @JavascriptInterface public void configureBackground(boolean bg, boolean notif) {
-            keepAudioAlive = bg; Intent i = new Intent(MainActivity.this, KaraokeService.class); i.putExtra("showNotif", notif);
-            if (bg) { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(i); else startService(i); } else stopService(i);
+            keepAudioAlive = bg;
+            Intent i = new Intent(MainActivity.this, KaraokeService.class);
+            i.putExtra("showNotif", notif);
+            if (bg) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(i);
+                else startService(i);
+            } else stopService(i);
         }
-        @JavascriptInterface public void setAudioRouting(String mic, String out, boolean micOn) {
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE); if (am == null) return;
-            try {
-                // 1. Matikan semua jalur komunikasi lama terlebih dahulu
-                am.setBluetoothScoOn(false); am.stopBluetoothSco(); am.setSpeakerphoneOn(false);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) am.clearCommunicationDevice();
 
-                // 2. Kunci hanya satu jalur aktif sesuai pilihan tombol
-                if (micOn) {
-                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                    if ("bt".equals(mic)) {
-                        am.startBluetoothSco(); am.setBluetoothScoOn(true);
+        @JavascriptInterface public void setAudioRouting(String mic, String out, boolean micOn) {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            try {
+                // 1. RESET TOTAL SEMUA JALUR LAMA (Jack, Speaker, & SCO)
+                am.setBluetoothScoOn(false);
+                am.stopBluetoothSco();
+                am.setSpeakerphoneOn(false);
+                try { am.setWiredHeadsetOn(false); } catch (Exception ignored) {}
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    am.clearCommunicationDevice();
+                }
+
+                boolean useBt = "bt".equals(out) || (micOn && "bt".equals(mic));
+
+                // 2. KHUSUS BLUETOOTH: MATIKAN JACK TOTAL & KUNCI PERANGKAT BLUETOOTH SAJA
+                if (useBt) {
+                    if (micOn && "bt".equals(mic)) {
+                        am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                        am.startBluetoothSco();
+                        am.setBluetoothScoOn(true);
+                    } else {
+                        am.setMode(AudioManager.MODE_NORMAL);
                     }
+                    am.setSpeakerphoneOn(false);
+                    try { am.setWiredHeadsetOn(false); } catch (Exception ignored) {}
+
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
                             int t = d.getType();
-                            if ("bt".equals(mic) && (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET)) { am.setCommunicationDevice(d); break; }
-                            if ("jack".equals(mic) && (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_USB_HEADSET)) { am.setCommunicationDevice(d); break; }
-                            if ("hp".equals(mic) && "speaker".equals(out) && t == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { am.setCommunicationDevice(d); break; }
-                            if ("hp".equals(mic) && "bt".equals(out) && t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) { am.setCommunicationDevice(d); break; }
+                            if (micOn && "bt".equals(mic) && (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET)) {
+                                am.setCommunicationDevice(d); break;
+                            }
+                            if (!"bt".equals(mic) && "bt".equals(out) && (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO)) {
+                                am.setCommunicationDevice(d); break;
+                            }
                         }
                     }
-                    am.setSpeakerphoneOn("speaker".equals(out));
-                } else {
-                    am.setMode("speaker".equals(out) ? AudioManager.MODE_IN_COMMUNICATION : AudioManager.MODE_NORMAL);
-                    am.setSpeakerphoneOn("speaker".equals(out));
+                    return;
                 }
+
+                // 3. NON-BLUETOOTH (KHUSUS JACK KABEL ATAU SPEAKER HP)
+                if (micOn || "speaker".equals(out) || "jack".equals(out)) {
+                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                } else {
+                    am.setMode(AudioManager.MODE_NORMAL);
+                }
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                        int t = d.getType();
+                        if ("speaker".equals(out) && t == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
+                            am.setCommunicationDevice(d); break;
+                        }
+                        if ("jack".equals(out) && (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_USB_HEADSET)) {
+                            am.setCommunicationDevice(d); break;
+                        }
+                    }
+                }
+                am.setSpeakerphoneOn("speaker".equals(out));
             } catch (Exception e) {}
         }
     }
