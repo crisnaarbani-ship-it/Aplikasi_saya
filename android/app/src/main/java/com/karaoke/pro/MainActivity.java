@@ -85,66 +85,100 @@ public class MainActivity extends BridgeActivity {
             } else stopService(i);
         }
 
+        private void forceKillAllRoutes(AudioManager am) {
+            try {
+                am.setBluetoothScoOn(false);
+                am.stopBluetoothSco();
+                am.setSpeakerphoneOn(false);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    am.clearCommunicationDevice();
+                }
+            } catch (Exception e) {}
+        }
+
+        private void lockToDeviceType(AudioManager am, int[] allowedTypes) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                for (AudioDeviceInfo dev : am.getAvailableCommunicationDevices()) {
+                    int t = dev.getType();
+                    for (int target : allowedTypes) {
+                        if (t == target) {
+                            am.setCommunicationDevice(dev);
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+
         @JavascriptInterface public void setAudioRouting(String mic, String out, boolean micOn) {
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (am == null) return;
             try {
-                // 1. RESET TOTAL SEMUA JALUR LAMA (Jack, Speaker, & SCO)
-                am.setBluetoothScoOn(false);
-                am.stopBluetoothSco();
-                am.setSpeakerphoneOn(false);
-                try { am.setWiredHeadsetOn(false); } catch (Exception ignored) {}
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    am.clearCommunicationDevice();
-                }
+                // LANGKAH 1: MATIKAN SEMUA JALUR TERLEBIH DAHULU
+                forceKillAllRoutes(am);
+                am.setMode(AudioManager.MODE_IN_COMMUNICATION);
 
-                boolean useBt = "bt".equals(out) || (micOn && "bt".equals(mic));
-
-                // 2. KHUSUS BLUETOOTH: MATIKAN JACK TOTAL & KUNCI PERANGKAT BLUETOOTH SAJA
-                if (useBt) {
-                    if (micOn && "bt".equals(mic)) {
-                        am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                // LANGKAH 2: EKSEKUSI ATURAN INPUT MIC EKSKLUSIF
+                if (micOn) {
+                    if ("bt".equals(mic)) {
+                        // Diklik Mic Bluetooth -> Mic HP & Mic Jack Kabel MATI
                         am.startBluetoothSco();
                         am.setBluetoothScoOn(true);
-                    } else {
-                        am.setMode(AudioManager.MODE_NORMAL);
+                        lockToDeviceType(am, new int[]{
+                            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+                            AudioDeviceInfo.TYPE_BLE_HEADSET
+                        });
+                    } else if ("jack".equals(mic)) {
+                        // Diklik Mic Jack Kabel -> Mic HP & Mic Bluetooth MATI
+                        am.setBluetoothScoOn(false);
+                        am.stopBluetoothSco();
+                        lockToDeviceType(am, new int[]{
+                            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+                            AudioDeviceInfo.TYPE_USB_HEADSET
+                        });
+                    } else if ("hp".equals(mic)) {
+                        // Diklik Mic HP -> Mic Bluetooth & Mic Jack Kabel MATI
+                        am.setBluetoothScoOn(false);
+                        am.stopBluetoothSco();
+                        lockToDeviceType(am, new int[]{
+                            AudioDeviceInfo.TYPE_BUILTIN_EARPIECE,
+                            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                        });
                     }
+                }
+
+                // LANGKAH 3: EKSEKUSI ATURAN OUTPUT AUDIO EKSKLUSIF
+                if ("bt".equals(out)) {
+                    // Diklik Output Bluetooth -> Speaker HP & Jack Kabel MATI
                     am.setSpeakerphoneOn(false);
-                    try { am.setWiredHeadsetOn(false); } catch (Exception ignored) {}
-
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
-                            int t = d.getType();
-                            if (micOn && "bt".equals(mic) && (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET)) {
-                                am.setCommunicationDevice(d); break;
-                            }
-                            if (!"bt".equals(mic) && "bt".equals(out) && (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO)) {
-                                am.setCommunicationDevice(d); break;
-                            }
-                        }
+                    if (!micOn || !"bt".equals(mic)) {
+                        am.startBluetoothSco();
+                        am.setBluetoothScoOn(true);
                     }
-                    return;
+                    lockToDeviceType(am, new int[]{
+                        AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+                        AudioDeviceInfo.TYPE_BLE_HEADSET,
+                        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                    });
+                } else if ("speaker".equals(out)) {
+                    // Diklik Output HP -> Bluetooth & Jack Kabel MATI
+                    am.setBluetoothScoOn(false);
+                    am.stopBluetoothSco();
+                    am.setSpeakerphoneOn(true);
+                    lockToDeviceType(am, new int[]{
+                        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                    });
+                } else if ("jack".equals(out)) {
+                    // Diklik Output Jack Kabel -> Bluetooth & Speaker HP MATI
+                    am.setBluetoothScoOn(false);
+                    am.stopBluetoothSco();
+                    am.setSpeakerphoneOn(false);
+                    lockToDeviceType(am, new int[]{
+                        AudioDeviceInfo.TYPE_WIRED_HEADSET,
+                        AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                        AudioDeviceInfo.TYPE_USB_HEADSET
+                    });
                 }
-
-                // 3. NON-BLUETOOTH (KHUSUS JACK KABEL ATAU SPEAKER HP)
-                if (micOn || "speaker".equals(out) || "jack".equals(out)) {
-                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                } else {
-                    am.setMode(AudioManager.MODE_NORMAL);
-                }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
-                        int t = d.getType();
-                        if ("speaker".equals(out) && t == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
-                            am.setCommunicationDevice(d); break;
-                        }
-                        if ("jack".equals(out) && (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_USB_HEADSET)) {
-                            am.setCommunicationDevice(d); break;
-                        }
-                    }
-                }
-                am.setSpeakerphoneOn("speaker".equals(out));
             } catch (Exception e) {}
         }
     }
