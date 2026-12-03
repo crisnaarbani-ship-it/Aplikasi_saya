@@ -108,13 +108,9 @@
 <label>Middle <span id="valMid">0 dB</span></label><input type="range" id="toneMid" min="-15" max="15" step="1" value="0">
 <label>Treble <span id="valTreble">0 dB</span></label><input type="range" id="toneTreble" min="-15" max="15" step="1" value="0">
 </div>
-        <label class="toggle-switch"><input type="checkbox" id="toggleNoiseCancel" checked><span class="slider-round"></span></label>
-    </div>
-    <label><span data-i18n="nc_level">Tingkat Peredam Noise</span> <span id="valNoiseCancel">50%</span></label>
-    <input type="range" id="noiseCancelLevel" min="0" max="100" step="1" value="50">
-</div>
 <button id="btnSaveTone" class="btn-primary" style="margin-top:4px;" data-i18n="btn_save">Simpan Pengaturan</button>
 </section>
+
 <section id="tab-eq-music" class="tab-content">
 <div class="eq-header">
     <div class="eq-mode-switch">
@@ -127,7 +123,6 @@
     </div>
 </div>
 
-<!-- PANEL KHUSUS EQ MUSIK -->
 <div id="panelEqMusic">
     <div class="eq-container" id="eqMusicContainer"></div>
 
@@ -171,7 +166,6 @@
     </div>
 </div>
 
-<!-- PANEL KHUSUS EQ MIC -->
 <div id="panelEqMic" style="display:none;">
     <div class="control-group">
         <h3>Sakelar Mikrofon</h3>
