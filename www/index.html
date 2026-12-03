@@ -28,6 +28,7 @@
 <div class="video-wrapper" id="videoWrapper">
 <video id="mediaPlayer" playsinline crossorigin="anonymous" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
 <div class="studio-placeholder" id="videoPlaceholder"><div class="pulse-ring"></div><span>PROKARAOKE ENGINE</span></div>
+<canvas id="audioVisualizer" class="visualizer-canvas"></canvas>
 <div class="player-overlay-controls">
 <button id="btnMediaMenu" class="overlay-icon-btn" title="Opsi Video">
 <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
@@ -41,6 +42,7 @@
 <button type="button" class="popup-item" id="btnSubToggle">Sub: OFF</button><input type="file" id="subInput" accept=".vtt,.srt" hidden>
 <button id="btnZoom" class="popup-item">Zoom: Fit</button>
 <button id="btnRotate" class="popup-item">Rotasi: 0°</button>
+<button id="btnSpecToggle" class="popup-item active-chip">Spec: ON</button>
 </div>
 </div>
 <div class="now-playing">
@@ -70,7 +72,11 @@
 </div>
 <main class="scrollable-menu-area">
 <section id="tab-library" class="tab-content active">
-<div class="library-header"><label for="fileInput" class="btn-primary">+ Muat File Audio / Video</label><input type="file" id="fileInput" accept="audio/*,video/*" multiple hidden></div>
+<div class="library-search-bar">
+        <label for="fileInput" class="btn-add-plus" title="Tambah File">+</label>
+        <input type="file" id="fileInput" accept="audio/*,video/*" multiple hidden>
+        <input type="search" id="searchPlaylistInput" class="search-input" placeholder="Cari judul lagu atau video...">
+    </div>
 <ul id="playlist" class="playlist"></ul>
 </section>
 <section id="tab-setting" class="tab-content">
@@ -79,6 +85,15 @@
 <div class="control-group"><h3 data-i18n="lbl_bg">3. Background & Notifikasi</h3>
 <div class="switch-row"><div class="switch-info"><span class="s-title">Background (Layar Mati)</span><span class="s-sub">Tetap jalan saat layar terkunci</span></div><label class="toggle-switch"><input type="checkbox" id="toggleBgService" checked><span class="slider-round"></span></label></div>
 <div class="switch-row"><div class="switch-info"><span class="s-title">Notifikasi Media</span><span class="s-sub">Kontrol di panel notifikasi</span></div><label class="toggle-switch"><input type="checkbox" id="toggleNotif" checked><span class="slider-round"></span></label></div>
+</div>
+<div class="control-group">
+    <h3>4. Gaya Visualizer Spektrum</h3>
+    <div class="routing-grid" id="specStyleGroup" style="grid-template-columns:repeat(2,1fr);">
+        <button class="route-card active" data-spec="bars"><span class="r-title">Bar Neon</span><span class="r-sub">Batang Vertikal</span></button>
+        <button class="route-card" data-spec="wave"><span class="r-title">Gelombang</span><span class="r-sub">Garis Osiloskop</span></button>
+        <button class="route-card" data-spec="peaks"><span class="r-title">Titik Puncak</span><span class="r-sub">Bar + Peak Hold</span></button>
+        <button class="route-card" data-spec="mirror"><span class="r-title">Simetris</span><span class="r-sub">Tengah Atas-Bawah</span></button>
+    </div>
 </div>
 <div class="setting-footer-credit"><p>&copy; <span id="autoYear"></span> ProKaraoke DSP Studio. All Rights Reserved.</p><p class="powered-text">Powered by Termux + GitHub + Google AI</p></div>
 </section>
@@ -211,4 +226,4 @@
     </div>
 </div>
 </section>
-</main></div><script src="app.js"></script><script src="dsp_studio.js"></script></body></html>
+</main></div><script src="app.js"></script><script src="dsp_studio.js"></script><script src="queue_visualizer.js"></script></body></html>
