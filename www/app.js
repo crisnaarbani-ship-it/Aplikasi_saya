@@ -262,7 +262,7 @@ window.addEventListener('DOMContentLoaded', () => {
         document.getElementById('toggleNoiseCancel').checked = ncSaved.enabled;
         document.getElementById('noiseCancelLevel').value = ncSaved.level;
     }
-    setTimeout(applyNoiseCancelDSP, 600);
+    
     const sf = localStorage.getItem('pk_saved_folder');
     const sfd = localStorage.getItem('pk_saved_folder_detail');
     if (sf) document.getElementById('savedFolderName').innerText = sf;

@@ -100,3 +100,26 @@ input[type="range"]{width:100%;accent-color:var(--accent);margin-top:8px;height:
     margin-top: 2px;
     letter-spacing: 0.3px;
 }
+
+/* Grid Tombol Preset Equalizer Musik & Mic */
+.preset-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+}
+.preset-chip {
+    background: var(--bg-elevated);
+    border: 1px solid #2d344e;
+    color: var(--text-muted);
+    padding: 8px 4px;
+    border-radius: 7px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-align: center;
+}
+.preset-chip.active {
+    border-color: var(--accent);
+    background: rgba(0, 229, 255, 0.16);
+    color: var(--accent);
+}
