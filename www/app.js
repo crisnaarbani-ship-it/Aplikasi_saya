@@ -131,17 +131,86 @@ mediaElement.addEventListener('ended',()=>{setPlayIcon(false);if(!isAutoPlay||!p
 
 document.querySelectorAll('.tab-btn').forEach(btn=>{btn.addEventListener('click',()=>{document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));btn.classList.add('active');document.getElementById(btn.dataset.target).classList.add('active');document.querySelector('.scrollable-menu-area').scrollTop=0;});});
 
-let mediaDB=null;
-function openMediaDB(){return new Promise(res=>{const r=indexedDB.open('ProKaraokeDB',1);r.onupgradeneeded=e=>{if(!e.target.result.objectStoreNames.contains('tracks'))e.target.result.createObjectStore('tracks',{keyPath:'id'});};r.onsuccess=e=>{mediaDB=e.target.result;res(mediaDB);};r.onerror=()=>res(null);});}
-async function saveTrackToDB(id,name,type,blob){if(!mediaDB)await openMediaDB();if(mediaDB)mediaDB.transaction('tracks','readwrite').objectStore('tracks').put({id,name,type,blob});}
-async function removeTrackFromDB(id){if(!mediaDB)await openMediaDB();if(mediaDB)mediaDB.transaction('tracks','readwrite').objectStore('tracks').delete(id);}
 
-function renderPlaylist(){const ul=document.getElementById('playlist');ul.innerHTML='';playlistData.forEach((it,i)=>{const li=document.createElement('li');li.className=i===currentTrackIndex?'playing':'';const sp=document.createElement('span');sp.className='track-name-span';sp.innerText=(it.type.includes('video')?'[VIDEO] ':'[AUDIO] ')+it.name;sp.onclick=()=>loadTrack(i);const del=document.createElement('button');del.className='btn-del-track';del.innerText='✕';del.onclick=async e=>{e.stopPropagation();const rm=playlistData.splice(i,1)[0];if(rm&&rm.id)await removeTrackFromDB(rm.id);if(currentTrackIndex>=playlistData.length)currentTrackIndex=Math.max(0,playlistData.length-1);renderPlaylist();};li.appendChild(sp);li.appendChild(del);ul.appendChild(li);});}
+function savePlaylistMeta() {
+    const meta = playlistData.map(x => ({ id: x.id, name: x.name, type: x.type }));
+    try { localStorage.setItem("pk_playlist_meta", JSON.stringify(meta)); } catch (e) {}
+}
 
-document.getElementById('fileInput').addEventListener('change',async e=>{const files=Array.from(e.target.files);for(const f of files){const id='trk_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);await saveTrackToDB(id,f.name,f.type||'audio/mpeg',f);playlistData.push({id,name:f.name,url:URL.createObjectURL(f),type:f.type||'audio/mpeg'});}renderPlaylist();});
+function renderPlaylist() {
+    const ul = document.getElementById("playlist");
+    if (!ul) return;
+    ul.innerHTML = "";
+    const frag = document.createDocumentFragment();
+    playlistData.forEach((it, i) => {
+        const li = document.createElement("li");
+        li.className = i === currentTrackIndex ? "playing" : "";
+        const sp = document.createElement("span");
+        sp.className = "track-name-span";
+        sp.innerText = (it.type.includes("video") ? "[VIDEO] " : "[AUDIO] ") + it.name;
+        sp.onclick = () => {
+            if (!it.url) return alert("Silakan muat ulang file ini dari tombol +");
+            loadTrack(i);
+        };
+        const del = document.createElement("button");
+        del.className = "btn-del-track";
+        del.innerText = "✕";
+        del.onclick = (e) => {
+            e.stopPropagation();
+            const rm = playlistData.splice(i, 1)[0];
+            if (rm && rm.url) URL.revokeObjectURL(rm.url);
+            if (currentTrackIndex >= playlistData.length) currentTrackIndex = Math.max(0, playlistData.length - 1);
+            savePlaylistMeta();
+            renderPlaylist();
+        };
+        li.append(sp, del);
+        frag.appendChild(li);
+    });
+    ul.appendChild(frag);
+}
 
-const MEDIA_EXT_OK=/\.(mp3|wav|ogg|m4a|aac|flac|opus|wma|mp4|mkv|webm|avi|mov|3gp|ts)$/i;
-document.getElementById('folderSelectInput').addEventListener('change',async e=>{const all=Array.from(e.target.files),mo=all.filter(f=>(f.type&&(f.type.startsWith('audio/')||f.type.startsWith('video/')))||MEDIA_EXT_OK.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name));if(!mo.length)return alert('Tidak ada file audio/video.');const rp=mo[0].webkitRelativePath||'',fn=rp.includes('/')?rp.split('/')[0]:'Folder ('+mo.length+' file)';localStorage.setItem('pk_saved_folder',fn+' ('+mo.length+' media)');document.getElementById('savedFolderName').innerText=localStorage.getItem('pk_saved_folder');for(const f of mo){const id='fld_'+f.name+'_'+f.size,iv=(f.type&&f.type.startsWith('video/'))||/\.(mp4|mkv|webm|avi|mov|3gp|ts)$/i.test(f.name),mm=iv?'video/mp4':'audio/mpeg';await saveTrackToDB(id,f.name,mm,f);if(!playlistData.some(p=>p.id===id))playlistData.push({id,name:f.name,url:URL.createObjectURL(f),type:mm});}renderPlaylist();alert('Folder disimpan ('+mo.length+' file).');});
+// Muat file instan tanpa membekukan UI (0 lag)
+document.getElementById("fileInput").addEventListener("change", (e) => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+    const wasEmpty = playlistData.length === 0;
+    for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const id = "trk_" + Date.now() + "_" + i;
+        playlistData.push({ id, name: f.name, url: URL.createObjectURL(f), type: f.type || "audio/mpeg" });
+    }
+    savePlaylistMeta();
+    renderPlaylist();
+    if (wasEmpty && playlistData.length > 0 && playlistData[0].url) loadTrack(0);
+    e.target.value = "";
+});
+
+// Muat folder instan tanpa menyalin blob raksasa
+const MEDIA_EXT_OK = /\.(mp3|wav|ogg|m4a|aac|flac|opus|wma|mp4|mkv|webm|avi|mov|3gp|ts)$/i;
+document.getElementById("folderSelectInput").addEventListener("change", (e) => {
+    const all = Array.from(e.target.files);
+    const mo = all.filter(f => (f.type && (f.type.startsWith("audio/") || f.type.startsWith("video/"))) || MEDIA_EXT_OK.test(f.name))
+                  .sort((a, b) => a.name.localeCompare(b.name));
+    if (!mo.length) return alert("Tidak ada file audio/video.");
+    const rp = mo[0].webkitRelativePath || "";
+    const fn = rp.includes("/") ? rp.split("/")[0] : "Folder (" + mo.length + " file)";
+    localStorage.setItem("pk_saved_folder", "📁 " + fn);
+    const nameEl = document.getElementById("savedFolderName");
+    if (nameEl) nameEl.innerText = "📁 " + fn;
+
+    for (let i = 0; i < mo.length; i++) {
+        const f = mo[i];
+        const id = "fld_" + f.name + "_" + f.size;
+        const iv = (f.type && f.type.startsWith("video/")) || /\.(mp4|mkv|webm|avi|mov|3gp|ts)$/i.test(f.name);
+        const mm = iv ? "video/mp4" : "audio/mpeg";
+        if (!playlistData.some(p => p.id === id)) {
+            playlistData.push({ id, name: f.name, url: URL.createObjectURL(f), type: mm });
+        }
+    }
+    savePlaylistMeta();
+    renderPlaylist();
+    alert("Folder dimuat (" + mo.length + " file).");
+});
 
 document.getElementById('btnSaveTone').addEventListener('click',()=>{localStorage.setItem('pk_tone_settings',JSON.stringify({musicVol:document.getElementById('musicVol').value,micVol:document.getElementById('micVol').value,micEcho:document.getElementById('micEcho').value,bass:document.getElementById('toneBass').value,mid:document.getElementById('toneMid').value,treble:document.getElementById('toneTreble').value}));alert('Pengaturan Tone disimpan.');});
 window.saveEqSettings=function(){localStorage.setItem('pk_eq_settings',JSON.stringify({music:Array.from(document.querySelectorAll('input[data-type="music"]')).map(s=>s.value),mic:Array.from(document.querySelectorAll('input[data-type="mic"]')).map(s=>s.value)}));alert('Pengaturan Equalizer disimpan.');};
@@ -158,7 +227,12 @@ window.addEventListener('DOMContentLoaded',async()=>{
     if(st){['musicVol','micVol','micEcho','toneBass','toneMid','toneTreble'].forEach((id,i)=>{const ks=['musicVol','micVol','micEcho','bass','mid','treble'],el=document.getElementById(id);if(el&&st[ks[i]]!==undefined){el.value=st[ks[i]];el.dispatchEvent(new Event('input'));}});}
     const se=JSON.parse(localStorage.getItem('pk_eq_settings')||'null');
     if(se){if(se.music)document.querySelectorAll('input[data-type="music"]').forEach((s,i)=>{if(se.music[i]!==undefined){s.value=se.music[i];s.dispatchEvent(new Event('input'));}});if(se.mic)document.querySelectorAll('input[data-type="mic"]').forEach((s,i)=>{if(se.mic[i]!==undefined){s.value=se.mic[i];s.dispatchEvent(new Event('input'));}});}
-    await openMediaDB();if(mediaDB){mediaDB.transaction('tracks','readonly').objectStore('tracks').getAll().onsuccess=e=>{const its=e.target.result||[];if(its.length){playlistData=its.map(x=>({id:x.id,name:x.name,type:x.type,url:URL.createObjectURL(x.blob)}));renderPlaylist();mediaElement.src=playlistData[0].url;document.getElementById('trackTitle').innerText=playlistData[0].name;document.getElementById('videoPlaceholder').style.display=playlistData[0].type.includes('video')?'none':'flex';}};}
+    
+    const savedMeta = JSON.parse(localStorage.getItem("pk_playlist_meta") || "[]");
+    if (savedMeta.length && playlistData.length === 0) {
+        playlistData = savedMeta.map(x => ({ id: x.id, name: x.name, type: x.type, url: "" }));
+        renderPlaylist();
+    }
 });
 
 // 1. Notifikasi Dasar Bersih (Tanpa teks https://localhost)
