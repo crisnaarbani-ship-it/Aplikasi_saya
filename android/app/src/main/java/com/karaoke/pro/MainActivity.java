@@ -47,6 +47,7 @@ public class MainActivity extends BridgeActivity {
 
         if (this.bridge != null && this.bridge.getWebView() != null) {
             WebView wv = this.bridge.getWebView();
+            nativeMic.attachWebView(wv);
             wv.addJavascriptInterface(new AudioBridge(), "AndroidAudio");
             AudioManager amInit = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (amInit != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -92,6 +93,13 @@ public class MainActivity extends BridgeActivity {
     @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (!hasFocus && keepAudioAlive && this.bridge != null && this.bridge.getWebView() != null) this.bridge.getWebView().dispatchWindowVisibilityChanged(View.VISIBLE); }
 
     public class AudioBridge {
+        @JavascriptInterface public void setNativeMicRecordMode(boolean active) {
+            nativeMic.setRecordingToJS(active);
+            if (active && !nativeMic.isRunning()) {
+                nativeMic.start(MainActivity.this);
+            }
+        }
+
         @JavascriptInterface public void startNativeMic(float vol, float echo, boolean ncOn, float ncLvl) {
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             applyLockedState(am);

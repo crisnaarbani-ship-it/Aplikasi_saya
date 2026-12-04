@@ -3,12 +3,15 @@ package com.karaoke.pro;
 import android.content.Context;
 import android.media.*;
 import android.os.Build;
+import android.util.Base64;
+import android.webkit.WebView;
 
 public class NativeMicEngine {
     private AudioRecord audioRecord;
     private AudioTrack audioTrack;
     private Thread workerThread;
     private volatile boolean isRunning = false;
+    private volatile boolean isRecordingToJS = false;
     private volatile float micVolume = 0.8f;
     private volatile float echoAmount = 0.0f;
     private volatile float ncLevel = 0.5f;
@@ -17,6 +20,19 @@ public class NativeMicEngine {
     private AudioDeviceInfo preferredInput = null;
     private AudioDeviceInfo preferredOutput = null;
     private String inputRouteMode = "hp";
+    private WebView targetWebView = null;
+
+    public void attachWebView(WebView wv) {
+        this.targetWebView = wv;
+    }
+
+    public void setRecordingToJS(boolean rec) {
+        this.isRecordingToJS = rec;
+    }
+
+    public boolean isRunning() {
+        return isRunning;
+    }
 
     public void setDevices(AudioDeviceInfo inDev, AudioDeviceInfo outDev, String inMode) {
         this.preferredInput = inDev;
@@ -54,13 +70,7 @@ public class NativeMicEngine {
         else if ("bt".equals(inputRouteMode)) audioSource = MediaRecorder.AudioSource.VOICE_COMMUNICATION;
 
         try {
-            audioRecord = new AudioRecord(
-                audioSource,
-                sampleRate,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-                bufSize
-            );
+            audioRecord = new AudioRecord(audioSource, sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufSize);
 
             AudioAttributes attrs = new AudioAttributes.Builder()
                 .setUsage(outIsSpeaker ? AudioAttributes.USAGE_VOICE_COMMUNICATION : AudioAttributes.USAGE_MEDIA)
@@ -79,9 +89,7 @@ public class NativeMicEngine {
                 .setBufferSizeInBytes(bufSize)
                 .setTransferMode(AudioTrack.MODE_STREAM);
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                tb.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY);
-            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) tb.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY);
             audioTrack = tb.build();
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -96,7 +104,8 @@ public class NativeMicEngine {
             audioTrack.play();
 
             workerThread = new Thread(() -> {
-                short[] buffer = new short[256];
+                short[] buffer = new short[512];
+                byte[] byteBuf = new byte[1024];
                 short[] delayRing = new short[sampleRate / 4];
                 int delayPos = 0;
                 float lastSample = 0f;
@@ -104,8 +113,14 @@ public class NativeMicEngine {
                 while (isRunning) {
                     int read = audioRecord.read(buffer, 0, buffer.length);
                     if (read > 0) {
+                        // Hitung energi suara (RMS) untuk Noise Gate anti-dengung saat diam
+                        double sumSq = 0;
+                        for (int i = 0; i < read; i++) sumSq += buffer[i] * buffer[i];
+                        double rms = Math.sqrt(sumSq / read);
+                        float gate = (rms < 280.0) ? 0.0f : 1.0f;
+
                         for (int i = 0; i < read; i++) {
-                            float s = buffer[i] * micVolume;
+                            float s = buffer[i] * micVolume * gate;
                             if (ncEnabled && ncLevel > 0.05f) {
                                 float alpha = Math.max(0.22f, 1.0f - (ncLevel * 0.65f));
                                 s = lastSample + alpha * (s - lastSample);
@@ -119,12 +134,20 @@ public class NativeMicEngine {
                             }
                             if (s > 32767f) s = 32767f;
                             if (s < -32768f) s = -32768f;
-                            buffer[i] = (short) s;
+                            short outS = (short) s;
+                            buffer[i] = outS;
+                            byteBuf[i * 2] = (byte) (outS & 0xff);
+                            byteBuf[i * 2 + 1] = (byte) ((outS >> 8) & 0xff);
                         }
                         audioTrack.write(buffer, 0, read);
+
+                        if (isRecordingToJS && targetWebView != null) {
+                            final String b64 = Base64.encodeToString(byteBuf, 0, read * 2, Base64.NO_WRAP);
+                            targetWebView.post(() -> targetWebView.evaluateJavascript("if(window.onNativeMicPcm)window.onNativeMicPcm('" + b64 + "');", null));
+                        }
                     }
                 }
-            }, "NativeMicCombined");
+            }, "NativeMicClean");
             workerThread.setPriority(Thread.MAX_PRIORITY);
             workerThread.start();
         } catch (Exception e) {

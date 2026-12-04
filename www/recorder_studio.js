@@ -1,5 +1,17 @@
 let isRecordingMP3=false,isPausedMP3=false,recSeconds=0,recTimerInterval=null,recSourceMode='mix';
-let recScriptNode=null,recMixBus=null,recSilentSink=null,mp3Encoder=null,mp3DataChunks=[],recMicStream=null,recMicNode=null,savedRecordings=[];
+let recScriptNode=null,recMusicBus=null,recSilentSink=null,mp3Encoder=null,mp3DataChunks=[],savedRecordings=[];
+let nativeMicPcmQueue=[];
+
+window.onNativeMicPcm=function(b64){
+    if(!isRecordingMP3||isPausedMP3)return;
+    const bin=atob(b64),len=bin.length/2,arr=new Int16Array(len);
+    for(let i=0;i<len;i++) arr[i]=(bin.charCodeAt(i*2))|(bin.charCodeAt(i*2+1)<<8);
+    nativeMicPcmQueue.push(arr);
+    if(recSourceMode==='mic'){
+        const buf=mp3Encoder.encodeBuffer(arr);
+        if(buf.length>0)mp3DataChunks.push(buf);
+    }
+};
 
 document.querySelectorAll('#recSourceGroup .route-card').forEach(c=>{c.addEventListener('click',()=>{if(isRecordingMP3)return alert('Hentikan rekaman dulu.');document.querySelectorAll('#recSourceGroup .route-card').forEach(x=>x.classList.remove('active'));c.classList.add('active');recSourceMode=c.dataset.recsrc;});});
 
@@ -36,51 +48,41 @@ function renderRecordingsList(){
     });
 }
 
-// Konversi Float ke PCM 16-bit dengan Noise Gate otomatis untuk menghilangkan dengung saat diam
-function floatTo16BitWithGate(inp, applyGate){
-    const out=new Int16Array(inp.length);
-    let rms=0;
-    for(let i=0;i<inp.length;i++) rms+=inp[i]*inp[i];
-    rms=Math.sqrt(rms/inp.length);
-    const gateMul=(applyGate && rms<0.014)?0.0:1.0; // Potong dengung latar jika di bawah ambang suara
-    for(let i=0;i<inp.length;i++){
-        const s=Math.max(-1,Math.min(1,inp[i]*gateMul));
-        out[i]=s<0?s*0x8000:s*0x7FFF;
-    }
-    return out;
-}
-
 document.getElementById('btnRecStart')?.addEventListener('click',async()=>{
     try{
         if(typeof lamejs==='undefined')return alert('Encoder MP3 belum siap.');
         initAudioEngine();if(audioCtx.state==='suspended')await audioCtx.resume();
-        mp3Encoder=new lamejs.Mp3Encoder(1,audioCtx.sampleRate||44100,128);mp3DataChunks=[];
-        recMixBus=audioCtx.createGain();recMixBus.gain.value=1.0;
+        const rate=recSourceMode==='mic'?48000:(audioCtx.sampleRate||44100);
+        mp3Encoder=new lamejs.Mp3Encoder(1,rate,128);mp3DataChunks=[];nativeMicPcmQueue=[];
 
-        // 1. Sambungkan jalur musik secara sinkron
-        if(recSourceMode==='mix'){
-            if(typeof masterGainNode!=='undefined'&&masterGainNode)masterGainNode.connect(recMixBus);
-            else if(trebleFilter)trebleFilter.connect(recMixBus);
+        if(window.AndroidAudio&&window.AndroidAudio.setNativeMicRecordMode){
+            window.AndroidAudio.setNativeMicRecordMode(true);
         }
 
-        // 2. Tangkap mikrofon dengan Echo Cancellation & Noise Suppression aktif + Highpass anti-dengung 110Hz
-        try{
-            recMicStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});
-            recMicNode=audioCtx.createMediaStreamSource(recMicStream);
-            const humCut=audioCtx.createBiquadFilter();humCut.type='highpass';humCut.frequency.value=110;
-            const micRecGain=audioCtx.createGain();micRecGain.gain.value=parseFloat(document.getElementById('micVol')?.value||0.9);
-            recMicNode.connect(humCut);humCut.connect(micRecGain);micRecGain.connect(recMixBus);
-        }catch(e){}
+        if(recSourceMode==='mix'){
+            recMusicBus=audioCtx.createGain();recMusicBus.gain.value=1.0;
+            if(typeof masterGainNode!=='undefined'&&masterGainNode)masterGainNode.connect(recMusicBus);
+            else if(trebleFilter)trebleFilter.connect(recMusicBus);
 
-        // 3. Buffer kecil (1024) agar vokal & musik rapat/sinkron + Silent Sink (gain=0) agar tidak berdengung/feedback
-        recScriptNode=audioCtx.createScriptProcessor(1024,1,1);
-        recScriptNode.onaudioprocess=e=>{
-            if(!isRecordingMP3||isPausedMP3)return;
-            const buf=mp3Encoder.encodeBuffer(floatTo16BitWithGate(e.inputBuffer.getChannelData(0), recSourceMode==='mic'));
-            if(buf.length>0)mp3DataChunks.push(buf);
-        };
-        recSilentSink=audioCtx.createGain();recSilentSink.gain.value=0.0;
-        recMixBus.connect(recScriptNode);recScriptNode.connect(recSilentSink);recSilentSink.connect(audioCtx.destination);
+            recScriptNode=audioCtx.createScriptProcessor(2048,1,1);
+            recScriptNode.onaudioprocess=e=>{
+                if(!isRecordingMP3||isPausedMP3)return;
+                const mus=e.inputBuffer.getChannelData(0);
+                const out=new Int16Array(mus.length);
+                const micChunk=nativeMicPcmQueue.shift();
+                for(let i=0;i<mus.length;i++){
+                    let m=mus[i]*32767;
+                    let v=micChunk?(micChunk[Math.min(micChunk.length-1,Math.floor(i*(micChunk.length/mus.length)))]):0;
+                    let mix=m+v;
+                    if(mix>32767)mix=32767;if(mix<-32768)mix=-32768;
+                    out[i]=mix;
+                }
+                const buf=mp3Encoder.encodeBuffer(out);
+                if(buf.length>0)mp3DataChunks.push(buf);
+            };
+            recSilentSink=audioCtx.createGain();recSilentSink.gain.value=0.0;
+            recMusicBus.connect(recScriptNode);recScriptNode.connect(recSilentSink);recSilentSink.connect(audioCtx.destination);
+        }
 
         isRecordingMP3=true;isPausedMP3=false;recSeconds=0;document.getElementById('recTimerText').innerText='00:00';
         clearInterval(recTimerInterval);recTimerInterval=setInterval(()=>{if(isRecordingMP3&&!isPausedMP3){recSeconds++;document.getElementById('recTimerText').innerText=formatRecDuration(recSeconds);}},1000);
@@ -92,11 +94,14 @@ document.getElementById('btnRecPause')?.addEventListener('click',()=>{if(!isReco
 
 document.getElementById('btnRecStop')?.addEventListener('click',async()=>{
     if(!isRecordingMP3)return;isRecordingMP3=false;isPausedMP3=false;clearInterval(recTimerInterval);
+    if(window.AndroidAudio&&window.AndroidAudio.setNativeMicRecordMode){
+        window.AndroidAudio.setNativeMicRecordMode(false);
+        if(!isMicActive&&window.AndroidAudio.stopNativeMic) window.AndroidAudio.stopNativeMic();
+    }
     if(recScriptNode){try{recScriptNode.disconnect();}catch(e){}recScriptNode=null;}
     if(recSilentSink){try{recSilentSink.disconnect();}catch(e){}recSilentSink=null;}
-    if(recMixBus){try{recMixBus.disconnect();}catch(e){}recMixBus=null;}
-    if(recMicNode){try{recMicNode.disconnect();}catch(e){}recMicNode=null;}
-    if(recMicStream){recMicStream.getTracks().forEach(t=>t.stop());recMicStream=null;}
+    if(recMusicBus){try{recMusicBus.disconnect();}catch(e){}recMusicBus=null;}
+
     const endBuf=mp3Encoder.flush();if(endBuf.length>0)mp3DataChunks.push(endBuf);
     const blob=new Blob(mp3DataChunks,{type:'audio/mp3'}),url=URL.createObjectURL(blob);
     let raw=(document.getElementById('trackTitle')?.innerText||'Karaoke').replace(/^(🎵|\[AUDIO\]|\[VIDEO\])\s*/g,'').replace(/\.[^/.]+$/,'').replace(/[^a-zA-Z0-9 _-]/g,'').slice(0,20).trim()||'Karaoke';
