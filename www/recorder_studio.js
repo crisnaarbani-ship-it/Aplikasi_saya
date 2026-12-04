@@ -62,7 +62,16 @@ window.onInternalRecFinished=async function(b64){
     alert('Rekaman MP3 tersimpan: '+recName+'.mp3');
 };
 
-document.getElementById('btnRecStart')?.addEventListener('click',()=>{if(window.AndroidAudio&&window.AndroidAudio.requestInternalRecordStart)window.AndroidAudio.requestInternalRecordStart();else alert('Hanya berjalan di APK Android.');});
+document.getElementById("btnRecStart")?.addEventListener("click", () => {
+        if (!window.AndroidAudio) {
+            return alert("Jembatan AndroidAudio belum terhubung. Tutup paksa aplikasi lalu buka ulang.");
+        }
+        if (typeof window.AndroidAudio.requestInternalRecordStart === "function") {
+            window.AndroidAudio.requestInternalRecordStart();
+        } else {
+            alert("Metode rekaman internal belum terdaftar di APK ini. Pastikan meng-install APK hasil build terbaru.");
+        }
+    });
 document.getElementById('btnRecPause')?.addEventListener('click',()=>{if(!isRecordingMP3)return;isPausedMP3=!isPausedMP3;if(window.AndroidAudio&&window.AndroidAudio.setInternalRecordPaused)window.AndroidAudio.setInternalRecordPaused(isPausedMP3);updateRecUIState(isPausedMP3?'paused':'recording');});
 document.getElementById('btnRecStop')?.addEventListener('click',()=>{if(!isRecordingMP3)return;isRecordingMP3=false;isPausedMP3=false;clearInterval(recTimerInterval);document.getElementById('recLiveBadge').innerText='MENYIMPAN MP3...';if(window.AndroidAudio&&window.AndroidAudio.stopInternalRecordAndDeliver)window.AndroidAudio.stopInternalRecordAndDeliver();});
 
