@@ -48,7 +48,7 @@ public class MainActivity extends BridgeActivity {
             if (amInit != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 amInit.registerAudioDeviceCallback(new AudioDeviceCallback() {
                     @Override public void onAudioDevicesAdded(AudioDeviceInfo[] added) {
-                        runOnUiThread(() -> wv.evaluateJavascript("if(window.refreshDetectedMics)window.refreshDetectedMics();", null));
+                        runOnUiThread(() -> wv.evaluateJavascript("if(window.refreshDetectedMics)window.refreshDetectedMics();if(window.refreshDetectedOutputs)window.refreshDetectedOutputs();if(window.refreshDetectedOutputs)window.refreshDetectedOutputs();", null));
                     }
                     @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) {
                         runOnUiThread(() -> wv.evaluateJavascript("if(window.refreshDetectedMics)window.refreshDetectedMics();", null));
@@ -87,6 +87,66 @@ public class MainActivity extends BridgeActivity {
     @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (!hasFocus && keepAudioAlive && this.bridge != null && this.bridge.getWebView() != null) this.bridge.getWebView().dispatchWindowVisibilityChanged(View.VISIBLE); }
 
     public class AudioBridge {
+        @JavascriptInterface public String getConnectedOutputs() {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return "[]";
+            org.json.JSONArray arr = new org.json.JSONArray();
+            try {
+                for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                    int t = d.getType();
+                    String route = null, label = "";
+                    if (t == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
+                        route = "speaker"; label = "Speaker HP Internal";
+                    } else if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_USB_HEADSET || t == AudioDeviceInfo.TYPE_USB_DEVICE) {
+                        route = "jack";
+                        CharSequence pName = d.getProductName();
+                        label = (pName != null && pName.length() > 0) ? pName.toString() : "Output Kabel / AUX";
+                    } else if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET) {
+                        route = "bt";
+                        CharSequence pName = d.getProductName();
+                        label = (pName != null && pName.length() > 0) ? pName.toString() : "Output Bluetooth";
+                    }
+                    if (route != null) {
+                        org.json.JSONObject obj = new org.json.JSONObject();
+                        obj.put("id", d.getId());
+                        obj.put("route", route);
+                        obj.put("name", label);
+                        arr.put(obj);
+                    }
+                }
+            } catch (Exception ignored) {}
+            return arr.toString();
+        }
+
+        @JavascriptInterface public void selectOutputByDeviceId(int devId, String route) {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            try {
+                am.setSpeakerphoneOn(false);
+                if (!"bt".equals(route)) {
+                    am.setBluetoothScoOn(false);
+                    am.stopBluetoothSco();
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    am.clearCommunicationDevice();
+                    for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                        if (d.getId() == devId) {
+                            am.setCommunicationDevice(d);
+                            break;
+                        }
+                    }
+                }
+                if ("speaker".equals(route)) {
+                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                    am.setSpeakerphoneOn(true);
+                } else if ("jack".equals(route)) {
+                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                } else if ("bt".equals(route)) {
+                    am.setMode(AudioManager.MODE_NORMAL);
+                }
+            } catch (Exception ignored) {}
+        }
+
         @JavascriptInterface public void configureBackground(boolean bg, boolean notif) {
             keepAudioAlive = bg;
             Intent i = new Intent(MainActivity.this, KaraokeService.class);

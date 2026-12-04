@@ -392,3 +392,72 @@ window.refreshDetectedMics = async function() {
 window.addEventListener('DOMContentLoaded', () => {
     setTimeout(window.refreshDetectedMics, 500);
 });
+
+// =========================================================
+// DETEKSI OTOMATIS & PENGUNCIAN EKSKLUSIF OUTPUT AUDIO
+// =========================================================
+let selectedOutDeviceId = null;
+
+window.refreshDetectedOutputs = function() {
+    const container = document.getElementById('outRouteGroup');
+    if (!container) return;
+
+    let detectedOuts = [];
+    if (window.AndroidAudio && window.AndroidAudio.getConnectedOutputs) {
+        try {
+            detectedOuts = JSON.parse(window.AndroidAudio.getConnectedOutputs() || '[]');
+        } catch (e) {}
+    }
+
+    if (detectedOuts.length === 0) {
+        detectedOuts = [
+            { id: 1, route: 'bt', name: 'Bluetooth' },
+            { id: 2, route: 'jack', name: 'Jack Kabel' },
+            { id: 3, route: 'speaker', name: 'Speaker HP' }
+        ];
+    }
+
+    const uniqueOuts = [];
+    const seen = new Set();
+    detectedOuts.forEach(item => {
+        const key = item.route + '_' + item.name;
+        if (!seen.has(key)) { seen.add(key); uniqueOuts.push(item); }
+    });
+
+    container.innerHTML = '';
+    uniqueOuts.forEach(outDev => {
+        const isSelected = (selectedOutDeviceId !== null && selectedOutDeviceId === outDev.id) ||
+                           (selectedOutDeviceId === null && outDev.route === selectedOutRoute);
+        const desc = outDev.route === 'bt' ? 'Bluetooth Tersambung' : (outDev.route === 'jack' ? 'AUX / Kabel Tercolok' : 'Speaker Perangkat');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'route-card' + (isSelected ? ' active' : '');
+        btn.innerHTML = '<span class="r-title">' + outDev.name + '</span><span class="r-sub">' + desc + '</span>';
+
+        btn.onclick = async () => {
+            document.querySelectorAll('#outRouteGroup .route-card').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedOutDeviceId = outDev.id;
+            selectedOutRoute = outDev.route;
+
+            const statusEl = document.getElementById('routeStatusInfo');
+            if (statusEl) statusEl.innerText = 'Aktif: Mic ' + selectedMicRoute.toUpperCase() + ' -> ' + outDev.name;
+
+            if (window.AndroidAudio && window.AndroidAudio.selectOutputByDeviceId) {
+                window.AndroidAudio.selectOutputByDeviceId(outDev.id, outDev.route);
+            }
+
+            if (isMicActive) {
+                await stopMicCompletely();
+                await new Promise(r => setTimeout(r, 200));
+                await startMic();
+            }
+        };
+        container.appendChild(btn);
+    });
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(window.refreshDetectedOutputs, 600);
+});

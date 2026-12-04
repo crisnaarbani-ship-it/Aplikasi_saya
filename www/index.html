@@ -221,12 +221,11 @@
     </div>
 
     <div class="control-group">
-        <h3>Output Audio</h3>
-        <div class="routing-grid" id="outRouteGroup">
-            <button type="button" class="route-card active" data-out="bt"><span class="r-title">Bluetooth</span><span class="r-sub">Ampli / BT</span></button>
-            <button type="button" class="route-card" data-out="jack"><span class="r-title">Jack Kabel</span><span class="r-sub">AUX / Kabel</span></button>
-            <button type="button" class="route-card" data-out="speaker"><span class="r-title">Speaker HP</span><span class="r-sub">Internal</span></button>
-        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>Output Audio (Deteksi Otomatis)</h3>
+        <button type="button" class="btn-reset" onclick="refreshDetectedOutputs()" title="Pindai Ulang Output">↻ Scan</button>
+    </div>
+    <div class="routing-grid" id="outRouteGroup" style="grid-template-columns:repeat(2,1fr);"></div>
     </div>
 </div>
 </section>
