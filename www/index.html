@@ -212,12 +212,11 @@
     </div>
 
     <div class="control-group">
-        <h3>Input Mikrofon</h3>
-        <div class="routing-grid" id="micRouteGroup">
-            <button type="button" class="route-card active" data-mic="hp"><span class="r-title">Mic HP</span><span class="r-sub">Internal</span></button>
-            <button type="button" class="route-card" data-mic="jack"><span class="r-title">Jack Kabel</span><span class="r-sub">Mic 3.5mm</span></button>
-            <button type="button" class="route-card" data-mic="bt"><span class="r-title">Bluetooth</span><span class="r-sub">Headset BT</span></button>
-        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>Input Mikrofon (Deteksi Otomatis)</h3>
+        <button type="button" class="btn-reset" onclick="refreshDetectedMics()" title="Pindai Ulang Mic">↻ Scan</button>
+    </div>
+    <div class="routing-grid" id="micRouteGroup" style="grid-template-columns:repeat(2,1fr);"></div>
         <p id="routeStatusInfo" class="hint-text" style="margin-top:8px;color:#00e5ff;">Terkunci: Mic HP -> Output Bluetooth</p>
     </div>
 

@@ -304,3 +304,91 @@ window.addEventListener('DOMContentLoaded', () => {
         document.getElementById('valNcMic').innerText = saved.ncMicOn !== false ? (saved.ncMicLvl || 60) + '%' : 'OFF';
     }
 });
+
+// =========================================================
+// DETEKSI OTOMATIS INPUT MIKROFON TERSAMBUNG (ANDROID + WEB)
+// =========================================================
+let selectedMicDeviceId = null;
+
+window.refreshDetectedMics = async function() {
+    const container = document.getElementById('micRouteGroup');
+    if (!container) return;
+
+    let detectedList = [];
+
+    // 1. Baca daftar perangkat input hardware asli dari Android
+    if (window.AndroidAudio && window.AndroidAudio.getConnectedMics) {
+        try {
+            detectedList = JSON.parse(window.AndroidAudio.getConnectedMics() || '[]');
+        } catch (e) {}
+    }
+
+    // 2. Fallback / tambahan dari Web Audio enumerateDevices jika berjalan di browser
+    if (detectedList.length === 0 && navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+        try {
+            const devs = await navigator.mediaDevices.enumerateDevices();
+            devs.filter(d => d.kind === 'audioinput').forEach((d, idx) => {
+                const lbl = d.label || ('Mikrofon ' + (idx + 1));
+                const rt = /bluetooth|sco|bt/i.test(lbl) ? 'bt' : (/wired|headset|usb|jack/i.test(lbl) ? 'jack' : 'hp');
+                detectedList.push({ id: d.deviceId, route: rt, name: lbl });
+            });
+        } catch (e) {}
+    }
+
+    if (detectedList.length === 0) {
+        detectedList = [{ id: 0, route: 'hp', name: 'Mic HP Internal' }];
+    }
+
+    // Hapus duplikat nama yang sama
+    const uniqueMics = [];
+    const seen = new Set();
+    detectedList.forEach(item => {
+        const key = item.route + '_' + item.name;
+        if (!seen.has(key)) { seen.add(key); uniqueMics.push(item); }
+    });
+
+    container.innerHTML = '';
+    uniqueMics.forEach((mic, idx) => {
+        const isSelected = (selectedMicDeviceId !== null && selectedMicDeviceId === mic.id) ||
+                           (selectedMicDeviceId === null && mic.route === selectedMicRoute);
+        const typeDesc = mic.route === 'bt' ? 'Bluetooth Tersambung' : (mic.route === 'jack' ? 'Kabel / USB Tercolok' : 'Internal Perangkat');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'route-card' + (isSelected ? ' active' : '');
+        btn.innerHTML = '<span class="r-title">' + mic.name + '</span><span class="r-sub">' + typeDesc + '</span>';
+
+        btn.onclick = async () => {
+            document.querySelectorAll('#micRouteGroup .route-card').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedMicDeviceId = mic.id;
+            selectedMicRoute = mic.route;
+
+            const statusEl = document.getElementById('routeStatusInfo');
+            if (statusEl) statusEl.innerText = 'Aktif: ' + mic.name + ' -> Output ' + selectedOutRoute.toUpperCase();
+
+            if (window.AndroidAudio) {
+                if (typeof mic.id === 'number' && window.AndroidAudio.selectMicByDeviceId) {
+                    window.AndroidAudio.selectMicByDeviceId(mic.id, mic.route);
+                } else if (mic.route === 'hp' && window.AndroidAudio.setInputMicHP) {
+                    window.AndroidAudio.setInputMicHP();
+                } else if (mic.route === 'jack' && window.AndroidAudio.setInputMicJack) {
+                    window.AndroidAudio.setInputMicJack();
+                } else if (mic.route === 'bt' && window.AndroidAudio.setInputMicBluetooth) {
+                    window.AndroidAudio.setInputMicBluetooth();
+                }
+            }
+
+            if (isMicActive) {
+                await stopMicCompletely();
+                await new Promise(r => setTimeout(r, 200));
+                await startMic();
+            }
+        };
+        container.appendChild(btn);
+    });
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(window.refreshDetectedMics, 500);
+});

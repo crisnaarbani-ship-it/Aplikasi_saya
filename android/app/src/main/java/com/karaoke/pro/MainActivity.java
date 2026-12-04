@@ -43,6 +43,17 @@ public class MainActivity extends BridgeActivity {
         if (this.bridge != null && this.bridge.getWebView() != null) {
             WebView wv = this.bridge.getWebView();
             wv.addJavascriptInterface(new AudioBridge(), "AndroidAudio");
+            AudioManager amInit = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (amInit != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                amInit.registerAudioDeviceCallback(new AudioDeviceCallback() {
+                    @Override public void onAudioDevicesAdded(AudioDeviceInfo[] added) {
+                        runOnUiThread(() -> wv.evaluateJavascript("if(window.refreshDetectedMics)window.refreshDetectedMics();", null));
+                    }
+                    @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) {
+                        runOnUiThread(() -> wv.evaluateJavascript("if(window.refreshDetectedMics)window.refreshDetectedMics();", null));
+                    }
+                }, null);
+            }
             final WebChromeClient defClient = wv.getWebChromeClient();
             wv.setWebChromeClient(new WebChromeClient() {
                 @Override public void onPermissionRequest(final PermissionRequest request) {
@@ -94,6 +105,57 @@ public class MainActivity extends BridgeActivity {
                     am.clearCommunicationDevice();
                 }
             } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface public String getConnectedMics() {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return "[]";
+            org.json.JSONArray arr = new org.json.JSONArray();
+            try {
+                for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+                    int t = d.getType();
+                    String route = null, label = "";
+                    if (t == AudioDeviceInfo.TYPE_BUILTIN_MIC) {
+                        route = "hp"; label = "Mic HP Internal";
+                    } else if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_USB_HEADSET || t == AudioDeviceInfo.TYPE_USB_DEVICE) {
+                        route = "jack";
+                        CharSequence pName = d.getProductName();
+                        label = (pName != null && pName.length() > 0) ? pName.toString() : "Mic Kabel / USB";
+                    } else if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET) {
+                        route = "bt";
+                        CharSequence pName = d.getProductName();
+                        label = (pName != null && pName.length() > 0) ? pName.toString() : "Mic Bluetooth";
+                    }
+                    if (route != null) {
+                        org.json.JSONObject obj = new org.json.JSONObject();
+                        obj.put("id", d.getId());
+                        obj.put("route", route);
+                        obj.put("name", label);
+                        arr.put(obj);
+                    }
+                }
+            } catch (Exception ignored) {}
+            return arr.toString();
+        }
+
+        @JavascriptInterface public void selectMicByDeviceId(int devId, String route) {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            resetAllAudioRoutes(am);
+            if ("bt".equals(route)) {
+                am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                am.startBluetoothSco();
+                am.setBluetoothScoOn(true);
+            } else if ("jack".equals(route)) {
+                am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            } else {
+                am.setMode(AudioManager.MODE_NORMAL);
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                    if (d.getId() == devId) { am.setCommunicationDevice(d); break; }
+                }
+            }
         }
 
         @JavascriptInterface public void setInputMicHP() {
