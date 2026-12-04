@@ -35,3 +35,44 @@ function renderRecordingsList(){
         act.append(bPlay,bRen,bDl,bDel);li.appendChild(act);ul.appendChild(li);
     });
 }
+
+function floatTo16BitPCM(inp){const out=new Int16Array(inp.length);for(let i=0;i<inp.length;i++){const s=Math.max(-1,Math.min(1,inp[i]));out[i]=s<0?s*0x8000:s*0x7FFF;}return out;}
+
+document.getElementById('btnRecStart')?.addEventListener('click',async()=>{
+    try{
+        if(typeof lamejs==='undefined')return alert('Encoder MP3 belum siap.');
+        initAudioEngine();if(audioCtx.state==='suspended')await audioCtx.resume();
+        mp3Encoder=new lamejs.Mp3Encoder(1,audioCtx.sampleRate||44100,128);mp3DataChunks=[];
+        recMixBus=audioCtx.createGain();recMixBus.gain.value=1.0;
+        if(recSourceMode==='mix'){if(typeof masterGainNode!=='undefined'&&masterGainNode)masterGainNode.connect(recMixBus);else if(trebleFilter)trebleFilter.connect(recMixBus);}
+        try{recMicStream=await navigator.mediaDevices.getUserMedia({audio:true});recMicNode=audioCtx.createMediaStreamSource(recMicStream);recMicNode.connect(recMixBus);}catch(e){}
+        recScriptNode=audioCtx.createScriptProcessor(4096,1,1);
+        recScriptNode.onaudioprocess=e=>{if(!isRecordingMP3||isPausedMP3)return;const buf=mp3Encoder.encodeBuffer(floatTo16BitPCM(e.inputBuffer.getChannelData(0)));if(buf.length>0)mp3DataChunks.push(buf);};
+        recMixBus.connect(recScriptNode);recScriptNode.connect(audioCtx.destination);
+        isRecordingMP3=true;isPausedMP3=false;recSeconds=0;document.getElementById('recTimerText').innerText='00:00';
+        clearInterval(recTimerInterval);recTimerInterval=setInterval(()=>{if(isRecordingMP3&&!isPausedMP3){recSeconds++;document.getElementById('recTimerText').innerText=formatRecDuration(recSeconds);}},1000);
+        updateRecUIState('recording');
+    }catch(err){alert('Gagal merekam MP3: '+err.message);}
+});
+
+document.getElementById('btnRecPause')?.addEventListener('click',()=>{if(!isRecordingMP3)return;isPausedMP3=!isPausedMP3;updateRecUIState(isPausedMP3?'paused':'recording');});
+
+document.getElementById('btnRecStop')?.addEventListener('click',async()=>{
+    if(!isRecordingMP3)return;isRecordingMP3=false;isPausedMP3=false;clearInterval(recTimerInterval);
+    if(recScriptNode){try{recScriptNode.disconnect();}catch(e){}recScriptNode=null;}
+    if(recMixBus){try{recMixBus.disconnect();}catch(e){}recMixBus=null;}
+    if(recMicNode){try{recMicNode.disconnect();}catch(e){}recMicNode=null;}
+    if(recMicStream){recMicStream.getTracks().forEach(t=>t.stop());recMicStream=null;}
+    const endBuf=mp3Encoder.flush();if(endBuf.length>0)mp3DataChunks.push(endBuf);
+    const blob=new Blob(mp3DataChunks,{type:'audio/mp3'}),url=URL.createObjectURL(blob);
+    const raw=(document.getElementById('trackTitle')?.innerText||'Karaoke').replace(/[^a-zA-Z0-9 _-]/g,'').slice(0,22).trim()||'Karaoke';
+    const now=new Date(),recName='Rec_'+raw+'_'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0');
+    const kb=Math.max(1,Math.round(blob.size/1024)),sizeText=kb>1024?(kb/1024).toFixed(1)+' MB':kb+' KB';
+    const item={id:'rec_'+Date.now(),name:recName,duration:formatRecDuration(recSeconds),sizeText,blob};
+    await saveRecordingToDB(item);savedRecordings.unshift({...item,url});renderRecordingsList();updateRecUIState('stopped');
+    alert('Tersimpan: '+recName+'.mp3');
+});
+
+window.addEventListener('DOMContentLoaded',async()=>{
+    const db=await openRecDB();if(db)db.transaction('recs','readonly').objectStore('recs').getAll().onsuccess=e=>{savedRecordings=(e.target.result||[]).reverse().map(x=>({...x,url:URL.createObjectURL(x.blob)}));renderRecordingsList();};
+});
