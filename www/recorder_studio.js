@@ -67,3 +67,4 @@ document.getElementById('btnRecPause')?.addEventListener('click',()=>{if(!isReco
 document.getElementById('btnRecStop')?.addEventListener('click',()=>{if(!isRecordingMP3)return;isRecordingMP3=false;isPausedMP3=false;clearInterval(recTimerInterval);document.getElementById('recLiveBadge').innerText='MENYIMPAN MP3...';if(window.AndroidAudio&&window.AndroidAudio.stopInternalRecordAndDeliver)window.AndroidAudio.stopInternalRecordAndDeliver();});
 
 window.addEventListener('DOMContentLoaded',async()=>{const db=await openRecDB();if(db)db.transaction('recs','readonly').objectStore('recs').getAll().onsuccess=e=>{savedRecordings=(e.target.result||[]).reverse().map(x=>({...x,url:URL.createObjectURL(x.blob)}));renderRecordingsList();};});
+// sync build v2
