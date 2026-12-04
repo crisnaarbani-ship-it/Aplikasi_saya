@@ -1,9 +1,5 @@
-let isRecordingMP3=false,isPausedMP3=false,recSeconds=0,recTimerInterval=null;
-let recScriptNode=null,recOutTap=null,recSilentSink=null,mp3Encoder=null,mp3DataChunks=[],savedRecordings=[];
-
-// Sembunyikan pilihan sumber terpisah karena rekaman murni mengambil hasil akhir Output Audio
-const srcGrp=document.getElementById('recSourceGroup');
-if(srcGrp) srcGrp.style.display='none';
+let isRecordingMP3=false,isPausedMP3=false,recSeconds=0,recTimerInterval=null,savedRecordings=[];
+const srcGrp=document.getElementById('recSourceGroup'); if(srcGrp) srcGrp.style.display='none';
 
 function formatRecDuration(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
 
@@ -38,59 +34,36 @@ function renderRecordingsList(){
     });
 }
 
-function floatTo16Bit(inp){
-    const out=new Int16Array(inp.length);
-    for(let i=0;i<inp.length;i++){
-        const s=Math.max(-1,Math.min(1,inp[i]));
-        out[i]=s<0?s*0x8000:s*0x7FFF;
+window.onInternalRecStarted=function(){
+    isRecordingMP3=true;isPausedMP3=false;recSeconds=0;document.getElementById('recTimerText').innerText='00:00';
+    clearInterval(recTimerInterval);recTimerInterval=setInterval(()=>{if(isRecordingMP3&&!isPausedMP3){recSeconds++;document.getElementById('recTimerText').innerText=formatRecDuration(recSeconds);}},1000);
+    updateRecUIState('recording');
+};
+
+window.onInternalRecFinished=async function(b64){
+    updateRecUIState('stopped');
+    if(!b64)return alert('Tidak ada suara output yang terekam.');
+    const bin=atob(b64),bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    let finalBlob=new Blob([bytes],{type:'audio/wav'});
+    if(typeof lamejs!=='undefined'&&bytes.length>44){
+        const pcm16=new Int16Array(bytes.buffer,44,Math.floor((bytes.length-44)/2));
+        const enc=new lamejs.Mp3Encoder(1,44100,128),chunks=[];
+        for(let i=0;i<pcm16.length;i+=1152){const mb=enc.encodeBuffer(pcm16.subarray(i,i+1152));if(mb.length>0)chunks.push(mb);}
+        const end=enc.flush();if(end.length>0)chunks.push(end);
+        finalBlob=new Blob(chunks,{type:'audio/mp3'});
     }
-    return out;
-}
-
-// Rekam murni hanya dari jalur Output Audio yang sudah jadi (tanpa membuka mic tersendiri)
-document.getElementById('btnRecStart')?.addEventListener('click',async()=>{
-    try{
-        if(typeof lamejs==='undefined')return alert('Encoder MP3 belum siap.');
-        initAudioEngine();if(audioCtx.state==='suspended')await audioCtx.resume();
-        mp3Encoder=new lamejs.Mp3Encoder(1,audioCtx.sampleRate||44100,128);mp3DataChunks=[];
-
-        recOutTap=audioCtx.createGain();recOutTap.gain.value=1.0;
-        if(typeof masterGainNode!=='undefined'&&masterGainNode) masterGainNode.connect(recOutTap);
-        else if(trebleFilter) trebleFilter.connect(recOutTap);
-
-        recScriptNode=audioCtx.createScriptProcessor(2048,1,1);
-        recScriptNode.onaudioprocess=e=>{
-            if(!isRecordingMP3||isPausedMP3)return;
-            const buf=mp3Encoder.encodeBuffer(floatTo16Bit(e.inputBuffer.getChannelData(0)));
-            if(buf.length>0)mp3DataChunks.push(buf);
-        };
-        recSilentSink=audioCtx.createGain();recSilentSink.gain.value=0.0;
-        recOutTap.connect(recScriptNode);recScriptNode.connect(recSilentSink);recSilentSink.connect(audioCtx.destination);
-
-        isRecordingMP3=true;isPausedMP3=false;recSeconds=0;document.getElementById('recTimerText').innerText='00:00';
-        clearInterval(recTimerInterval);recTimerInterval=setInterval(()=>{if(isRecordingMP3&&!isPausedMP3){recSeconds++;document.getElementById('recTimerText').innerText=formatRecDuration(recSeconds);}},1000);
-        updateRecUIState('recording');
-    }catch(err){alert('Gagal merekam: '+err.message);}
-});
-
-document.getElementById('btnRecPause')?.addEventListener('click',()=>{if(!isRecordingMP3)return;isPausedMP3=!isPausedMP3;updateRecUIState(isPausedMP3?'paused':'recording');});
-
-document.getElementById('btnRecStop')?.addEventListener('click',async()=>{
-    if(!isRecordingMP3)return;isRecordingMP3=false;isPausedMP3=false;clearInterval(recTimerInterval);
-    if(recScriptNode){try{recScriptNode.disconnect();}catch(e){}recScriptNode=null;}
-    if(recSilentSink){try{recSilentSink.disconnect();}catch(e){}recSilentSink=null;}
-    if(recOutTap){try{recOutTap.disconnect();}catch(e){}recOutTap=null;}
-
-    const endBuf=mp3Encoder.flush();if(endBuf.length>0)mp3DataChunks.push(endBuf);
-    const blob=new Blob(mp3DataChunks,{type:'audio/mp3'}),url=URL.createObjectURL(blob);
+    const url=URL.createObjectURL(finalBlob);
     let raw=(document.getElementById('trackTitle')?.innerText||'Karaoke').replace(/^(🎵|\[AUDIO\]|\[VIDEO\])\s*/g,'').replace(/\.[^/.]+$/,'').replace(/[^a-zA-Z0-9 _-]/g,'').slice(0,20).trim()||'Karaoke';
     const now=new Date(),recName='Rec_'+raw+'_'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0');
-    const kb=Math.max(1,Math.round(blob.size/1024)),sizeText=kb>1024?(kb/1024).toFixed(1)+' MB':kb+' KB';
-    const item={id:'rec_'+Date.now(),name:recName,duration:formatRecDuration(recSeconds),sizeText,blob};
-    await saveRecordingToDB(item);savedRecordings.unshift({...item,url});renderRecordingsList();updateRecUIState('stopped');
-    alert('Tersimpan: '+recName+'.mp3');
-});
+    const kb=Math.max(1,Math.round(finalBlob.size/1024)),sizeText=kb>1024?(kb/1024).toFixed(1)+' MB':kb+' KB';
+    const item={id:'rec_'+Date.now(),name:recName,duration:formatRecDuration(recSeconds),sizeText,blob:finalBlob};
+    await saveRecordingToDB(item);savedRecordings.unshift({...item,url});renderRecordingsList();
+    alert('Rekaman MP3 tersimpan: '+recName+'.mp3');
+};
 
-window.addEventListener('DOMContentLoaded',async()=>{
-    const db=await openRecDB();if(db)db.transaction('recs','readonly').objectStore('recs').getAll().onsuccess=e=>{savedRecordings=(e.target.result||[]).reverse().map(x=>({...x,url:URL.createObjectURL(x.blob)}));renderRecordingsList();};
-});
+document.getElementById('btnRecStart')?.addEventListener('click',()=>{if(window.AndroidAudio&&window.AndroidAudio.requestInternalRecordStart)window.AndroidAudio.requestInternalRecordStart();else alert('Hanya berjalan di APK Android.');});
+document.getElementById('btnRecPause')?.addEventListener('click',()=>{if(!isRecordingMP3)return;isPausedMP3=!isPausedMP3;if(window.AndroidAudio&&window.AndroidAudio.setInternalRecordPaused)window.AndroidAudio.setInternalRecordPaused(isPausedMP3);updateRecUIState(isPausedMP3?'paused':'recording');});
+document.getElementById('btnRecStop')?.addEventListener('click',()=>{if(!isRecordingMP3)return;isRecordingMP3=false;isPausedMP3=false;clearInterval(recTimerInterval);document.getElementById('recLiveBadge').innerText='MENYIMPAN MP3...';if(window.AndroidAudio&&window.AndroidAudio.stopInternalRecordAndDeliver)window.AndroidAudio.stopInternalRecordAndDeliver();});
+
+window.addEventListener('DOMContentLoaded',async()=>{const db=await openRecDB();if(db)db.transaction('recs','readonly').objectStore('recs').getAll().onsuccess=e=>{savedRecordings=(e.target.result||[]).reverse().map(x=>({...x,url:URL.createObjectURL(x.blob)}));renderRecordingsList();};});
