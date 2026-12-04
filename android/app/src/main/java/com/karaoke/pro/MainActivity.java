@@ -21,7 +21,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        capturePermLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> { if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) { MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE); if (mpm != null) { activeProjection = mpm.getMediaProjection(result.getResultCode(), result.getData()); internalCapture.start(this, activeProjection); if (this.bridge != null && this.bridge.getWebView() != null) { this.bridge.getWebView().evaluateJavascript("if(window.onInternalRecStarted)window.onInternalRecStarted();", null); } } } });
+        
         String[] perms = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
             ? new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS}
             : new String[]{Manifest.permission.RECORD_AUDIO};
@@ -99,31 +99,38 @@ public class MainActivity extends BridgeActivity {
 
     public class AudioBridge {
 
-        @JavascriptInterface public void requestInternalRecordStart() {
+        @JavascriptInterface public void startMixRecord(String trackUri, double currentSec) {
             runOnUiThread(() -> {
-                if (internalCapture.start(MainActivity.this, null)) {
-                    if (bridge != null && bridge.getWebView() != null) {
-                        bridge.getWebView().evaluateJavascript("if(window.onInternalRecStarted)window.onInternalRecStarted();", null);
-                    }
+                java.io.File pcm = internalCapture.prepareMicPcm(MainActivity.this, trackUri, currentSec);
+                nativeMic.startRecordingToFile(pcm);
+                if (bridge != null && bridge.getWebView() != null) {
+                    bridge.getWebView().evaluateJavascript("if(window.onInternalRecStarted)window.onInternalRecStarted();", null);
                 }
             });
         }
 
         @JavascriptInterface public void setInternalRecordPaused(boolean p) {
-            internalCapture.setPaused(p);
+            nativeMic.setRecordingPaused(p);
         }
 
-        @JavascriptInterface public void stopInternalRecordAndDeliver() {
+        @JavascriptInterface public void stopMixRecordAndSave(String titleName, float musicVol) {
+            nativeMic.stopRecordingToFile();
             new Thread(() -> {
-                String b64 = internalCapture.stopAndSaveToPublicMusic("Rec_ProKaraoke_" + System.currentTimeMillis());
-                if (activeProjection != null) { try { activeProjection.stop(); } catch (Exception ignored) {} activeProjection = null; }
+                String res = internalCapture.mixAndSaveToPublicMusic(titleName, musicVol);
                 runOnUiThread(() -> {
                     if (bridge != null && bridge.getWebView() != null) {
-                        bridge.getWebView().evaluateJavascript("if(window.onInternalRecFinished)window.onInternalRecFinished('" + b64 + "');", null);
+                        bridge.getWebView().evaluateJavascript("if(window.onInternalRecFinished)window.onInternalRecFinished('" + res.replace("'", "") + "');", null);
                     }
                 });
             }).start();
         }
+
+
+        
+
+        
+
+        
 
         
 
