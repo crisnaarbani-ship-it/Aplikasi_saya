@@ -8,6 +8,9 @@ import java.util.*;
 public class MainActivity extends BridgeActivity {
     public static boolean keepAudioAlive = true;
     private int lockedInputDeviceId = -1;
+    private int lockedOutputDeviceId = -1;
+    private String lockedMicRoute = "hp";
+    private String lockedOutRoute = "bt";
     private ValueCallback<Uri[]> filePathCallback;
     private ActivityResultLauncher<Intent> fileChooserLauncher;
 
@@ -98,9 +101,40 @@ public class MainActivity extends BridgeActivity {
         }
 
         private void resetAllAudioRoutes(AudioManager am) {
+            applyLockedState(am);
+        }
+
+        private void applyLockedState(AudioManager am) {
+            if (am == null) return;
             try {
-                am.setBluetoothScoOn(false); am.stopBluetoothSco(); am.setSpeakerphoneOn(false);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) am.clearCommunicationDevice();
+                // 1. Atur mode komunikasi & SCO hanya berdasarkan pilihan Input Mic yang terkunci
+                if ("bt".equals(lockedMicRoute)) {
+                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                    am.startBluetoothSco();
+                    am.setBluetoothScoOn(true);
+                } else {
+                    am.setBluetoothScoOn(false);
+                    am.stopBluetoothSco();
+                    am.setMode(("jack".equals(lockedMicRoute) || "speaker".equals(lockedOutRoute) || "jack".equals(lockedOutRoute))
+                        ? AudioManager.MODE_IN_COMMUNICATION : AudioManager.MODE_NORMAL);
+                }
+
+                // 2. Kunci Output Audio secara eksklusif tanpa membuka kunci Input Mic
+                am.setSpeakerphoneOn("speaker".equals(lockedOutRoute));
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    int targetOutId = lockedOutputDeviceId;
+                    if (targetOutId == -1) {
+                        if ("speaker".equals(lockedOutRoute)) targetOutId = findDeviceIdByType(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER);
+                        else if ("jack".equals(lockedOutRoute)) targetOutId = findDeviceIdByType(AudioDeviceInfo.TYPE_WIRED_HEADSET);
+                        else if ("bt".equals(lockedOutRoute)) targetOutId = findDeviceIdByType(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP);
+                    }
+                    for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                        if (d.getId() == targetOutId) {
+                            am.setCommunicationDevice(d);
+                            break;
+                        }
+                    }
+                }
             } catch (Exception ignored) {}
         }
 
@@ -170,6 +204,10 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface public void selectMicByDeviceId(int devId, String route) {
             lockedInputDeviceId = devId;
+            lockedMicRoute = route;
+            AudioManager amSync = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            applyLockedState(amSync);
+            if (true) return;
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (am == null) return;
             resetAllAudioRoutes(am);
@@ -182,6 +220,11 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface public void selectOutputByDeviceId(int devId, String route) {
+            lockedOutputDeviceId = devId;
+            lockedOutRoute = route;
+            AudioManager amSync = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            applyLockedState(amSync);
+            if (true) return;
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (am == null) return;
             try {
