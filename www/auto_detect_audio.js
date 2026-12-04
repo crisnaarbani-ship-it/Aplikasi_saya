@@ -1,87 +1,75 @@
 (function() {
-    function enforceSmartAudioRouting() {
+    function applyHardwareState(btIn, wiredIn, btOut, wiredOut) {
         var inGroup = document.getElementById('micInputRouteGroup');
         var outGroup = document.getElementById('audioOutputRouteGroup');
-        if (!outGroup) {
-            document.querySelectorAll('.control-group').forEach(function(g) {
-                var h = g.querySelector('h3');
-                if (h && h.innerText.toUpperCase().includes('OUTPUT AUDIO')) outGroup = g.querySelector('.routing-grid');
-                if (h && h.innerText.toUpperCase().includes('INPUT MIKROFON')) inGroup = g.querySelector('.routing-grid');
-            });
-        }
-        if (!outGroup) return;
+        if (!inGroup || !outGroup) return;
 
-        var checkAndFilter = function(hasBt, hasWired) {
-            var outCards = Array.from(outGroup.querySelectorAll('.route-card'));
-            var hpCard = outCards.find(c => c.dataset.out === 'hp' || c.innerText.toLowerCase().includes('speaker hp'));
+        var inCards = Array.from(inGroup.querySelectorAll('.route-card'));
+        inCards.forEach(function(c) {
+            var k = c.dataset.in || '';
+            if (k === 'bt') c.style.setProperty('display', btIn ? 'flex' : 'none', 'important');
+            else if (k === 'wired') c.style.setProperty('display', wiredIn ? 'flex' : 'none', 'important');
+            else c.style.setProperty('display', 'flex', 'important');
+        });
+        if (btIn) inCards.find(c => c.dataset.in === 'bt')?.click();
+        else if (wiredIn) inCards.find(c => c.dataset.in === 'wired')?.click();
+        else inCards.find(c => c.dataset.in === 'hp')?.click();
 
-            outCards.forEach(function(c) {
-                var txt = c.innerText.toLowerCase();
-                if (c.dataset.out === 'bt' || txt.includes('bluetooth')) {
-                    c.style.setProperty('display', hasBt ? 'flex' : 'none', 'important');
-                } else if (c.dataset.out === 'wired' || txt.includes('kabel') || txt.includes('aux')) {
-                    c.style.setProperty('display', hasWired ? 'flex' : 'none', 'important');
-                } else {
-                    c.style.setProperty('display', 'flex', 'important');
-                }
-            });
+        var outCards = Array.from(outGroup.querySelectorAll('.route-card'));
+        outCards.forEach(function(c) {
+            var k = c.dataset.out || '';
+            if (k === 'bt') c.style.setProperty('display', btOut ? 'flex' : 'none', 'important');
+            else if (k === 'wired') c.style.setProperty('display', wiredOut ? 'flex' : 'none', 'important');
+            else c.style.setProperty('display', 'flex', 'important');
+        });
+        if (btOut) outCards.find(c => c.dataset.out === 'bt')?.click();
+        else if (wiredOut) outCards.find(c => c.dataset.out === 'wired')?.click();
+        else outCards.find(c => c.dataset.out === 'hp')?.click();
 
-            // Pilih otomatis output yang tersedia
-            if (hasBt) {
-                var bt = outCards.find(c => c.dataset.out === 'bt' || c.innerText.toLowerCase().includes('bluetooth'));
-                if (bt && !bt.classList.contains('active')) bt.click();
-            } else if (hasWired) {
-                var wr = outCards.find(c => c.dataset.out === 'wired' || c.innerText.toLowerCase().includes('kabel'));
-                if (wr && !wr.classList.contains('active')) wr.click();
-            } else if (hpCard && !hpCard.classList.contains('active')) {
-                hpCard.click();
+        var aIn = inGroup.querySelector('.route-card.active .r-title')?.innerText || 'Mic HP Internal';
+        var aOut = outGroup.querySelector('.route-card.active .r-title')?.innerText || 'Speaker HP Internal';
+        document.querySelectorAll('*').forEach(function(el) {
+            if (el.children.length === 0 && el.innerText && /^(Terkunci:|Aktif:)/.test(el.innerText.trim())) {
+                el.innerText = 'Aktif: ' + aIn + ' -> Output ' + aOut;
             }
+        });
+    }
 
-            // Perbarui label Terkunci agar tidak tertulis "Mati -> Otomatis"
-            var aIn = inGroup?.querySelector('.route-card.active .r-title')?.innerText || 'Mikrofon 1';
-            var aOut = outGroup?.querySelector('.route-card.active .r-title')?.innerText || 'Speaker HP';
-            document.querySelectorAll('*').forEach(function(el) {
-                if (el.children.length === 0 && el.innerText && el.innerText.trim().startsWith('Terkunci:')) {
-                    var targetTxt = 'Terkunci: ' + aIn + ' -> ' + aOut;
-                    if (el.innerText !== targetTxt) el.innerText = targetTxt;
-                }
-            });
-        };
-
-        // 1. Cek jembatan Android Native jika di APK
-        if (window.AndroidAudio && typeof window.AndroidAudio.scanHardwareDevices === 'function') {
-            var p = String(window.AndroidAudio.scanHardwareDevices()).split('|');
-            checkAndFilter(p[2] === '1', p[3] === '1');
+    function detectNow() {
+        // 1. Prioritaskan jembatan Android Native (AudioDeviceInfo) di dalam APK
+        if (window.AndroidAudioNative && typeof window.AndroidAudioNative.scanHardwareDevices === 'function') {
+            var p = String(window.AndroidAudioNative.scanHardwareDevices()).split('|');
+            applyHardwareState(p[0] === '1', p[1] === '1', p[2] === '1', p[3] === '1');
             return;
         }
-
-        // 2. Cek perangkat lewat WebAudio enumerateDevices tanpa memaksa tampilkan kartu yang tidak ada
+        // 2. Fallback WebAudio API jika dibuka di browser Chrome
         if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
             navigator.mediaDevices.enumerateDevices().then(function(devs) {
-                var hasBt = false, hasWired = false;
+                var btIn = false, wIn = false, btOut = false, wOut = false;
                 devs.forEach(function(d) {
-                    var lbl = (d.label || '').toLowerCase();
-                    if (lbl.includes('bluetooth') || lbl.includes('a2dp') || lbl.includes('sco')) hasBt = true;
-                    if (lbl.includes('wired') || lbl.includes('headphone') || lbl.includes('headset') || lbl.includes('usb')) hasWired = true;
+                    var l = (d.label || '').toLowerCase();
+                    if (l.includes('bluetooth') || l.includes('a2dp') || l.includes('sco') || d.deviceId === 'communications') {
+                        if (d.kind === 'audioinput') btIn = true; else btOut = true;
+                    } else if (l.includes('wired') || l.includes('headphone') || l.includes('headset') || l.includes('usb')) {
+                        if (d.kind === 'audioinput') wIn = true; else wOut = true;
+                    }
                 });
-                checkAndFilter(hasBt, hasWired);
-            }).catch(function() {
-                checkAndFilter(false, false);
+                applyHardwareState(btIn, wIn, btOut, wOut);
             });
-        } else {
-            checkAndFilter(false, false);
         }
     }
 
-    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
-        navigator.mediaDevices.addEventListener('devicechange', enforceSmartAudioRouting);
-    }
     document.addEventListener('click', function(e) {
-        if (e.target.closest('button')) setTimeout(enforceSmartAudioRouting, 60);
+        if (e.target.closest('#btnScanAudioDevices, #btnTabEqMic, #btnToggleMic')) {
+            setTimeout(detectNow, 80);
+        }
     });
+    if (navigator.mediaDevices?.addEventListener) {
+        navigator.mediaDevices.addEventListener('devicechange', detectNow);
+    }
 
-    enforceSmartAudioRouting();
-    setTimeout(enforceSmartAudioRouting, 300);
-    setTimeout(enforceSmartAudioRouting, 900);
-    setInterval(enforceSmartAudioRouting, 1500);
+    detectNow();
+    setTimeout(detectNow, 400);
+    setTimeout(detectNow, 1200);
+    setInterval(detectNow, 2500);
 })();

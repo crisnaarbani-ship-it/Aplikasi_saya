@@ -377,4 +377,36 @@ public class MainActivity extends BridgeActivity {
             else if ("bt".equals(out)) setOutputBluetooth();
         }
     }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        try {
+            WebView wv = getBridge().getWebView();
+            wv.addJavascriptInterface(new Object() {
+                @JavascriptInterface
+                public String scanHardwareDevices() {
+                    AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                    boolean btIn = false, wiredIn = false, btOut = false, wiredOut = false;
+                    if (am != null) {
+                        for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_ALL)) {
+                            int t = d.getType();
+                            if (d.isSource()) {
+                                if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET) btIn = true;
+                                if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_USB_HEADSET || t == AudioDeviceInfo.TYPE_USB_DEVICE) wiredIn = true;
+                            }
+                            if (d.isSink()) {
+                                if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET || t == AudioDeviceInfo.TYPE_BLE_SPEAKER) btOut = true;
+                                if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_USB_HEADSET || t == AudioDeviceInfo.TYPE_AUX_LINE) wiredOut = true;
+                            }
+                        }
+                        if (am.isBluetoothA2dpOn() || am.isBluetoothScoOn()) btOut = true;
+                        if (am.isWiredHeadsetOn()) { wiredIn = true; wiredOut = true; }
+                    }
+                    return (btIn?"1":"0")+"|"+(wiredIn?"1":"0")+"|"+(btOut?"1":"0")+"|"+(wiredOut?"1":"0");
+                }
+            }, "AndroidAudioNative");
+        } catch (Exception ignored) {}
+    }
+
 }
