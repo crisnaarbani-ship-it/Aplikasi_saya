@@ -98,6 +98,7 @@ public class MainActivity extends BridgeActivity {
     @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (!hasFocus && keepAudioAlive && this.bridge != null && this.bridge.getWebView() != null) this.bridge.getWebView().dispatchWindowVisibilityChanged(View.VISIBLE); }
 
     public class AudioBridge {
+        @JavascriptInterface public void setStudioVocalFx(float gate, float comp, float warmth, boolean antiFb, String vChar) { nativeMic.setStudioVocalFx(gate, comp, warmth, antiFb, vChar); }
 
         @JavascriptInterface public void startMixRecord(String trackUri, double currentSec) {
             runOnUiThread(() -> {

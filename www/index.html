@@ -206,6 +206,34 @@
 </div>
 
 <!-- PANEL 2: KHUSUS EQ MIC (TERPISAH 100% DARI MUSIK) -->
+
+<div class="control-group" id="musicProFxBox">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>Studio FX Musik Profesional</h3>
+        <button type="button" class="btn-reset" onclick="resetMusicProFx()">Reset FX</button>
+    </div>
+    <label>Tempo / Kecepatan Lagu <span id="valMusicTempo">1.00x</span></label>
+    <input type="range" id="musicTempoSlider" min="0.75" max="1.25" step="0.01" value="1">
+    <label>Stereo Widener (Panggung Suara) <span id="valStereoWidth">0%</span></label>
+    <input type="range" id="musicStereoWidth" min="0" max="100" step="1" value="0">
+    <label>Sub-Harmonic Bass Booster <span id="valSubHarmonic">0%</span></label>
+    <input type="range" id="musicSubHarmonic" min="0" max="100" step="1" value="0">
+    <label style="margin-top:8px;">Soundstage Ruangan</label>
+    <div class="routing-grid" id="soundstageGroup" style="grid-template-columns:repeat(4,1fr);margin-bottom:8px;">
+        <button type="button" class="route-card active" data-stage="normal"><span class="r-title" style="font-size:0.72rem;">Normal</span></button>
+        <button type="button" class="route-card" data-stage="hall"><span class="r-title" style="font-size:0.72rem;">Hall</span></button>
+        <button type="button" class="route-card" data-stage="club"><span class="r-title" style="font-size:0.72rem;">Club</span></button>
+        <button type="button" class="route-card" data-stage="outdoor"><span class="r-title" style="font-size:0.72rem;">Outdoor</span></button>
+    </div>
+    <div class="switch-row" style="border:none;padding:8px 0 0;border-top:1px solid #1f2538;">
+        <div class="switch-info">
+            <span class="s-title">Master Dynamic Limiter</span>
+            <span class="s-sub">Cegah suara musik pecah saat Bass maksimal</span>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" id="toggleMusicLimiter" checked><span class="slider-round"></span></label>
+    </div>
+</div>
+
 <div id="panelEqMic" style="display:none;">
     <div class="control-group">
         <h3>Sakelar Mikrofon</h3>
@@ -266,6 +294,34 @@
     <div class="routing-grid" id="outRouteGroup" style="grid-template-columns:repeat(2,1fr);"></div>
     </div>
 </div>
+
+<div class="control-group" id="micProFxBox">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>Studio FX Vokal Profesional</h3>
+        <button type="button" class="btn-reset" onclick="resetMicProFx()">Reset FX</button>
+    </div>
+    <label>Noise Gate Threshold (Anti-Dengung Diam) <span id="valMicGate">25%</span></label>
+    <input type="range" id="micNoiseGate" min="0" max="100" step="1" value="25">
+    <label>Vocal Compressor (Ratakan Dinamika) <span id="valMicComp">40%</span></label>
+    <input type="range" id="micCompressor" min="0" max="100" step="1" value="40">
+    <label>De-Esser & Studio Warmth <span id="valMicWarmth">30%</span></label>
+    <input type="range" id="micDeEsserWarmth" min="0" max="100" step="1" value="30">
+    <label style="margin-top:8px;">Karakter Suara Vokal</label>
+    <div class="routing-grid" id="vocalCharGroup" style="grid-template-columns:repeat(4,1fr);margin-bottom:8px;">
+        <button type="button" class="route-card active" data-vchar="natural"><span class="r-title" style="font-size:0.72rem;">Natural</span></button>
+        <button type="button" class="route-card" data-vchar="pop"><span class="r-title" style="font-size:0.72rem;">Studio Pop</span></button>
+        <button type="button" class="route-card" data-vchar="radio"><span class="r-title" style="font-size:0.72rem;">Broadcast</span></button>
+        <button type="button" class="route-card" data-vchar="stage"><span class="r-title" style="font-size:0.72rem;">Live Stage</span></button>
+    </div>
+    <div class="switch-row" style="border:none;padding:8px 0 0;border-top:1px solid #1f2538;">
+        <div class="switch-info">
+            <span class="s-title">Anti-Feedback Notch Filter</span>
+            <span class="s-sub">Potong frekuensi lengkingan mic dekat speaker</span>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" id="toggleAntiFeedback" checked><span class="slider-round"></span></label>
+    </div>
+</div>
+
 </section>
 
 <section id="tab-record" class="tab-content">
@@ -298,4 +354,5 @@
 </section>
 </main></div><script src="app.js"></script><script src="dsp_studio.js"></script><script src="queue_visualizer.js"></script><script src="tone_mixer.js"></script><script src="lame.min.js"></script><script src="recorder_studio.js"></script>
 <script src="save_settings.js"></script>
+<script src="pro_eq_fx.js"></script>
 </body></html>
