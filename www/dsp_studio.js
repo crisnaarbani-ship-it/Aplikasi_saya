@@ -44,21 +44,33 @@ window.applyEqPreset = function(type, presetName, btnEl) {
     });
 };
 
-// VOCAL REMOVER ZERO-PHASE (L-R Murni Anti-Jebol + Bass & Treble Recovery)
+// VOCAL REMOVER HYBRID (Stereo L-R + Multi-Notch Vocal Formant Cut untuk Lagu Mono/Menyatu)
 let vrConnected = false, vrDryGain = null, vrCancelGain = null, vrSubBassGain = null, vrAirTrebleGain = null;
+let vrNotch1 = null, vrNotch2 = null, vrNotch3 = null;
 
 function buildVocalRemoverGraph() {
     if (vrConnected || !audioCtx || !musicSourceNode || !musicEqFilters.length) return;
     try {
         musicSourceNode.disconnect();
 
+        // Filter Notch Tajam Khusus Frekuensi Pita Suara Manusia (untuk lagu mono / vokal menyatu)
+        vrNotch1 = audioCtx.createBiquadFilter(); vrNotch1.type = "peaking"; vrNotch1.frequency.value = 850;  vrNotch1.Q.value = 2.2; vrNotch1.gain.value = 0;
+        vrNotch2 = audioCtx.createBiquadFilter(); vrNotch2.type = "peaking"; vrNotch2.frequency.value = 1650; vrNotch2.Q.value = 2.4; vrNotch2.gain.value = 0;
+        vrNotch3 = audioCtx.createBiquadFilter(); vrNotch3.type = "peaking"; vrNotch3.frequency.value = 2850; vrNotch3.Q.value = 2.6; vrNotch3.gain.value = 0;
+
+        const vrOutBus = audioCtx.createGain();
+        vrOutBus.connect(vrNotch1);
+        vrNotch1.connect(vrNotch2);
+        vrNotch2.connect(vrNotch3);
+        vrNotch3.connect(musicEqFilters[0]);
+
         // 1. Jalur Stereo Asli (Dry)
         vrDryGain = audioCtx.createGain();
         vrDryGain.gain.value = 1.0;
         musicSourceNode.connect(vrDryGain);
-        vrDryGain.connect(musicEqFilters[0]);
+        vrDryGain.connect(vrOutBus);
 
-        // 2. Jalur Zero-Phase L-R & R-L (Tanpa filter pergeser fase -> Vokal Tengah Hilang 100%)
+        // 2. Jalur Zero-Phase L-R & R-L (Menghapus vokal tengah pada lagu stereo)
         const splitter = audioCtx.createChannelSplitter(2);
         const merger = audioCtx.createChannelMerger(2);
         const invR = audioCtx.createGain(); invR.gain.value = -1.0;
@@ -76,27 +88,23 @@ function buildVocalRemoverGraph() {
         vrCancelGain = audioCtx.createGain();
         vrCancelGain.gain.value = 0.0;
         merger.connect(vrCancelGain);
-        vrCancelGain.connect(musicEqFilters[0]);
+        vrCancelGain.connect(vrOutBus);
 
-        // 3. Pemulih Dentuman Bass (< 150Hz) agar tidak tipis
+        // 3. Pemulih Bass (< 160Hz)
         const subLp = audioCtx.createBiquadFilter();
-        subLp.type = "lowpass";
-        subLp.frequency.value = 150;
-        vrSubBassGain = audioCtx.createGain();
-        vrSubBassGain.gain.value = 0.0;
+        subLp.type = "lowpass"; subLp.frequency.value = 160;
+        vrSubBassGain = audioCtx.createGain(); vrSubBassGain.gain.value = 0.0;
         musicSourceNode.connect(subLp);
         subLp.connect(vrSubBassGain);
-        vrSubBassGain.connect(musicEqFilters[0]);
+        vrSubBassGain.connect(vrOutBus);
 
-        // 4. Pemulih Kecerahan Treble/Simbal (> 5200Hz) agar tidak mendem
+        // 4. Pemulih Treble/Simbal (> 5000Hz)
         const airHp = audioCtx.createBiquadFilter();
-        airHp.type = "highpass";
-        airHp.frequency.value = 5200;
-        vrAirTrebleGain = audioCtx.createGain();
-        vrAirTrebleGain.gain.value = 0.0;
+        airHp.type = "highpass"; airHp.frequency.value = 5000;
+        vrAirTrebleGain = audioCtx.createGain(); vrAirTrebleGain.gain.value = 0.0;
         musicSourceNode.connect(airHp);
         airHp.connect(vrAirTrebleGain);
-        vrAirTrebleGain.connect(musicEqFilters[0]);
+        vrAirTrebleGain.connect(vrOutBus);
 
         vrConnected = true;
     } catch (e) {}
@@ -108,19 +116,26 @@ function updateVocalRemover() {
     document.getElementById("valVocalRem").innerText = isOn ? lvl + "%" : "OFF";
 
     buildVocalRemoverGraph();
-    if (vrDryGain && vrCancelGain && vrSubBassGain && vrAirTrebleGain) {
+    if (vrDryGain && vrCancelGain && vrNotch1) {
         if (!isOn || lvl === 0) {
             vrDryGain.gain.value = 1.0;
             vrCancelGain.gain.value = 0.0;
             vrSubBassGain.gain.value = 0.0;
             vrAirTrebleGain.gain.value = 0.0;
+            vrNotch1.gain.value = 0;
+            vrNotch2.gain.value = 0;
+            vrNotch3.gain.value = 0;
         } else {
             const ratio = lvl / 100.0;
-            // Pada 100%: Dry = 0 total (vokal tengah 0% jebol), diganti L-R + SubBass + AirTreble
-            vrDryGain.gain.value = 1.0 - ratio;
-            vrCancelGain.gain.value = ratio * 1.15;
-            vrSubBassGain.gain.value = ratio * 0.90;
+            // Sisakan sedikit dry (0.18) agar lagu mono tidak hening total, lalu potong habis formant vokalnya
+            vrDryGain.gain.value = Math.max(0.18, 1.0 - (ratio * 0.82));
+            vrCancelGain.gain.value = ratio * 1.1;
+            vrSubBassGain.gain.value = ratio * 0.85;
             vrAirTrebleGain.gain.value = ratio * 0.85;
+            // Pangkas frekuensi vokal hingga -24dB
+            vrNotch1.gain.value = -22 * ratio;
+            vrNotch2.gain.value = -26 * ratio;
+            vrNotch3.gain.value = -20 * ratio;
         }
     }
 }
