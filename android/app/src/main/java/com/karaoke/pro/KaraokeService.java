@@ -1,20 +1,30 @@
 package com.karaoke.pro;
-import android.app.*; import android.content.*; import android.os.*;
+import android.app.*; import android.content.*; import android.content.pm.ServiceInfo; import android.os.*;
 
 public class KaraokeService extends Service {
-    private PowerManager.WakeLock wakeLock;
-    private static final String CHANNEL_ID = "ProKaraokeBgChannel";
-    @Override public void onCreate() { super.onCreate(); PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE); if (pm != null) { wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ProKaraoke::WakeLock"); wakeLock.acquire(); } }
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        boolean showNotif = intent == null || intent.getBooleanExtra("showNotif", true);
+        String cid = "prokaraoke_bg";
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "ProKaraoke BG", showNotif ? NotificationManager.IMPORTANCE_LOW : NotificationManager.IMPORTANCE_MIN);
-            NotificationManager nm = getSystemService(NotificationManager.class); if (nm != null) nm.createNotificationChannel(ch);
+            NotificationChannel ch = new NotificationChannel(cid, "ProKaraoke Studio", NotificationManager.IMPORTANCE_LOW);
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm != null) nm.createNotificationChannel(ch);
         }
-        Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
-        b.setContentTitle(showNotif ? "ProKaraoke Studio" : "").setContentText(showNotif ? "Audio & Mic aktif" : "").setSmallIcon(android.R.drawable.ic_btn_speak_now).setOngoing(true);
-        startForeground(101, b.build()); return START_STICKY;
+        Notification notif = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? new Notification.Builder(this, cid) : new Notification.Builder(this))
+            .setContentTitle("ProKaraoke DSP Studio")
+            .setContentText("Audio Studio & Perekam Aktif")
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .build();
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            int types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+            if (intent != null && intent.getBooleanExtra("withProjection", false)) {
+                types |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
+            }
+            startForeground(1001, notif, types);
+        } else {
+            startForeground(1001, notif);
+        }
+        return START_STICKY;
     }
-    @Override public void onDestroy() { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); stopForeground(true); super.onDestroy(); }
-    @Override public IBinder onBind(Intent intent) { return null; }
+    @Override public IBinder onBind(Intent i) { return null; }
 }

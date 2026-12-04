@@ -104,6 +104,7 @@ public class MainActivity extends BridgeActivity {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     Intent svc = new Intent(MainActivity.this, KaraokeService.class);
                     svc.putExtra("showNotif", true);
+                    svc.putExtra("withProjection", true);
                     startForegroundService(svc);
                     MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
                     if (mpm != null) capturePermLauncher.launch(mpm.createScreenCaptureIntent());
@@ -117,7 +118,7 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface public void stopInternalRecordAndDeliver() {
             new Thread(() -> {
-                String b64 = internalCapture.stopAndGetBase64Wav();
+                String b64 = internalCapture.stopAndSaveToPublicMusic("Rec_ProKaraoke_" + System.currentTimeMillis());
                 if (activeProjection != null) { try { activeProjection.stop(); } catch (Exception ignored) {} activeProjection = null; }
                 runOnUiThread(() -> {
                     if (bridge != null && bridge.getWebView() != null) {
