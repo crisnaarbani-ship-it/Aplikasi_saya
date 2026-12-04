@@ -1,4 +1,5 @@
 package com.karaoke.pro;
+import android.media.projection.*;
 import android.Manifest; import android.app.Activity; import android.content.*; import android.content.pm.PackageManager; import android.media.*; import android.net.Uri; import android.os.*; import android.view.View; import android.webkit.*;
 import androidx.activity.result.ActivityResultLauncher; import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.app.ActivityCompat; import androidx.documentfile.provider.DocumentFile;
@@ -6,6 +7,9 @@ import com.getcapacitor.BridgeActivity;
 import java.util.*;
 
 public class MainActivity extends BridgeActivity {
+    private InternalAudioCapture internalCapture = new InternalAudioCapture();
+    private ActivityResultLauncher<Intent> capturePermLauncher;
+    private MediaProjection activeProjection;
     public static boolean keepAudioAlive = true;
     private NativeMicEngine nativeMic = new NativeMicEngine();
     private int lockedInputDeviceId = -1;
@@ -17,6 +21,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        capturePermLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> { if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) { MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE); if (mpm != null) { activeProjection = mpm.getMediaProjection(result.getResultCode(), result.getData()); internalCapture.start(this, activeProjection); if (this.bridge != null && this.bridge.getWebView() != null) { this.bridge.getWebView().evaluateJavascript("if(window.onInternalRecStarted)window.onInternalRecStarted();", null); } } } });
         String[] perms = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
             ? new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.POST_NOTIFICATIONS}
             : new String[]{Manifest.permission.RECORD_AUDIO};
