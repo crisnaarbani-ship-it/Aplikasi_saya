@@ -101,13 +101,10 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface public void requestInternalRecordStart() {
             runOnUiThread(() -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    Intent svc = new Intent(MainActivity.this, KaraokeService.class);
-                    svc.putExtra("showNotif", true);
-                    svc.putExtra("withProjection", true);
-                    startForegroundService(svc);
-                    MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
-                    if (mpm != null) capturePermLauncher.launch(mpm.createScreenCaptureIntent());
+                if (internalCapture.start(MainActivity.this, null)) {
+                    if (bridge != null && bridge.getWebView() != null) {
+                        bridge.getWebView().evaluateJavascript("if(window.onInternalRecStarted)window.onInternalRecStarted();", null);
+                    }
                 }
             });
         }
