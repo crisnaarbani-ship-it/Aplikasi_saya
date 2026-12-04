@@ -7,6 +7,7 @@ import java.util.*;
 
 public class MainActivity extends BridgeActivity {
     public static boolean keepAudioAlive = true;
+    private int lockedInputDeviceId = -1;
     private ValueCallback<Uri[]> filePathCallback;
     private ActivityResultLauncher<Intent> fileChooserLauncher;
 
@@ -139,6 +140,7 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface public void selectMicByDeviceId(int devId, String route) {
+            lockedInputDeviceId = devId;
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (am == null) return;
             resetAllAudioRoutes(am);
@@ -159,6 +161,7 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface public void setInputMicHP() {
+            lockedInputDeviceId = findDeviceIdByType(AudioDeviceInfo.TYPE_BUILTIN_MIC);
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (am == null) return;
             resetAllAudioRoutes(am);
@@ -166,6 +169,7 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface public void setInputMicJack() {
+            lockedInputDeviceId = findDeviceIdByType(AudioDeviceInfo.TYPE_WIRED_HEADSET);
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (am == null) return;
             resetAllAudioRoutes(am);
@@ -181,6 +185,7 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface public void setInputMicBluetooth() {
+            lockedInputDeviceId = findDeviceIdByType(AudioDeviceInfo.TYPE_BLUETOOTH_SCO);
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (am == null) return;
             resetAllAudioRoutes(am);
@@ -254,5 +259,28 @@ public class MainActivity extends BridgeActivity {
             else if ("jack".equals(out)) setOutputJackKabel();
             else if ("bt".equals(out)) setOutputBluetooth();
         }
+    
+        private int findDeviceIdByType(int targetType) {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return -1;
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+                if (d.getType() == targetType) return d.getId();
+                if (targetType == AudioDeviceInfo.TYPE_WIRED_HEADSET && (d.getType() == AudioDeviceInfo.TYPE_USB_HEADSET || d.getType() == AudioDeviceInfo.TYPE_USB_DEVICE)) return d.getId();
+                if (targetType == AudioDeviceInfo.TYPE_BLUETOOTH_SCO && d.getType() == AudioDeviceInfo.TYPE_BLE_HEADSET) return d.getId();
+            }
+            return -1;
+        }
+
+        @JavascriptInterface public String getLockedMicLabel() {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null || lockedInputDeviceId == -1) return "";
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+                if (d.getId() == lockedInputDeviceId && d.getProductName() != null) {
+                    return d.getProductName().toString();
+                }
+            }
+            return "";
+        }
     }
+}
 }
