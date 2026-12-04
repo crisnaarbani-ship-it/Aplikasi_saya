@@ -5,6 +5,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ProKaraoke</title>
 <link rel="stylesheet" href="style.css">
+<style>
+.transport-controls ~ div:not(.tab-nav):not(.tab-content) { display: none !important; }
+#appInfoResetBox, #btnFactoryReset { display: none !important; }
+</style>
+<script>
+setInterval(function(){
+    var b = document.getElementById("btnFactoryReset");
+    if (b && b.parentElement) b.parentElement.remove();
+}, 150);
+</script>
+<style>
+section.player-section + div:not(.tab-nav):not(.tab-content),
+.player-section ~ div:not(.tab-nav):not(.tab-content) {
+    display: none !important;
+    height: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+</style>
 </head>
 <body>
 <div class="app-shell">
@@ -62,19 +82,6 @@
 <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
 </button>
 </div>
-
-<div class="control-group" id="appInfoResetBox">
-    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
-        <img src="logo_hd.png" alt="Logo" style="width:48px;height:48px;border-radius:12px;border:1px solid #2b3552;">
-        <div>
-            <h3 style="margin:0;color:var(--text);font-size:0.9rem;">ProKaraoke DSP Studio</h3>
-            <span style="font-size:0.72rem;color:var(--accent);">Versi 1.0 Pro • Offline 15-Band Audio Engine</span>
-        </div>
-    </div>
-    <button type="button" id="btnFactoryReset" class="btn-danger" style="width:100%;padding:10px;font-size:0.78rem;">Reset Semua Pengaturan ke Awal</button>
-</div>
-
-</section>
 <nav class="tabs">
 <button class="tab-btn active" data-target="tab-library" title="Pustaka"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></button>
 <button class="tab-btn" data-target="tab-setting" title="Setting"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
@@ -91,6 +98,9 @@
         <input type="search" id="searchPlaylistInput" class="search-input" placeholder="Cari judul lagu atau video...">
     </div>
 <ul id="playlist" class="playlist"></ul>
+
+    
+
 </section>
 <section id="tab-setting" class="tab-content">
 <div class="control-group"><h3 data-i18n="lbl_folder">1. Lokasi Folder Media</h3><div class="switch-row" style="border:none;padding-bottom:4px;"><div class="switch-info"><span class="s-title" id="savedFolderName">Belum ada folder dipilih</span><span class="s-sub" id="savedFolderDetail" data-i18n="sub_folder">Otomatis diingat saat aplikasi dibuka ulang</span></div><label for="folderSelectInput" class="btn-primary" style="width:auto;padding:8px 12px;font-size:.76rem;cursor:pointer;" data-i18n="btn_pick_folder">Pilih Folder</label><input type="file" id="folderSelectInput" webkitdirectory directory multiple hidden></div></div>
@@ -367,4 +377,13 @@
 </main></div><script src="app.js"></script><script src="dsp_studio.js"></script><script src="queue_visualizer.js"></script><script src="tone_mixer.js"></script><script src="lame.min.js"></script><script src="recorder_studio.js"></script>
 <script src="save_settings.js"></script>
 <script src="pro_eq_fx.js"></script>
-</body></html>
+<script src="lock_clean_ui.js"></script>
+<script src="pro_addons.js"></script>
+<script src="lock_eq_fx.js"></script>
+<script src="pro_studio_features.js"></script>
+<script src="splash_hd.js"></script>
+<script src="setting_pro_tools.js"></script>
+</body><script src="hide_or_move_card.js"></script>
+<script src="hide_or_move_card.js"></script>
+<script src="auto_detect_audio.js"></script>
+</html>

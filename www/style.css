@@ -285,3 +285,12 @@ input[type="range"]{width:100%;accent-color:var(--accent);margin-top:8px;height:
     background: #131826 !important;
     border: 1px solid #2b334e !important;
 }
+
+/* Beri jarak proporsional antara tombol Play (.transport-controls) dan baris tab navigasi (.tab-nav) */
+.transport-controls {
+    padding-bottom: 10px !important;
+}
+.tab-nav {
+    margin-top: 10px !important;
+    border-top: 1px solid #1f2840 !important;
+}
