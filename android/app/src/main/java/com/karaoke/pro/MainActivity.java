@@ -93,6 +93,35 @@ public class MainActivity extends BridgeActivity {
     @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (!hasFocus && keepAudioAlive && this.bridge != null && this.bridge.getWebView() != null) this.bridge.getWebView().dispatchWindowVisibilityChanged(View.VISIBLE); }
 
     public class AudioBridge {
+
+        @JavascriptInterface public void requestInternalRecordStart() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    Intent svc = new Intent(MainActivity.this, KaraokeService.class);
+                    svc.putExtra("showNotif", true);
+                    startForegroundService(svc);
+                    MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+                    if (mpm != null) capturePermLauncher.launch(mpm.createScreenCaptureIntent());
+                }
+            });
+        }
+
+        @JavascriptInterface public void setInternalRecordPaused(boolean p) {
+            internalCapture.setPaused(p);
+        }
+
+        @JavascriptInterface public void stopInternalRecordAndDeliver() {
+            new Thread(() -> {
+                String b64 = internalCapture.stopAndGetBase64Wav();
+                if (activeProjection != null) { try { activeProjection.stop(); } catch (Exception ignored) {} activeProjection = null; }
+                runOnUiThread(() -> {
+                    if (bridge != null && bridge.getWebView() != null) {
+                        bridge.getWebView().evaluateJavascript("if(window.onInternalRecFinished)window.onInternalRecFinished('" + b64 + "');", null);
+                    }
+                });
+            }).start();
+        }
+
         
 
         @JavascriptInterface public void startNativeMic(float vol, float echo, boolean ncOn, float ncLvl) {
