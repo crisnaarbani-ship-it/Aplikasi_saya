@@ -16,13 +16,15 @@ public class NativeMicEngine {
 
     private AudioDeviceInfo preferredInput = null;
     private AudioDeviceInfo preferredOutput = null;
+    private String inputRouteMode = "hp";
 
-    public void setDevices(AudioDeviceInfo inDev, AudioDeviceInfo outDev) {
+    public void setDevices(AudioDeviceInfo inDev, AudioDeviceInfo outDev, String inMode) {
         this.preferredInput = inDev;
         this.preferredOutput = outDev;
+        this.inputRouteMode = inMode != null ? inMode : "hp";
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            if (audioRecord != null) audioRecord.setPreferredDevice(inDev);
-            if (audioTrack != null) audioTrack.setPreferredDevice(outDev);
+            if (audioRecord != null && inDev != null) audioRecord.setPreferredDevice(inDev);
+            if (audioTrack != null && outDev != null) audioTrack.setPreferredDevice(outDev);
         }
     }
 
@@ -40,9 +42,20 @@ public class NativeMicEngine {
         int outBufSize = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
         int bufSize = Math.max(inBufSize, outBufSize);
 
+        boolean outIsSpeaker = preferredOutput != null && preferredOutput.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;
+        AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        if (am != null && outIsSpeaker) {
+            am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            am.setSpeakerphoneOn(true);
+        }
+
+        int audioSource = MediaRecorder.AudioSource.MIC;
+        if ("hp".equals(inputRouteMode)) audioSource = MediaRecorder.AudioSource.CAMCORDER;
+        else if ("bt".equals(inputRouteMode)) audioSource = MediaRecorder.AudioSource.VOICE_COMMUNICATION;
+
         try {
             audioRecord = new AudioRecord(
-                MediaRecorder.AudioSource.MIC,
+                audioSource,
                 sampleRate,
                 AudioFormat.CHANNEL_IN_MONO,
                 AudioFormat.ENCODING_PCM_16BIT,
@@ -50,8 +63,8 @@ public class NativeMicEngine {
             );
 
             AudioAttributes attrs = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .setUsage(outIsSpeaker ? AudioAttributes.USAGE_VOICE_COMMUNICATION : AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                 .build();
 
             AudioFormat format = new AudioFormat.Builder()
@@ -93,20 +106,17 @@ public class NativeMicEngine {
                     if (read > 0) {
                         for (int i = 0; i < read; i++) {
                             float s = buffer[i] * micVolume;
-
                             if (ncEnabled && ncLevel > 0.05f) {
                                 float alpha = Math.max(0.22f, 1.0f - (ncLevel * 0.65f));
                                 s = lastSample + alpha * (s - lastSample);
                                 lastSample = s;
                             }
-
                             if (echoAmount > 0.01f) {
                                 float delayed = delayRing[delayPos];
                                 delayRing[delayPos] = (short) Math.max(-32768, Math.min(32767, s + delayed * (echoAmount * 0.65f)));
                                 s += delayed * echoAmount;
                                 delayPos = (delayPos + 1) % delayRing.length;
                             }
-
                             if (s > 32767f) s = 32767f;
                             if (s < -32768f) s = -32768f;
                             buffer[i] = (short) s;
@@ -114,7 +124,7 @@ public class NativeMicEngine {
                         audioTrack.write(buffer, 0, read);
                     }
                 }
-            }, "NativeMicLowLatency");
+            }, "NativeMicCombined");
             workerThread.setPriority(Thread.MAX_PRIORITY);
             workerThread.start();
         } catch (Exception e) {

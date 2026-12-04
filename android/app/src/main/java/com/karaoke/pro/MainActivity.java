@@ -7,6 +7,7 @@ import java.util.*;
 
 public class MainActivity extends BridgeActivity {
     public static boolean keepAudioAlive = true;
+    private NativeMicEngine nativeMic = new NativeMicEngine();
     private int lockedInputDeviceId = -1;
     private int lockedOutputDeviceId = -1;
     private String lockedMicRoute = "hp";
@@ -85,11 +86,27 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    @Override public void onDestroy() { nativeMic.stop(); super.onDestroy(); }
     @Override public void onPause() { super.onPause(); if (keepAudioAlive && this.bridge != null && this.bridge.getWebView() != null) { this.bridge.getWebView().onResume(); this.bridge.getWebView().resumeTimers(); } }
     @Override public void onStop() { super.onStop(); if (keepAudioAlive && this.bridge != null && this.bridge.getWebView() != null) { this.bridge.getWebView().onResume(); this.bridge.getWebView().resumeTimers(); this.bridge.getWebView().dispatchWindowVisibilityChanged(View.VISIBLE); } }
     @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (!hasFocus && keepAudioAlive && this.bridge != null && this.bridge.getWebView() != null) this.bridge.getWebView().dispatchWindowVisibilityChanged(View.VISIBLE); }
 
     public class AudioBridge {
+        @JavascriptInterface public void startNativeMic(float vol, float echo, boolean ncOn, float ncLvl) {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            applyLockedState(am);
+            nativeMic.setParams(vol, echo, ncOn, ncLvl);
+            nativeMic.start(MainActivity.this);
+        }
+
+        @JavascriptInterface public void stopNativeMic() {
+            nativeMic.stop();
+        }
+
+        @JavascriptInterface public void updateNativeMicParams(float vol, float echo, boolean ncOn, float ncLvl) {
+            nativeMic.setParams(vol, echo, ncOn, ncLvl);
+        }
+
         @JavascriptInterface public void configureBackground(boolean bg, boolean notif) {
             keepAudioAlive = bg;
             Intent i = new Intent(MainActivity.this, KaraokeService.class);
@@ -107,6 +124,28 @@ public class MainActivity extends BridgeActivity {
         private void applyLockedState(AudioManager am) {
             if (am == null) return;
             try {
+                
+                AudioDeviceInfo inObj = null, outObj = null;
+                for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+                    if (d.getId() == lockedInputDeviceId) { inObj = d; break; }
+                    if (inObj == null) {
+                        int t = d.getType();
+                        if ("bt".equals(lockedMicRoute) && (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET)) inObj = d;
+                        else if ("jack".equals(lockedMicRoute) && (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_USB_HEADSET)) inObj = d;
+                        else if ("hp".equals(lockedMicRoute) && t == AudioDeviceInfo.TYPE_BUILTIN_MIC) inObj = d;
+                    }
+                }
+                for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                    if (d.getId() == lockedOutputDeviceId) { outObj = d; break; }
+                    if (outObj == null) {
+                        int t = d.getType();
+                        if ("bt".equals(lockedOutRoute) && (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET)) outObj = d;
+                        else if ("jack".equals(lockedOutRoute) && (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_USB_HEADSET)) outObj = d;
+                        else if ("speaker".equals(lockedOutRoute) && t == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) outObj = d;
+                    }
+                }
+                nativeMic.setDevices(inObj, outObj, lockedMicRoute);
+
                 // 1. Atur mode komunikasi & SCO hanya berdasarkan pilihan Input Mic yang terkunci
                 if ("bt".equals(lockedMicRoute)) {
                     am.setMode(AudioManager.MODE_IN_COMMUNICATION);
