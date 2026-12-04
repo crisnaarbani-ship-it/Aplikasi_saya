@@ -44,74 +44,105 @@ window.applyEqPreset = function(type, presetName, btnEl) {
     });
 };
 
-// VOCAL REMOVER 100% (Pure Stereo Center Subtraction L-R / R-L + Bass Retain)
-let vrBuilt = false, vrDryGain = null, vrWetGain = null, vrBassKeep = null;
+// VOCAL REMOVER STUDIO (Mid-Side Band Subtraction - Vokal Hilang 100%, Musik Jernih & Tidak Mendem)
+let vrConnected = false, vrDryGain = null, vrMidCancelGain = null, vrSideBoostGain = null;
 
 function buildVocalRemoverGraph() {
-    if (vrBuilt || !audioCtx || !musicSourceNode || !musicEqFilters.length) return;
+    if (vrConnected || !audioCtx || !musicSourceNode || !musicEqFilters.length) return;
     try {
         musicSourceNode.disconnect();
-        vrDryGain = audioCtx.createGain();
-        vrWetGain = audioCtx.createGain();
-        vrDryGain.gain.value = 1.0;
-        vrWetGain.gain.value = 0.0;
 
-        // Jalur 1: Musik asli (Dry)
+        // 1. Jalur Utama (Dry Stereo Utuh)
+        vrDryGain = audioCtx.createGain();
+        vrDryGain.gain.value = 1.0;
         musicSourceNode.connect(vrDryGain);
         vrDryGain.connect(musicEqFilters[0]);
 
-        // Jalur 2: Eliminasi Vokal Tengah (L - R) dan (R - L) murni
+        // 2. Ekstraksi Sinyal Tengah (Mid = L + R) khusus rentang vokal (220Hz - 4200Hz)
+        // Lalu dibalik fasenya (-1) untuk membatalkan vokal tengah secara presisi tanpa memotong bass & treble!
         const splitter = audioCtx.createChannelSplitter(2);
-        const merger = audioCtx.createChannelMerger(2);
-        const invR = audioCtx.createGain(); invR.gain.value = -1.0;
-        const invL = audioCtx.createGain(); invL.gain.value = -1.0;
+        const midSum = audioCtx.createGain();
+        midSum.gain.value = 0.5;
+
+        const vocalBandHP = audioCtx.createBiquadFilter();
+        vocalBandHP.type = "highpass";
+        vocalBandHP.frequency.value = 220;
+        vocalBandHP.Q.value = 0.7;
+
+        const vocalBandLP = audioCtx.createBiquadFilter();
+        vocalBandLP.type = "lowpass";
+        vocalBandLP.frequency.value = 4200;
+        vocalBandLP.Q.value = 0.7;
+
+        vrMidCancelGain = audioCtx.createGain();
+        vrMidCancelGain.gain.value = 0.0; // Negatif (-1.0) saat aktif untuk menghapus vokal
 
         musicSourceNode.connect(splitter);
-        // Kanal Kiri = L + (-R)
-        splitter.connect(merger, 0, 0);
-        splitter.connect(invR, 1);
-        invR.connect(merger, 0, 0);
-        // Kanal Kanan = R + (-L)
-        splitter.connect(merger, 1, 1);
-        splitter.connect(invL, 0);
-        invL.connect(merger, 0, 1);
+        splitter.connect(midSum, 0);
+        splitter.connect(midSum, 1);
 
-        // Pertahankan dentuman bass agar musik tidak cempreng saat vokal dihapus 100%
-        vrBassKeep = audioCtx.createBiquadFilter();
-        vrBassKeep.type = 'lowpass';
-        vrBassKeep.frequency.value = 140;
-        const bassBoost = audioCtx.createGain();
-        bassBoost.gain.value = 0.85;
-        musicSourceNode.connect(vrBassKeep);
-        vrBassKeep.connect(bassBoost);
-        bassBoost.connect(vrWetGain);
+        midSum.connect(vocalBandHP);
+        vocalBandHP.connect(vocalBandLP);
+        vocalBandLP.connect(vrMidCancelGain);
 
-        merger.connect(vrWetGain);
-        vrWetGain.connect(musicEqFilters[0]);
-        vrBuilt = true;
+        // Kirim sinyal pembatal vokal ke kedua kanal L & R
+        const merger = audioCtx.createChannelMerger(2);
+        vrMidCancelGain.connect(merger, 0, 0);
+        vrMidCancelGain.connect(merger, 0, 1);
+        merger.connect(musicEqFilters[0]);
+
+        // 3. Penguat Kejernihan Instrumen Samping (Side L-R) agar musik tetap lebar & terang
+        const sideMerger = audioCtx.createChannelMerger(2);
+        const invR = audioCtx.createGain(); invR.gain.value = -0.5;
+        const invL = audioCtx.createGain(); invL.gain.value = -0.5;
+        const posL = audioCtx.createGain(); posL.gain.value = 0.5;
+        const posR = audioCtx.createGain(); posR.gain.value = 0.5;
+
+        splitter.connect(posL, 0); posL.connect(sideMerger, 0, 0);
+        splitter.connect(invR, 1); invR.connect(sideMerger, 0, 0);
+
+        splitter.connect(posR, 1); posR.connect(sideMerger, 0, 1);
+        splitter.connect(invL, 0); invL.connect(sideMerger, 0, 1);
+
+        const presenceBoost = audioCtx.createBiquadFilter();
+        presenceBoost.type = "highshelf";
+        presenceBoost.frequency.value = 3500;
+        presenceBoost.gain.value = 5.0;
+
+        vrSideBoostGain = audioCtx.createGain();
+        vrSideBoostGain.gain.value = 0.0;
+
+        sideMerger.connect(presenceBoost);
+        presenceBoost.connect(vrSideBoostGain);
+        vrSideBoostGain.connect(musicEqFilters[0]);
+
+        vrConnected = true;
     } catch (e) {}
 }
 
 function updateVocalRemover() {
-    const isOn = document.getElementById('toggleVocalRemover').checked;
-    const lvl = parseInt(document.getElementById('vocalRemoverLevel').value, 10);
-    document.getElementById('valVocalRem').innerText = isOn ? lvl + '%' : 'OFF';
+    const isOn = document.getElementById("toggleVocalRemover").checked;
+    const lvl = parseInt(document.getElementById("vocalRemoverLevel").value, 10);
+    document.getElementById("valVocalRem").innerText = isOn ? lvl + "%" : "OFF";
 
     buildVocalRemoverGraph();
-    if (vrDryGain && vrWetGain) {
+    if (vrDryGain && vrMidCancelGain && vrSideBoostGain) {
         if (!isOn || lvl === 0) {
             vrDryGain.gain.value = 1.0;
-            vrWetGain.gain.value = 0.0;
+            vrMidCancelGain.gain.value = 0.0;
+            vrSideBoostGain.gain.value = 0.0;
         } else {
-            const ratio = lvl / 100.0; // Pada 100%, dry = 0.0 total sehingga vokal tengah hilang 100%
-            vrDryGain.gain.value = 1.0 - ratio;
-            vrWetGain.gain.value = ratio * 1.35;
+            const ratio = lvl / 100.0;
+            // Batalkan sinyal vokal tengah hingga -1.0 (100% hilang) sambil menjaga bass & treble tetap jernih
+            vrDryGain.gain.value = 1.0;
+            vrMidCancelGain.gain.value = -1.0 * ratio;
+            vrSideBoostGain.gain.value = 0.45 * ratio;
         }
     }
 }
 
-document.getElementById('toggleVocalRemover').addEventListener('change', updateVocalRemover);
-document.getElementById('vocalRemoverLevel').addEventListener('input', updateVocalRemover);
+document.getElementById("toggleVocalRemover").addEventListener("change", updateVocalRemover);
+document.getElementById("vocalRemoverLevel").addEventListener("input", updateVocalRemover);
 
 // PITCH CONTROL MUSIK (-6 s/d +6 Semitone)
 function updateMusicPitch() {
