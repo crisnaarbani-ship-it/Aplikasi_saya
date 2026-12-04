@@ -146,7 +146,7 @@
     </div>
 </div>
 
-<button id="btnSaveTone" class="btn-primary" style="margin-top:4px;" data-i18n="btn_save">Simpan Pengaturan</button>
+<button id="btnSaveTone" class="btn-primary" style="margin-top:4px;display:flex;align-items:center;justify-content:center;gap:6px;" title="Simpan Pengaturan Tone"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="vertical-align:middle;"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg></button>
 </section>
 
 <section id="tab-eq-music" class="tab-content">
@@ -157,7 +157,7 @@
     </div>
     <div style="display:flex;gap:6px;">
         <button class="btn-reset" onclick="resetCurrentEQ()">Reset</button>
-        <button id="btnSaveEq" class="btn-save-mini" onclick="saveEqSettings()" data-i18n="btn_save_short">Simpan</button>
+        <button id="btnSaveEq" class="btn-save-mini" style="display:inline-flex;align-items:center;justify-content:center;padding:5px 10px;" title="Simpan Equalizer"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="vertical-align:middle;"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg></button>
     </div>
 </div>
 
@@ -270,7 +270,7 @@
 
 <section id="tab-record" class="tab-content">
 <div class="control-group rec-studio-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <h3>Studio Perekam MP3</h3>
         <span id="recLiveBadge" class="status-pill">SIAP REKAM</span>
     </div>
@@ -278,14 +278,14 @@
         <span id="recDot" class="rec-dot"></span>
         <span id="recTimerText">00:00</span>
     </div>
-    <div class="routing-grid" id="recSourceGroup" style="grid-template-columns:repeat(2,1fr);margin-bottom:12px;">
+    <div class="routing-grid" id="recSourceGroup" style="grid-template-columns:repeat(2,1fr);margin:10px 0 12px;">
         <button type="button" class="route-card active" data-recsrc="mix"><span class="r-title">Musik + Mic</span><span class="r-sub">Full Karaoke</span></button>
         <button type="button" class="route-card" data-recsrc="mic"><span class="r-title">Mic Saja</span><span class="r-sub">Vokal Murni</span></button>
     </div>
-    <div class="rec-btn-row">
-        <button type="button" id="btnRecStart" class="btn-danger" style="flex:1;padding:11px;">● Rekam</button>
-        <button type="button" id="btnRecPause" class="ctrl-btn" style="width:auto;padding:0 14px;border-radius:8px;" disabled>Jeda</button>
-        <button type="button" id="btnRecStop" class="btn-primary" style="flex:1;width:auto;" disabled>■ Simpan</button>
+    <div class="rec-btn-grid">
+        <button type="button" id="btnRecStart" class="btn-danger rec-action-btn" title="Mulai Rekam">● Rekam</button>
+        <button type="button" id="btnRecPause" class="ctrl-btn rec-action-btn" disabled title="Jeda / Lanjut">❚❚ Jeda</button>
+        <button type="button" id="btnRecStop" class="btn-primary rec-action-btn" disabled title="Simpan Rekaman MP3"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="vertical-align:middle;"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg></button>
     </div>
 </div>
 <div class="control-group">

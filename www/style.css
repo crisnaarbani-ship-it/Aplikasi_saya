@@ -195,3 +195,42 @@ input[type="range"]{width:100%;accent-color:var(--accent);margin-top:8px;height:
     pointer-events: none;
     opacity: 0.82;
 }
+.rec-timer-display {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 10px;
+    padding: 12px 0;
+    background: #090d16;
+    border-radius: 10px;
+    border: 1px solid #1e263d;
+}
+#recTimerText {
+    font-size: 1.85rem !important;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 2px;
+    color: var(--accent);
+}
+.rec-btn-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: 100%;
+}
+.rec-action-btn {
+    width: 100% !important;
+    height: 42px !important;
+    border-radius: 8px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px;
+    font-size: 0.8rem !important;
+    font-weight: 700 !important;
+    padding: 0 8px !important;
+}
+.rec-action-btn:disabled {
+    opacity: 0.38;
+    pointer-events: none;
+}
