@@ -63,13 +63,19 @@ function renderRecordingsList() {
         bPlay.innerHTML = '▶ Putar';
         bPlay.style.color = 'var(--accent)';
         bPlay.onclick = () => {
-            initAudioEngine();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            mediaElement.src = rec.uri;
-            document.getElementById('trackTitle').innerText = '🎵 ' + rec.name;
-            document.getElementById('videoPlaceholder').style.display = 'flex';
-            mediaElement.play();
-            setPlayIcon(true);
+            try {
+                initAudioEngine();
+                if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+                mediaElement.pause();
+                const playableUrl = (window.Capacitor && window.Capacitor.convertFileSrc)
+                    ? window.Capacitor.convertFileSrc(rec.uri)
+                    : rec.uri;
+                mediaElement.src = playableUrl;
+                mediaElement.load();
+                document.getElementById("trackTitle").innerText = "🎵 " + rec.name;
+                document.getElementById("videoPlaceholder").style.display = "flex";
+                mediaElement.play().then(() => setPlayIcon(true)).catch(err => alert("Gagal memutar: " + err.message));
+            } catch (e) { alert("Error putar: " + e.message); }
         };
 
         const bRen = document.createElement('button');

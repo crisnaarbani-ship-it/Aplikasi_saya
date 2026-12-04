@@ -53,11 +53,11 @@ public class InternalAudioCapture {
             }
 
             String safeName = (baseName != null && !baseName.isEmpty()) ? baseName : ("Rec_Karaoke_" + System.currentTimeMillis());
-            String fileName = safeName + ".mp3";
+            String fileName = safeName + ".wav";
 
             ContentValues cv = new ContentValues();
             cv.put(MediaStore.Audio.Media.DISPLAY_NAME, fileName);
-            cv.put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg");
+            cv.put(MediaStore.Audio.Media.MIME_TYPE, "audio/wav");
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 cv.put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/ProKaraoke");
             }
