@@ -48,10 +48,10 @@ public class MainActivity extends BridgeActivity {
             if (amInit != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 amInit.registerAudioDeviceCallback(new AudioDeviceCallback() {
                     @Override public void onAudioDevicesAdded(AudioDeviceInfo[] added) {
-                        runOnUiThread(() -> wv.evaluateJavascript("if(window.refreshDetectedMics)window.refreshDetectedMics();if(window.refreshDetectedOutputs)window.refreshDetectedOutputs();if(window.refreshDetectedOutputs)window.refreshDetectedOutputs();", null));
+                        runOnUiThread(() -> wv.evaluateJavascript("if(window.refreshDetectedMics)window.refreshDetectedMics();if(window.refreshDetectedOutputs)window.refreshDetectedOutputs();", null));
                     }
                     @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) {
-                        runOnUiThread(() -> wv.evaluateJavascript("if(window.refreshDetectedMics)window.refreshDetectedMics();", null));
+                        runOnUiThread(() -> wv.evaluateJavascript("if(window.refreshDetectedMics)window.refreshDetectedMics();if(window.refreshDetectedOutputs)window.refreshDetectedOutputs();", null));
                     }
                 }, null);
             }
@@ -87,66 +87,6 @@ public class MainActivity extends BridgeActivity {
     @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (!hasFocus && keepAudioAlive && this.bridge != null && this.bridge.getWebView() != null) this.bridge.getWebView().dispatchWindowVisibilityChanged(View.VISIBLE); }
 
     public class AudioBridge {
-        @JavascriptInterface public String getConnectedOutputs() {
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (am == null) return "[]";
-            org.json.JSONArray arr = new org.json.JSONArray();
-            try {
-                for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
-                    int t = d.getType();
-                    String route = null, label = "";
-                    if (t == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
-                        route = "speaker"; label = "Speaker HP Internal";
-                    } else if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_USB_HEADSET || t == AudioDeviceInfo.TYPE_USB_DEVICE) {
-                        route = "jack";
-                        CharSequence pName = d.getProductName();
-                        label = (pName != null && pName.length() > 0) ? pName.toString() : "Output Kabel / AUX";
-                    } else if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET) {
-                        route = "bt";
-                        CharSequence pName = d.getProductName();
-                        label = (pName != null && pName.length() > 0) ? pName.toString() : "Output Bluetooth";
-                    }
-                    if (route != null) {
-                        org.json.JSONObject obj = new org.json.JSONObject();
-                        obj.put("id", d.getId());
-                        obj.put("route", route);
-                        obj.put("name", label);
-                        arr.put(obj);
-                    }
-                }
-            } catch (Exception ignored) {}
-            return arr.toString();
-        }
-
-        @JavascriptInterface public void selectOutputByDeviceId(int devId, String route) {
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (am == null) return;
-            try {
-                am.setSpeakerphoneOn(false);
-                if (!"bt".equals(route)) {
-                    am.setBluetoothScoOn(false);
-                    am.stopBluetoothSco();
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    am.clearCommunicationDevice();
-                    for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
-                        if (d.getId() == devId) {
-                            am.setCommunicationDevice(d);
-                            break;
-                        }
-                    }
-                }
-                if ("speaker".equals(route)) {
-                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                    am.setSpeakerphoneOn(true);
-                } else if ("jack".equals(route)) {
-                    am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                } else if ("bt".equals(route)) {
-                    am.setMode(AudioManager.MODE_NORMAL);
-                }
-            } catch (Exception ignored) {}
-        }
-
         @JavascriptInterface public void configureBackground(boolean bg, boolean notif) {
             keepAudioAlive = bg;
             Intent i = new Intent(MainActivity.this, KaraokeService.class);
@@ -159,167 +99,11 @@ public class MainActivity extends BridgeActivity {
 
         private void resetAllAudioRoutes(AudioManager am) {
             try {
-                am.setBluetoothScoOn(false);
-                am.stopBluetoothSco();
-                am.setSpeakerphoneOn(false);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    am.clearCommunicationDevice();
-                }
+                am.setBluetoothScoOn(false); am.stopBluetoothSco(); am.setSpeakerphoneOn(false);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) am.clearCommunicationDevice();
             } catch (Exception ignored) {}
         }
 
-        @JavascriptInterface public String getConnectedMics() {
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (am == null) return "[]";
-            org.json.JSONArray arr = new org.json.JSONArray();
-            try {
-                for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
-                    int t = d.getType();
-                    String route = null, label = "";
-                    if (t == AudioDeviceInfo.TYPE_BUILTIN_MIC) {
-                        route = "hp"; label = "Mic HP Internal";
-                    } else if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_USB_HEADSET || t == AudioDeviceInfo.TYPE_USB_DEVICE) {
-                        route = "jack";
-                        CharSequence pName = d.getProductName();
-                        label = (pName != null && pName.length() > 0) ? pName.toString() : "Mic Kabel / USB";
-                    } else if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET) {
-                        route = "bt";
-                        CharSequence pName = d.getProductName();
-                        label = (pName != null && pName.length() > 0) ? pName.toString() : "Mic Bluetooth";
-                    }
-                    if (route != null) {
-                        org.json.JSONObject obj = new org.json.JSONObject();
-                        obj.put("id", d.getId());
-                        obj.put("route", route);
-                        obj.put("name", label);
-                        arr.put(obj);
-                    }
-                }
-            } catch (Exception ignored) {}
-            return arr.toString();
-        }
-
-        @JavascriptInterface public void selectMicByDeviceId(int devId, String route) {
-            lockedInputDeviceId = devId;
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (am == null) return;
-            resetAllAudioRoutes(am);
-            if ("bt".equals(route)) {
-                am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-                am.startBluetoothSco();
-                am.setBluetoothScoOn(true);
-            } else if ("jack".equals(route)) {
-                am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-            } else {
-                am.setMode(AudioManager.MODE_NORMAL);
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
-                    if (d.getId() == devId) { am.setCommunicationDevice(d); break; }
-                }
-            }
-        }
-
-        @JavascriptInterface public void setInputMicHP() {
-            lockedInputDeviceId = findDeviceIdByType(AudioDeviceInfo.TYPE_BUILTIN_MIC);
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (am == null) return;
-            resetAllAudioRoutes(am);
-            am.setMode(AudioManager.MODE_NORMAL);
-        }
-
-        @JavascriptInterface public void setInputMicJack() {
-            lockedInputDeviceId = findDeviceIdByType(AudioDeviceInfo.TYPE_WIRED_HEADSET);
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (am == null) return;
-            resetAllAudioRoutes(am);
-            am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
-                    int t = d.getType();
-                    if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_USB_HEADSET) {
-                        am.setCommunicationDevice(d); break;
-                    }
-                }
-            }
-        }
-
-        @JavascriptInterface public void setInputMicBluetooth() {
-            lockedInputDeviceId = findDeviceIdByType(AudioDeviceInfo.TYPE_BLUETOOTH_SCO);
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (am == null) return;
-            resetAllAudioRoutes(am);
-            am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-            am.startBluetoothSco();
-            am.setBluetoothScoOn(true);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
-                    int t = d.getType();
-                    if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET) {
-                        am.setCommunicationDevice(d); break;
-                    }
-                }
-            }
-        }
-
-        @JavascriptInterface public void setOutputSpeakerHP() {
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (am == null) return;
-            am.setBluetoothScoOn(false);
-            am.stopBluetoothSco();
-            am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-            am.setSpeakerphoneOn(true);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
-                    if (d.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) {
-                        am.setCommunicationDevice(d); break;
-                    }
-                }
-            }
-        }
-
-        @JavascriptInterface public void setOutputJackKabel() {
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (am == null) return;
-            am.setBluetoothScoOn(false);
-            am.stopBluetoothSco();
-            am.setSpeakerphoneOn(false);
-            am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
-                    int t = d.getType();
-                    if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_USB_HEADSET) {
-                        am.setCommunicationDevice(d); break;
-                    }
-                }
-            }
-        }
-
-        @JavascriptInterface public void setOutputBluetooth() {
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (am == null) return;
-            am.setSpeakerphoneOn(false);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
-                    int t = d.getType();
-                    if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET) {
-                        am.setCommunicationDevice(d); break;
-                    }
-                }
-            }
-        }
-
-        @JavascriptInterface public void setAudioRouting(String mic, String out, boolean micOn) {
-            if (micOn) {
-                if ("hp".equals(mic)) setInputMicHP();
-                else if ("jack".equals(mic)) setInputMicJack();
-                else if ("bt".equals(mic)) setInputMicBluetooth();
-            }
-            if ("speaker".equals(out)) setOutputSpeakerHP();
-            else if ("jack".equals(out)) setOutputJackKabel();
-            else if ("bt".equals(out)) setOutputBluetooth();
-        }
-    
         private int findDeviceIdByType(int targetType) {
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (am == null) return -1;
@@ -335,12 +119,137 @@ public class MainActivity extends BridgeActivity {
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (am == null || lockedInputDeviceId == -1) return "";
             for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
-                if (d.getId() == lockedInputDeviceId && d.getProductName() != null) {
-                    return d.getProductName().toString();
-                }
+                if (d.getId() == lockedInputDeviceId && d.getProductName() != null) return d.getProductName().toString();
             }
             return "";
         }
+
+        @JavascriptInterface public String getConnectedMics() {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return "[]";
+            org.json.JSONArray arr = new org.json.JSONArray();
+            try {
+                for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+                    int t = d.getType(); String route = null, label = "";
+                    if (t == AudioDeviceInfo.TYPE_BUILTIN_MIC) { route = "hp"; label = "Mic HP Internal"; }
+                    else if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_USB_HEADSET || t == AudioDeviceInfo.TYPE_USB_DEVICE) {
+                        route = "jack"; CharSequence pName = d.getProductName(); label = (pName != null && pName.length() > 0) ? pName.toString() : "Mic Kabel / USB";
+                    } else if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET) {
+                        route = "bt"; CharSequence pName = d.getProductName(); label = (pName != null && pName.length() > 0) ? pName.toString() : "Mic Bluetooth";
+                    }
+                    if (route != null) {
+                        org.json.JSONObject obj = new org.json.JSONObject();
+                        obj.put("id", d.getId()); obj.put("route", route); obj.put("name", label); arr.put(obj);
+                    }
+                }
+            } catch (Exception ignored) {}
+            return arr.toString();
+        }
+
+        @JavascriptInterface public String getConnectedOutputs() {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return "[]";
+            org.json.JSONArray arr = new org.json.JSONArray();
+            try {
+                for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                    int t = d.getType(); String route = null, label = "";
+                    if (t == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { route = "speaker"; label = "Speaker HP Internal"; }
+                    else if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || t == AudioDeviceInfo.TYPE_USB_HEADSET || t == AudioDeviceInfo.TYPE_USB_DEVICE) {
+                        route = "jack"; CharSequence pName = d.getProductName(); label = (pName != null && pName.length() > 0) ? pName.toString() : "Output Kabel / AUX";
+                    } else if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET) {
+                        route = "bt"; CharSequence pName = d.getProductName(); label = (pName != null && pName.length() > 0) ? pName.toString() : "Output Bluetooth";
+                    }
+                    if (route != null) {
+                        org.json.JSONObject obj = new org.json.JSONObject();
+                        obj.put("id", d.getId()); obj.put("route", route); obj.put("name", label); arr.put(obj);
+                    }
+                }
+            } catch (Exception ignored) {}
+            return arr.toString();
+        }
+
+        @JavascriptInterface public void selectMicByDeviceId(int devId, String route) {
+            lockedInputDeviceId = devId;
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            resetAllAudioRoutes(am);
+            if ("bt".equals(route)) { am.setMode(AudioManager.MODE_IN_COMMUNICATION); am.startBluetoothSco(); am.setBluetoothScoOn(true); }
+            else if ("jack".equals(route)) am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            else am.setMode(AudioManager.MODE_NORMAL);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) { if (d.getId() == devId) { am.setCommunicationDevice(d); break; } }
+            }
+        }
+
+        @JavascriptInterface public void selectOutputByDeviceId(int devId, String route) {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return;
+            try {
+                am.setSpeakerphoneOn(false);
+                if (!"bt".equals(route)) { am.setBluetoothScoOn(false); am.stopBluetoothSco(); }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    am.clearCommunicationDevice();
+                    for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) { if (d.getId() == devId) { am.setCommunicationDevice(d); break; } }
+                }
+                if ("speaker".equals(route)) { am.setMode(AudioManager.MODE_IN_COMMUNICATION); am.setSpeakerphoneOn(true); }
+                else if ("jack".equals(route)) am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                else am.setMode(AudioManager.MODE_NORMAL);
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface public void forceStrictHardwareMic(String mode) {
+            if ("bt".equals(mode)) setInputMicBluetooth();
+            else if ("jack".equals(mode)) setInputMicJack();
+            else setInputMicHP();
+        }
+
+        @JavascriptInterface public void setInputMicHP() {
+            lockedInputDeviceId = findDeviceIdByType(AudioDeviceInfo.TYPE_BUILTIN_MIC);
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am != null) { resetAllAudioRoutes(am); am.setMode(AudioManager.MODE_NORMAL); }
+        }
+
+        @JavascriptInterface public void setInputMicJack() {
+            lockedInputDeviceId = findDeviceIdByType(AudioDeviceInfo.TYPE_WIRED_HEADSET);
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am != null) {
+                resetAllAudioRoutes(am); am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                        int t = d.getType();
+                        if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_USB_HEADSET) { am.setCommunicationDevice(d); break; }
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface public void setInputMicBluetooth() {
+            lockedInputDeviceId = findDeviceIdByType(AudioDeviceInfo.TYPE_BLUETOOTH_SCO);
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (am != null) {
+                resetAllAudioRoutes(am); am.setMode(AudioManager.MODE_IN_COMMUNICATION); am.startBluetoothSco(); am.setBluetoothScoOn(true);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    for (AudioDeviceInfo d : am.getAvailableCommunicationDevices()) {
+                        int t = d.getType();
+                        if (t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == AudioDeviceInfo.TYPE_BLE_HEADSET) { am.setCommunicationDevice(d); break; }
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface public void setOutputSpeakerHP() { selectOutputByDeviceId(findDeviceIdByType(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER), "speaker"); }
+        @JavascriptInterface public void setOutputJackKabel() { selectOutputByDeviceId(findDeviceIdByType(AudioDeviceInfo.TYPE_WIRED_HEADSET), "jack"); }
+        @JavascriptInterface public void setOutputBluetooth() { selectOutputByDeviceId(findDeviceIdByType(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP), "bt"); }
+
+        @JavascriptInterface public void setAudioRouting(String mic, String out, boolean micOn) {
+            if (micOn) {
+                if ("hp".equals(mic)) setInputMicHP();
+                else if ("jack".equals(mic)) setInputMicJack();
+                else if ("bt".equals(mic)) setInputMicBluetooth();
+            }
+            if ("speaker".equals(out)) setOutputSpeakerHP();
+            else if ("jack".equals(out)) setOutputJackKabel();
+            else if ("bt".equals(out)) setOutputBluetooth();
+        }
     }
-}
 }
