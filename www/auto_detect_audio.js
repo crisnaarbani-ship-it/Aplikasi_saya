@@ -1,5 +1,8 @@
 (function() {
+    var lastState = { btIn: false, wiredIn: false, btOut: false, wiredOut: false };
+
     function applyHardwareState(btIn, wiredIn, btOut, wiredOut) {
+        lastState = { btIn: btIn, wiredIn: wiredIn, btOut: btOut, wiredOut: wiredOut };
         var inGroup = document.getElementById('micInputRouteGroup');
         var outGroup = document.getElementById('audioOutputRouteGroup');
         if (!inGroup || !outGroup) return;
@@ -35,14 +38,24 @@
         });
     }
 
-    function detectNow() {
-        // 1. Prioritaskan jembatan Android Native (AudioDeviceInfo) di dalam APK
+    function detectNow(showToast) {
         if (window.AndroidAudioNative && typeof window.AndroidAudioNative.scanHardwareDevices === 'function') {
             var p = String(window.AndroidAudioNative.scanHardwareDevices()).split('|');
             applyHardwareState(p[0] === '1', p[1] === '1', p[2] === '1', p[3] === '1');
+            if (showToast) {
+                var t = document.getElementById('pkScanNotice');
+                if (!t) {
+                    t = document.createElement('div'); t.id = 'pkScanNotice';
+                    t.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#00e5ff;color:#051018;padding:8px 16px;border-radius:99px;font-size:.75rem;font-weight:800;z-index:99999;transition:opacity .25s;';
+                    document.body.appendChild(t);
+                }
+                t.innerText = '✓ Pemindaian hardware selesai';
+                t.style.opacity = '1';
+                clearTimeout(t._tm); t._tm = setTimeout(function() { t.style.opacity = '0'; }, 1600);
+            }
             return;
         }
-        // 2. Fallback WebAudio API jika dibuka di browser Chrome
+
         if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
             navigator.mediaDevices.enumerateDevices().then(function(devs) {
                 var btIn = false, wIn = false, btOut = false, wOut = false;
@@ -59,17 +72,28 @@
         }
     }
 
+    // Tangkap klik tombol Scan pada fase capture agar tidak ditimpa ulang oleh skrip lama
     document.addEventListener('click', function(e) {
-        if (e.target.closest('#btnScanAudioDevices, #btnTabEqMic, #btnToggleMic')) {
-            setTimeout(detectNow, 80);
+        var scanBtn = e.target.closest('#btnScanAudioDevices') || (e.target.closest('button') && e.target.closest('button').innerText.includes('Scan') ? e.target.closest('button') : null);
+        if (scanBtn) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            detectNow(true);
+            setTimeout(function() { detectNow(false); }, 250);
+            setTimeout(function() { detectNow(false); }, 550);
+            return;
         }
-    });
+        if (e.target.closest('#btnTabEqMic, #btnToggleMic')) {
+            setTimeout(function() { detectNow(false); }, 100);
+        }
+    }, true);
+
     if (navigator.mediaDevices?.addEventListener) {
-        navigator.mediaDevices.addEventListener('devicechange', detectNow);
+        navigator.mediaDevices.addEventListener('devicechange', function() { detectNow(false); });
     }
 
-    detectNow();
-    setTimeout(detectNow, 400);
-    setTimeout(detectNow, 1200);
-    setInterval(detectNow, 2500);
+    detectNow(false);
+    setTimeout(function() { detectNow(false); }, 400);
+    setTimeout(function() { detectNow(false); }, 1200);
+    setInterval(function() { detectNow(false); }, 2500);
 })();
