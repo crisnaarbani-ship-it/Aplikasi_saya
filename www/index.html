@@ -98,16 +98,53 @@
 <div class="setting-footer-credit"><p>&copy; <span id="autoYear"></span> ProKaraoke DSP Studio. All Rights Reserved.</p><p class="powered-text">Powered by Termux + GitHub + Google AI</p></div>
 </section>
 <section id="tab-tone" class="tab-content">
-<div class="control-group"><h3>Volume & Echo</h3>
-<label>Volume Musik <span id="valMusicVol">100%</span></label><input type="range" id="musicVol" min="0" max="1.5" step="0.05" value="1">
-<label>Volume Mic <span id="valMicVol">80%</span></label><input type="range" id="micVol" min="0" max="1.5" step="0.05" value="0.8">
-<label>Echo Mic <span id="valEcho">0%</span></label><input type="range" id="micEcho" min="0" max="0.6" step="0.05" value="0">
+<div class="control-group">
+    <h3>1. Master, Volume & Balance</h3>
+    <label>Master Volume <span id="valMasterVol">100%</span></label>
+    <input type="range" id="masterVol" min="0" max="1.5" step="0.05" value="1">
+    <label>Volume Musik <span id="valMusicVol">100%</span></label>
+    <input type="range" id="musicVol" min="0" max="1.5" step="0.05" value="1">
+    <label>Volume Mic <span id="valMicVol">80%</span></label>
+    <input type="range" id="micVol" min="0" max="1.5" step="0.05" value="0.8">
+    <label>Stereo Balance (L / R) <span id="valBalance">Center</span></label>
+    <input type="range" id="stereoBalance" min="-1" max="1" step="0.05" value="0">
 </div>
-<div class="control-group"><h3>Tone Control</h3>
-<label>Bass <span id="valBass">0 dB</span></label><input type="range" id="toneBass" min="-15" max="15" step="1" value="0">
-<label>Middle <span id="valMid">0 dB</span></label><input type="range" id="toneMid" min="-15" max="15" step="1" value="0">
-<label>Treble <span id="valTreble">0 dB</span></label><input type="range" id="toneTreble" min="-15" max="15" step="1" value="0">
+
+<div class="control-group">
+    <h3>2. Efek Vokal (Echo & Reverb)</h3>
+    <label>Echo Level <span id="valEcho">0%</span></label>
+    <input type="range" id="micEcho" min="0" max="0.6" step="0.02" value="0">
+    <label>Echo Delay Time <span id="valEchoTime">220 ms</span></label>
+    <input type="range" id="micEchoTime" min="0.06" max="0.5" step="0.01" value="0.22">
+    <label>Reverb Ruangan (Hall) <span id="valReverb">0%</span></label>
+    <input type="range" id="micReverb" min="0" max="100" step="1" value="0">
 </div>
+
+<div class="control-group">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>3. 5-Band Studio Tone</h3>
+        <button type="button" class="btn-reset" onclick="resetAllToneControls()">Reset Tone</button>
+    </div>
+    <label>Sub-Bass (60Hz) <span id="valSubBass">0 dB</span></label>
+    <input type="range" id="toneSubBass" min="-15" max="15" step="1" value="0">
+    <label>Bass (200Hz) <span id="valBass">0 dB</span></label>
+    <input type="range" id="toneBass" min="-15" max="15" step="1" value="0">
+    <label>Middle (1kHz) <span id="valMid">0 dB</span></label>
+    <input type="range" id="toneMid" min="-15" max="15" step="1" value="0">
+    <label>Treble (3kHz) <span id="valTreble">0 dB</span></label>
+    <input type="range" id="toneTreble" min="-15" max="15" step="1" value="0">
+    <label>Presence (4.5kHz) <span id="valPresence">0 dB</span></label>
+    <input type="range" id="tonePresence" min="-15" max="15" step="1" value="0">
+
+    <div class="switch-row" style="border:none;padding:12px 0 2px;margin-top:6px;border-top:1px solid #1f2538;">
+        <div class="switch-info">
+            <span class="s-title">Loudness Boost</span>
+            <span class="s-sub">Padatkan bass & treble pada volume rendah</span>
+        </div>
+        <label class="toggle-switch"><input type="checkbox" id="toggleLoudness"><span class="slider-round"></span></label>
+    </div>
+</div>
+
 <button id="btnSaveTone" class="btn-primary" style="margin-top:4px;" data-i18n="btn_save">Simpan Pengaturan</button>
 </section>
 
@@ -229,4 +266,4 @@
     </div>
 </div>
 </section>
-</main></div><script src="app.js"></script><script src="dsp_studio.js"></script><script src="queue_visualizer.js"></script></body></html>
+</main></div><script src="app.js"></script><script src="dsp_studio.js"></script><script src="queue_visualizer.js"></script><script src="tone_mixer.js"></script></body></html>

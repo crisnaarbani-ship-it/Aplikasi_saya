@@ -461,3 +461,52 @@ window.refreshDetectedOutputs = function() {
 window.addEventListener('DOMContentLoaded', () => {
     setTimeout(window.refreshDetectedOutputs, 600);
 });
+
+// =========================================================
+// JEMBATAN NATIVE AUDIORECORD + AUDIOTRACK (ANTI-BAJAK WEBVIEW)
+// =========================================================
+function syncNativeMicParams() {
+    if (!window.AndroidAudio || !window.AndroidAudio.updateNativeMicParams) return;
+    const vol = parseFloat(document.getElementById('micVol')?.value || 0.8);
+    const echo = parseFloat(document.getElementById('micEcho')?.value || 0);
+    const ncOn = document.getElementById('toggleNcMic')?.checked !== false;
+    const ncLvl = parseInt(document.getElementById('ncMicLevel')?.value || 60, 10) / 100.0;
+    window.AndroidAudio.updateNativeMicParams(vol, echo, ncOn, ncLvl);
+}
+
+['micVol', 'micEcho', 'ncMicLevel'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', syncNativeMicParams);
+});
+const ncMicCb = document.getElementById('toggleNcMic');
+if (ncMicCb) ncMicCb.addEventListener('change', syncNativeMicParams);
+
+// Ganti fungsi startMic & stopMicCompletely agar memakai NativeMicEngine di Android
+if (window.AndroidAudio && window.AndroidAudio.startNativeMic) {
+    stopMicCompletely = async function() {
+        isMicActive = false;
+        updateMicUI(false);
+        window.AndroidAudio.stopNativeMic();
+    };
+
+    startMic = async function() {
+        if (isMicBusy) return;
+        isMicBusy = true;
+        try {
+            initAudioEngine();
+            if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
+            isMicActive = true;
+            syncSystemServices();
+            const vol = parseFloat(document.getElementById('micVol')?.value || 0.8);
+            const echo = parseFloat(document.getElementById('micEcho')?.value || 0);
+            const ncOn = document.getElementById('toggleNcMic')?.checked !== false;
+            const ncLvl = parseInt(document.getElementById('ncMicLevel')?.value || 60, 10) / 100.0;
+            window.AndroidAudio.startNativeMic(vol, echo, ncOn, ncLvl);
+            updateMicUI(true);
+        } catch (e) {
+            await stopMicCompletely();
+        } finally {
+            isMicBusy = false;
+        }
+    };
+}
