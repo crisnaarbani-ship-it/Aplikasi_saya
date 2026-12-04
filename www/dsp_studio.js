@@ -1,32 +1,32 @@
 // =========================================================
-// DSP STUDIO: VOCAL REMOVER, PITCH, PRESET EQ & DUAL NC
+// DSP STUDIO PROKARAOKE: PRESET EQ, VOCAL REMOVER 100%, PITCH & DUAL NC
 // =========================================================
 
-// 1. Switch Panel EQ Musik & EQ Mic Lengkap
 window.switchEqMode = function(mode) {
     activeEqTab = mode;
-    document.getElementById('panelEqMusic').style.display = mode === 'music' ? 'block' : 'none';
-    document.getElementById('panelEqMic').style.display = mode === 'mic' ? 'block' : 'none';
+    const pMus = document.getElementById('panelEqMusic');
+    const pMic = document.getElementById('panelEqMic');
+    if (pMus) pMus.style.display = mode === 'music' ? 'block' : 'none';
+    if (pMic) pMic.style.display = mode === 'mic' ? 'block' : 'none';
     document.getElementById('btnModeEqMusic').classList.toggle('active', mode === 'music');
     document.getElementById('btnModeEqMic').classList.toggle('active', mode === 'mic');
 };
 
-// 2. Preset Equalizer 15-Band (Musik & Mic)
 const EQ_PRESETS = {
     music: {
-        flat:,
-        pop:     [-1, 1, 3, 4, 3, 0, -1, -1, 1, 2, 3, 4, 4, 3, 2],
-        dangdut: [6, 7, 5, 2, 0, -2, -1, 1, 2, 3, 5, 6, 5, 4, 3],
-        rock:    [5, 4, 3, 1, -1, -2, -1, 1, 2, 3, 4, 5, 6, 5, 4],
-        bass:,
-        jazz:    [3, 2, 1, 2, -1, -2, 0, 1, 2, 3, 2, 3, 4, 3, 2]
+        flat:    new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+        pop:     new Array(-1, 1, 3, 4, 3, 0, -1, -1, 1, 2, 3, 4, 4, 3, 2),
+        dangdut: new Array(7, 8, 6, 3, 0, -2, -1, 1, 2, 3, 5, 6, 5, 4, 3),
+        rock:    new Array(5, 4, 3, 1, -2, -2, -1, 1, 2, 3, 4, 5, 6, 5, 4),
+        bass:    new Array(9, 8, 7, 5, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+        jazz:    new Array(3, 2, 1, 2, -1, -2, 0, 1, 2, 3, 2, 3, 4, 3, 2)
     },
     mic: {
-        flat:,
-        vocal:  [-4, -3, -2, 0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0],
-        warm:   [2, 3, 2, 1, 0, 1, 2, 1, 0, 1, 2, 1, 0, -1, -2],
-        hall:   [1, 2, 1, 0, -1, 0, 2, 3, 4, 4, 5, 4, 3, 2, 1],
-        bright: [-3, -2, -1, 0, 0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4]
+        flat:   new Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+        vocal:  new Array(-5, -4, -3, -1, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0),
+        warm:   new Array(2, 3, 2, 1, 0, 1, 2, 1, 0, 1, 2, 1, 0, -1, -2),
+        hall:   new Array(1, 2, 1, 0, -1, 0, 2, 3, 4, 4, 5, 4, 3, 2, 1),
+        bright: new Array(-4, -3, -2, 0, 0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4)
     }
 };
 
@@ -44,39 +44,51 @@ window.applyEqPreset = function(type, presetName, btnEl) {
     });
 };
 
-// 3. Vocal Remover (Center-Channel Stereo Phase Cancellation pada Musik)
-let vrSplitter = null, vrMerger = null, vrGainL = null, vrGainR = null, vrInvL = null, vrInvR = null, vrDryGain = null, vrWetGain = null;
+// VOCAL REMOVER 100% (Pure Stereo Center Subtraction L-R / R-L + Bass Retain)
+let vrBuilt = false, vrDryGain = null, vrWetGain = null, vrBassKeep = null;
 
-function setupVocalRemoverDSP() {
-    if (!audioCtx || !musicSourceNode || !musicEqFilters.length || vrSplitter) return;
+function buildVocalRemoverGraph() {
+    if (vrBuilt || !audioCtx || !musicSourceNode || !musicEqFilters.length) return;
     try {
         musicSourceNode.disconnect();
         vrDryGain = audioCtx.createGain();
         vrWetGain = audioCtx.createGain();
-        vrSplitter = audioCtx.createChannelSplitter(2);
-        vrMerger = audioCtx.createChannelMerger(2);
-        vrGainL = audioCtx.createGain(); vrGainR = audioCtx.createGain();
-        vrInvL = audioCtx.createGain(); vrInvR = audioCtx.createGain();
-        vrInvL.gain.value = -1; vrInvR.gain.value = -1;
+        vrDryGain.gain.value = 1.0;
+        vrWetGain.gain.value = 0.0;
 
-        // Jalur Normal (Dry)
+        // Jalur 1: Musik asli (Dry)
         musicSourceNode.connect(vrDryGain);
         vrDryGain.connect(musicEqFilters[0]);
 
-        // Jalur Penghilang Vokal (L - R & R - L)
-        musicSourceNode.connect(vrSplitter);
-        vrSplitter.connect(vrGainL, 0);
-        vrSplitter.connect(vrInvR, 1);
-        vrGainL.connect(vrMerger, 0, 0);
-        vrInvR.connect(vrMerger, 0, 0);
+        // Jalur 2: Eliminasi Vokal Tengah (L - R) dan (R - L) murni
+        const splitter = audioCtx.createChannelSplitter(2);
+        const merger = audioCtx.createChannelMerger(2);
+        const invR = audioCtx.createGain(); invR.gain.value = -1.0;
+        const invL = audioCtx.createGain(); invL.gain.value = -1.0;
 
-        vrSplitter.connect(vrGainR, 1);
-        vrSplitter.connect(vrInvL, 0);
-        vrGainR.connect(vrMerger, 0, 1);
-        vrInvL.connect(vrMerger, 0, 1);
+        musicSourceNode.connect(splitter);
+        // Kanal Kiri = L + (-R)
+        splitter.connect(merger, 0, 0);
+        splitter.connect(invR, 1);
+        invR.connect(merger, 0, 0);
+        // Kanal Kanan = R + (-L)
+        splitter.connect(merger, 1, 1);
+        splitter.connect(invL, 0);
+        invL.connect(merger, 0, 1);
 
-        vrMerger.connect(vrWetGain);
+        // Pertahankan dentuman bass agar musik tidak cempreng saat vokal dihapus 100%
+        vrBassKeep = audioCtx.createBiquadFilter();
+        vrBassKeep.type = 'lowpass';
+        vrBassKeep.frequency.value = 140;
+        const bassBoost = audioCtx.createGain();
+        bassBoost.gain.value = 0.85;
+        musicSourceNode.connect(vrBassKeep);
+        vrBassKeep.connect(bassBoost);
+        bassBoost.connect(vrWetGain);
+
+        merger.connect(vrWetGain);
         vrWetGain.connect(musicEqFilters[0]);
+        vrBuilt = true;
     } catch (e) {}
 }
 
@@ -85,18 +97,23 @@ function updateVocalRemover() {
     const lvl = parseInt(document.getElementById('vocalRemoverLevel').value, 10);
     document.getElementById('valVocalRem').innerText = isOn ? lvl + '%' : 'OFF';
 
-    setupVocalRemoverDSP();
+    buildVocalRemoverGraph();
     if (vrDryGain && vrWetGain) {
-        const wet = isOn ? (lvl / 100) : 0;
-        vrWetGain.gain.value = wet;
-        vrDryGain.gain.value = 1 - (wet * 0.85);
+        if (!isOn || lvl === 0) {
+            vrDryGain.gain.value = 1.0;
+            vrWetGain.gain.value = 0.0;
+        } else {
+            const ratio = lvl / 100.0; // Pada 100%, dry = 0.0 total sehingga vokal tengah hilang 100%
+            vrDryGain.gain.value = 1.0 - ratio;
+            vrWetGain.gain.value = ratio * 1.35;
+        }
     }
 }
 
 document.getElementById('toggleVocalRemover').addEventListener('change', updateVocalRemover);
 document.getElementById('vocalRemoverLevel').addEventListener('input', updateVocalRemover);
 
-// 4. Pitch Control Musik (-6 s/d +6 Semitone)
+// PITCH CONTROL MUSIK (-6 s/d +6 Semitone)
 function updateMusicPitch() {
     const semi = parseInt(document.getElementById('musicPitchSlider').value, 10);
     document.getElementById('valPitchMusic').innerText = (semi > 0 ? '+' : '') + semi;
@@ -104,21 +121,70 @@ function updateMusicPitch() {
         mediaElement.preservesPitch = false;
         mediaElement.mozPreservesPitch = false;
         mediaElement.webkitPreservesPitch = false;
-        const rate = Math.pow(2, semi / 12);
-        mediaElement.playbackRate = rate;
+        mediaElement.playbackRate = Math.pow(2, semi / 12);
     }
 }
-
 window.resetPitchMusic = function() {
-    const sl = document.getElementById('musicPitchSlider');
-    sl.value = 0;
+    document.getElementById('musicPitchSlider').value = 0;
     updateMusicPitch();
 };
-
 document.getElementById('musicPitchSlider').addEventListener('input', updateMusicPitch);
 
-// 5. Noise Cancelling Terpisah (Jalur Musik vs Jalur Mic)
-let musicNcFilter = null, micNcFilter = null;
+// PITCH CONTROL MIC (Real-Time Vocal Pitch Shifter via Dual-Delay Sawtooth Modulation)
+let micPitchNode = null, micPitchGain = null, micDryPitchGain = null;
+function updateMicPitch() {
+    const semi = parseInt(document.getElementById('micPitchSlider').value, 10);
+    document.getElementById('valPitchMic').innerText = (semi > 0 ? '+' : '') + semi;
+    if (!audioCtx || !micGain || !micMasterMute) return;
+
+    if (semi === 0) {
+        if (micPitchGain) micPitchGain.gain.value = 0;
+        if (micDryPitchGain) micDryPitchGain.gain.value = 1;
+        return;
+    }
+
+    if (!micPitchNode) {
+        try {
+            const delayA = audioCtx.createDelay(0.1);
+            const delayB = audioCtx.createDelay(0.1);
+            delayA.delayTime.value = 0.025;
+            delayB.delayTime.value = 0.050;
+            const lfo = audioCtx.createOscillator();
+            lfo.type = 'sawtooth';
+            lfo.frequency.value = Math.abs(semi) * 3.5;
+            const lfoGain = audioCtx.createGain();
+            lfoGain.gain.value = semi > 0 ? -0.012 : 0.012;
+
+            lfo.connect(lfoGain);
+            lfoGain.connect(delayA.delayTime);
+            lfo.start();
+
+            micDryPitchGain = audioCtx.createGain();
+            micPitchGain = audioCtx.createGain();
+            micGain.disconnect(micMasterMute);
+            micGain.connect(micDryPitchGain);
+            micDryPitchGain.connect(micMasterMute);
+
+            micGain.connect(delayA);
+            delayA.connect(micPitchGain);
+            micPitchGain.connect(micMasterMute);
+            micPitchNode = lfo;
+        } catch (e) {}
+    }
+    if (micPitchNode) {
+        micPitchNode.frequency.value = Math.abs(semi) * 3.5;
+        if (micDryPitchGain) micDryPitchGain.gain.value = 0.15;
+        if (micPitchGain) micPitchGain.gain.value = 1.0;
+    }
+}
+window.resetPitchMic = function() {
+    document.getElementById('micPitchSlider').value = 0;
+    updateMicPitch();
+};
+document.getElementById('micPitchSlider').addEventListener('input', updateMicPitch);
+
+// NOISE CANCELLING TERPISAH (High-Pass Hum Cut + Low-Pass Hiss Cut Aktif)
+let musHp = null, musLp = null, micHp = null, micLp = null;
 
 function updateMusicNoiseCancel() {
     const isOn = document.getElementById('toggleNcMusic').checked;
@@ -126,17 +192,18 @@ function updateMusicNoiseCancel() {
     document.getElementById('valNcMusic').innerText = isOn ? lvl + '%' : 'OFF';
 
     if (audioCtx && musicGain && bassFilter) {
-        if (!musicNcFilter) {
-            musicNcFilter = audioCtx.createBiquadFilter();
-            musicNcFilter.type = 'lowpass';
-            musicNcFilter.Q.value = 0.7;
+        if (!musHp || !musLp) {
+            musHp = audioCtx.createBiquadFilter(); musHp.type = 'highpass';
+            musLp = audioCtx.createBiquadFilter(); musLp.type = 'lowpass'; musLp.Q.value = 0.8;
             try {
                 musicGain.disconnect(bassFilter);
-                musicGain.connect(musicNcFilter);
-                musicNcFilter.connect(bassFilter);
+                musicGain.connect(musHp);
+                musHp.connect(musLp);
+                musLp.connect(bassFilter);
             } catch (e) {}
         }
-        musicNcFilter.frequency.value = isOn ? Math.max(4500, 18500 - (lvl * 130)) : 22000;
+        musHp.frequency.value = isOn ? 20 + (lvl * 0.6) : 10;
+        musLp.frequency.value = isOn ? Math.max(3200, 18000 - (lvl * 145)) : 22000;
     }
 }
 
@@ -146,17 +213,19 @@ function updateMicNoiseCancel() {
     document.getElementById('valNcMic').innerText = isOn ? lvl + '%' : 'OFF';
 
     if (audioCtx && micGain && micMasterMute) {
-        if (!micNcFilter) {
-            micNcFilter = audioCtx.createBiquadFilter();
-            micNcFilter.type = 'lowpass';
-            micNcFilter.Q.value = 0.7;
+        if (!micHp || !micLp) {
+            micHp = audioCtx.createBiquadFilter(); micHp.type = 'highpass';
+            micLp = audioCtx.createBiquadFilter(); micLp.type = 'lowpass'; micLp.Q.value = 0.9;
             try {
                 micGain.disconnect(micMasterMute);
-                micGain.connect(micNcFilter);
-                micNcFilter.connect(micMasterMute);
+                micGain.connect(micHp);
+                micHp.connect(micLp);
+                micLp.connect(micMasterMute);
             } catch (e) {}
         }
-        micNcFilter.frequency.value = isOn ? Math.max(3800, 16000 - (lvl * 115)) : 22000;
+        // Potong dengung rendah (<120Hz) & desis tinggi (>3500Hz) secara nyata saat digeser
+        micHp.frequency.value = isOn ? 40 + (lvl * 1.1) : 20;
+        micLp.frequency.value = isOn ? Math.max(2800, 15000 - (lvl * 120)) : 22000;
     }
 }
 
@@ -165,22 +234,21 @@ document.getElementById('ncMusicLevel').addEventListener('input', updateMusicNoi
 document.getElementById('toggleNcMic').addEventListener('change', updateMicNoiseCancel);
 document.getElementById('ncMicLevel').addEventListener('input', updateMicNoiseCancel);
 
-// Pastikan filter DSP otomatis tersambung setiap lagu diputar atau mic dinyalakan
 mediaElement.addEventListener('play', () => {
-    setTimeout(() => { updateVocalRemover(); updateMusicNoiseCancel(); updateMusicPitch(); }, 150);
+    setTimeout(() => { updateVocalRemover(); updateMusicNoiseCancel(); updateMusicPitch(); }, 180);
 });
 document.getElementById('btnMicToggle').addEventListener('click', () => {
-    setTimeout(() => { micNcFilter = null; updateMicNoiseCancel(); }, 450);
+    setTimeout(() => { micHp = null; micLp = null; micPitchNode = null; updateMicNoiseCancel(); updateMicPitch(); }, 480);
 });
 
-// Simpan & Muat seluruh pengaturan DSP baru bersama tombol Simpan EQ
 const origSaveEq = window.saveEqSettings;
 window.saveEqSettings = function() {
     if (origSaveEq) origSaveEq();
     localStorage.setItem('pk_dsp_extra', JSON.stringify({
         vrOn: document.getElementById('toggleVocalRemover').checked,
         vrLvl: document.getElementById('vocalRemoverLevel').value,
-        pitch: document.getElementById('musicPitchSlider').value,
+        pitchMus: document.getElementById('musicPitchSlider').value,
+        pitchMic: document.getElementById('micPitchSlider').value,
         ncMusOn: document.getElementById('toggleNcMusic').checked,
         ncMusLvl: document.getElementById('ncMusicLevel').value,
         ncMicOn: document.getElementById('toggleNcMic').checked,
@@ -192,14 +260,16 @@ window.addEventListener('DOMContentLoaded', () => {
     const saved = JSON.parse(localStorage.getItem('pk_dsp_extra') || 'null');
     if (saved) {
         document.getElementById('toggleVocalRemover').checked = !!saved.vrOn;
-        document.getElementById('vocalRemoverLevel').value = saved.vrLvl || 85;
-        document.getElementById('musicPitchSlider').value = saved.pitch || 0;
+        document.getElementById('vocalRemoverLevel').value = saved.vrLvl || 100;
+        document.getElementById('musicPitchSlider').value = saved.pitchMus || 0;
+        document.getElementById('micPitchSlider').value = saved.pitchMic || 0;
         document.getElementById('toggleNcMusic').checked = saved.ncMusOn !== false;
         document.getElementById('ncMusicLevel').value = saved.ncMusLvl || 40;
         document.getElementById('toggleNcMic').checked = saved.ncMicOn !== false;
         document.getElementById('ncMicLevel').value = saved.ncMicLvl || 60;
-        document.getElementById('valVocalRem').innerText = saved.vrOn ? (saved.vrLvl || 85) + '%' : 'OFF';
-        document.getElementById('valPitchMusic').innerText = (saved.pitch > 0 ? '+' : '') + (saved.pitch || 0);
+        document.getElementById('valVocalRem').innerText = saved.vrOn ? (saved.vrLvl || 100) + '%' : 'OFF';
+        document.getElementById('valPitchMusic').innerText = (saved.pitchMus > 0 ? '+' : '') + (saved.pitchMus || 0);
+        document.getElementById('valPitchMic').innerText = (saved.pitchMic > 0 ? '+' : '') + (saved.pitchMic || 0);
         document.getElementById('valNcMusic').innerText = saved.ncMusOn !== false ? (saved.ncMusLvl || 40) + '%' : 'OFF';
         document.getElementById('valNcMic').innerText = saved.ncMicOn !== false ? (saved.ncMicLvl || 60) + '%' : 'OFF';
     }

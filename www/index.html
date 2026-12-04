@@ -123,36 +123,37 @@
     </div>
 </div>
 
+<!-- PANEL 1: KHUSUS EQ MUSIK -->
 <div id="panelEqMusic">
     <div class="eq-container" id="eqMusicContainer"></div>
 
     <div class="control-group" style="margin-top:12px;">
         <h3>Preset Equalizer Musik</h3>
         <div class="preset-grid" id="musicPresetGroup">
-            <button class="preset-chip active" onclick="applyEqPreset('music','flat',this)">Flat</button>
-            <button class="preset-chip" onclick="applyEqPreset('music','pop',this)">Pop</button>
-            <button class="preset-chip" onclick="applyEqPreset('music','dangdut',this)">Dangdut</button>
-            <button class="preset-chip" onclick="applyEqPreset('music','rock',this)">Rock</button>
-            <button class="preset-chip" onclick="applyEqPreset('music','bass',this)">Bass Boost</button>
-            <button class="preset-chip" onclick="applyEqPreset('music','jazz',this)">Jazz</button>
+            <button type="button" class="preset-chip active" onclick="applyEqPreset('music','flat',this)">Flat</button>
+            <button type="button" class="preset-chip" onclick="applyEqPreset('music','pop',this)">Pop</button>
+            <button type="button" class="preset-chip" onclick="applyEqPreset('music','dangdut',this)">Dangdut</button>
+            <button type="button" class="preset-chip" onclick="applyEqPreset('music','rock',this)">Rock</button>
+            <button type="button" class="preset-chip" onclick="applyEqPreset('music','bass',this)">Bass Boost</button>
+            <button type="button" class="preset-chip" onclick="applyEqPreset('music','jazz',this)">Jazz</button>
         </div>
     </div>
 
     <div class="control-group">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-            <h3>Vocal Remover (Karaoke)</h3>
+            <h3>Vocal Remover (100% Karaoke)</h3>
             <label class="toggle-switch"><input type="checkbox" id="toggleVocalRemover"><span class="slider-round"></span></label>
         </div>
-        <label>Level Penghilang Vokal <span id="valVocalRem">85%</span></label>
-        <input type="range" id="vocalRemoverLevel" min="0" max="100" step="1" value="85">
+        <label>Level Penghilang Vokal <span id="valVocalRem">100%</span></label>
+        <input type="range" id="vocalRemoverLevel" min="0" max="100" step="1" value="100">
     </div>
 
     <div class="control-group">
         <div style="display:flex;justify-content:space-between;align-items:center;">
             <h3>Pitch Control Musik</h3>
-            <button class="btn-reset" onclick="resetPitchMusic()">0 Semitone</button>
+            <button type="button" class="btn-reset" onclick="resetPitchMusic()">0 Semitone</button>
         </div>
-        <label>Nada Dasar (Key) <span id="valPitchMusic">0</span></label>
+        <label>Nada Dasar Musik <span id="valPitchMusic">0</span></label>
         <input type="range" id="musicPitchSlider" min="-6" max="6" step="1" value="0">
     </div>
 
@@ -166,6 +167,7 @@
     </div>
 </div>
 
+<!-- PANEL 2: KHUSUS EQ MIC (TERPISAH 100% DARI MUSIK) -->
 <div id="panelEqMic" style="display:none;">
     <div class="control-group">
         <h3>Sakelar Mikrofon</h3>
@@ -174,7 +176,7 @@
                 <span class="s-title" id="micStatusText">Mikrofon Nonaktif (OFF)</span>
                 <span class="s-sub">Aktifkan untuk vokal live</span>
             </div>
-            <button id="btnMicToggle" class="btn-danger">MIC: OFF</button>
+            <button type="button" id="btnMicToggle" class="btn-danger">MIC: OFF</button>
         </div>
     </div>
 
@@ -183,12 +185,21 @@
     <div class="control-group" style="margin-top:12px;">
         <h3>Preset Equalizer Mic</h3>
         <div class="preset-grid" id="micPresetGroup">
-            <button class="preset-chip active" onclick="applyEqPreset('mic','flat',this)">Flat</button>
-            <button class="preset-chip" onclick="applyEqPreset('mic','vocal',this)">Vocal Clear</button>
-            <button class="preset-chip" onclick="applyEqPreset('mic','warm',this)">Studio Warm</button>
-            <button class="preset-chip" onclick="applyEqPreset('mic','hall',this)">Live Hall</button>
-            <button class="preset-chip" onclick="applyEqPreset('mic','bright',this)">Bright</button>
+            <button type="button" class="preset-chip active" onclick="applyEqPreset('mic','flat',this)">Flat</button>
+            <button type="button" class="preset-chip" onclick="applyEqPreset('mic','vocal',this)">Vocal Clear</button>
+            <button type="button" class="preset-chip" onclick="applyEqPreset('mic','warm',this)">Studio Warm</button>
+            <button type="button" class="preset-chip" onclick="applyEqPreset('mic','hall',this)">Live Hall</button>
+            <button type="button" class="preset-chip" onclick="applyEqPreset('mic','bright',this)">Bright</button>
         </div>
+    </div>
+
+    <div class="control-group">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3>Pitch Control Mic</h3>
+            <button type="button" class="btn-reset" onclick="resetPitchMic()">0 Semitone</button>
+        </div>
+        <label>Nada Vokal Mic <span id="valPitchMic">0</span></label>
+        <input type="range" id="micPitchSlider" min="-6" max="6" step="1" value="0">
     </div>
 
     <div class="control-group">
@@ -203,9 +214,9 @@
     <div class="control-group">
         <h3>Input Mikrofon</h3>
         <div class="routing-grid" id="micRouteGroup">
-            <button class="route-card active" data-mic="hp"><span class="r-title">Mic HP</span><span class="r-sub">Internal</span></button>
-            <button class="route-card" data-mic="jack"><span class="r-title">Jack Kabel</span><span class="r-sub">Mic 3.5mm</span></button>
-            <button class="route-card" data-mic="bt"><span class="r-title">Bluetooth</span><span class="r-sub">Headset BT</span></button>
+            <button type="button" class="route-card active" data-mic="hp"><span class="r-title">Mic HP</span><span class="r-sub">Internal</span></button>
+            <button type="button" class="route-card" data-mic="jack"><span class="r-title">Jack Kabel</span><span class="r-sub">Mic 3.5mm</span></button>
+            <button type="button" class="route-card" data-mic="bt"><span class="r-title">Bluetooth</span><span class="r-sub">Headset BT</span></button>
         </div>
         <p id="routeStatusInfo" class="hint-text" style="margin-top:8px;color:#00e5ff;">Terkunci: Mic HP -> Output Bluetooth</p>
     </div>
@@ -213,9 +224,9 @@
     <div class="control-group">
         <h3>Output Audio</h3>
         <div class="routing-grid" id="outRouteGroup">
-            <button class="route-card active" data-out="bt"><span class="r-title">Bluetooth</span><span class="r-sub">Ampli / BT</span></button>
-            <button class="route-card" data-out="jack"><span class="r-title">Jack Kabel</span><span class="r-sub">AUX / Kabel</span></button>
-            <button class="route-card" data-out="speaker"><span class="r-title">Speaker HP</span><span class="r-sub">Internal</span></button>
+            <button type="button" class="route-card active" data-out="bt"><span class="r-title">Bluetooth</span><span class="r-sub">Ampli / BT</span></button>
+            <button type="button" class="route-card" data-out="jack"><span class="r-title">Jack Kabel</span><span class="r-sub">AUX / Kabel</span></button>
+            <button type="button" class="route-card" data-out="speaker"><span class="r-title">Speaker HP</span><span class="r-sub">Internal</span></button>
         </div>
     </div>
 </div>
