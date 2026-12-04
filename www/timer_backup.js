@@ -89,3 +89,33 @@ window.addEventListener('DOMContentLoaded', () => {
     const pTxt = document.getElementById('backupPathText');
     if (lastPath && pTxt) pTxt.innerText = lastPath;
 });
+
+// =========================================================
+// KONTROL NOTIFIKASI MEDIA & FACTORY RESET PENGATURAN
+// =========================================================
+window.onNotifMediaCmd = function(cmd) {
+    if (cmd === 'prev') document.getElementById('btnPrev')?.click();
+    else if (cmd === 'next') document.getElementById('btnNext')?.click();
+    else if (cmd === 'toggle') document.getElementById('btnPlayPause')?.click();
+};
+
+function syncNotifNow() {
+    if (window.AndroidAudio?.updateNotificationMeta) {
+        const title = document.getElementById('trackTitle')?.innerText || 'ProKaraoke DSP Studio';
+        const playing = typeof mediaElement !== 'undefined' && mediaElement && !mediaElement.paused;
+        window.AndroidAudio.updateNotificationMeta(title, playing);
+    }
+}
+
+mediaElement?.addEventListener('play', syncNotifNow);
+mediaElement?.addEventListener('pause', syncNotifNow);
+
+document.getElementById('btnFactoryReset')?.addEventListener('click', () => {
+    if (confirm('Hapus semua racikan EQ, Tone, dan pengaturan agar kembali seperti baru di-install?')) {
+        Object.keys(localStorage).forEach(k => {
+            if (k.startsWith('pk_') && k !== 'pk_saved_recs_list') localStorage.removeItem(k);
+        });
+        alert('Pengaturan berhasil dikembalikan ke awal.');
+        location.reload();
+    }
+});
