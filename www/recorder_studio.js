@@ -51,8 +51,8 @@ window.onInternalRecFinished=function(res){
     alert('Rekaman berhasil disimpan ke folder:\nMusic/ProKaraoke/' + item.name);
 };
 
-document.getElementById('btnRecStart')?.addEventListener('click',()=>{if(window.AndroidAudio&&window.AndroidAudio.requestInternalRecordStart)window.AndroidAudio.requestInternalRecordStart();else alert('Hanya berjalan di APK Android.');});
+document.getElementById('btnRecStart')?.addEventListener('click',()=>{if(window.AndroidAudio&&window.AndroidAudio.startMixRecord)window.AndroidAudio.requestInternalRecordStart();else alert('Hanya berjalan di APK Android.');});
 document.getElementById('btnRecPause')?.addEventListener('click',()=>{if(!isRecordingMP3)return;isPausedMP3=!isPausedMP3;if(window.AndroidAudio&&window.AndroidAudio.setInternalRecordPaused)window.AndroidAudio.setInternalRecordPaused(isPausedMP3);updateRecUIState(isPausedMP3?'paused':'recording');});
-document.getElementById('btnRecStop')?.addEventListener('click',()=>{if(!isRecordingMP3)return;isRecordingMP3=false;isPausedMP3=false;clearInterval(recTimerInterval);document.getElementById('recLiveBadge').innerText='MENYIMPAN...';if(window.AndroidAudio&&window.AndroidAudio.stopInternalRecordAndDeliver)window.AndroidAudio.stopInternalRecordAndDeliver();});
+document.getElementById('btnRecStop')?.addEventListener('click',()=>{if(!isRecordingMP3)return;isRecordingMP3=false;isPausedMP3=false;clearInterval(recTimerInterval);document.getElementById('recLiveBadge').innerText='MENYIMPAN...';if(window.AndroidAudio&&window.AndroidAudio.stopMixRecordAndSave)window.AndroidAudio.stopInternalRecordAndDeliver();});
 
 window.addEventListener('DOMContentLoaded',renderRecordingsList);

@@ -3,6 +3,7 @@ package com.karaoke.pro;
 import android.content.Context;
 import android.media.*;
 import android.os.Build;
+import java.io.*;
 
 public class NativeMicEngine {
     private AudioRecord audioRecord;
@@ -13,6 +14,10 @@ public class NativeMicEngine {
     private volatile float echoAmount = 0.0f;
     private volatile float ncLevel = 0.5f;
     private volatile boolean ncEnabled = true;
+
+    private volatile boolean isRecordingFile = false;
+    private volatile boolean isRecordingPaused = false;
+    private FileOutputStream recFileOut = null;
 
     private AudioDeviceInfo preferredInput = null;
     private AudioDeviceInfo preferredOutput = null;
@@ -33,6 +38,27 @@ public class NativeMicEngine {
         this.echoAmount = echo;
         this.ncEnabled = ncOn;
         this.ncLevel = ncLvl;
+    }
+
+    public synchronized void startRecordingToFile(File pcmFile) {
+        stopRecordingToFile();
+        try {
+            recFileOut = new FileOutputStream(pcmFile);
+            isRecordingPaused = false;
+            isRecordingFile = true;
+        } catch (Exception ignored) {}
+    }
+
+    public void setRecordingPaused(boolean p) {
+        this.isRecordingPaused = p;
+    }
+
+    public synchronized void stopRecordingToFile() {
+        isRecordingFile = false;
+        if (recFileOut != null) {
+            try { recFileOut.flush(); recFileOut.close(); } catch (Exception ignored) {}
+            recFileOut = null;
+        }
     }
 
     public synchronized void start(Context ctx) {
@@ -89,6 +115,7 @@ public class NativeMicEngine {
 
             workerThread = new Thread(() -> {
                 short[] buffer = new short[256];
+                byte[] byteOut = new byte[512];
                 short[] delayRing = new short[sampleRate / 4];
                 int delayPos = 0;
                 float lastSample = 0f;
@@ -111,9 +138,16 @@ public class NativeMicEngine {
                             }
                             if (s > 32767f) s = 32767f;
                             if (s < -32768f) s = -32768f;
-                            buffer[i] = (short) s;
+                            short outS = (short) s;
+                            buffer[i] = outS;
+                            byteOut[i * 2] = (byte) (outS & 0xff);
+                            byteOut[i * 2 + 1] = (byte) ((outS >> 8) & 0xff);
                         }
                         audioTrack.write(buffer, 0, read);
+
+                        if (isRecordingFile && !isRecordingPaused && recFileOut != null) {
+                            try { recFileOut.write(byteOut, 0, read * 2); } catch (Exception ignored) {}
+                        }
                     }
                 }
             }, "NativeMicClean");
