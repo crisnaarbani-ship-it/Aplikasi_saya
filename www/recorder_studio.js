@@ -1,25 +1,15 @@
-let isRecordingMP3=false,isPausedMP3=false,recSeconds=0,recTimerInterval=null,recSourceMode='mix';
-let recScriptNode=null,recMusicBus=null,recSilentSink=null,mp3Encoder=null,mp3DataChunks=[],savedRecordings=[];
-let nativeMicPcmQueue=[];
+let isRecordingMP3=false,isPausedMP3=false,recSeconds=0,recTimerInterval=null;
+let recScriptNode=null,recOutTap=null,recSilentSink=null,mp3Encoder=null,mp3DataChunks=[],savedRecordings=[];
 
-window.onNativeMicPcm=function(b64){
-    if(!isRecordingMP3||isPausedMP3)return;
-    const bin=atob(b64),len=bin.length/2,arr=new Int16Array(len);
-    for(let i=0;i<len;i++) arr[i]=(bin.charCodeAt(i*2))|(bin.charCodeAt(i*2+1)<<8);
-    nativeMicPcmQueue.push(arr);
-    if(recSourceMode==='mic'){
-        const buf=mp3Encoder.encodeBuffer(arr);
-        if(buf.length>0)mp3DataChunks.push(buf);
-    }
-};
-
-document.querySelectorAll('#recSourceGroup .route-card').forEach(c=>{c.addEventListener('click',()=>{if(isRecordingMP3)return alert('Hentikan rekaman dulu.');document.querySelectorAll('#recSourceGroup .route-card').forEach(x=>x.classList.remove('active'));c.classList.add('active');recSourceMode=c.dataset.recsrc;});});
+// Sembunyikan pilihan sumber terpisah karena rekaman murni mengambil hasil akhir Output Audio
+const srcGrp=document.getElementById('recSourceGroup');
+if(srcGrp) srcGrp.style.display='none';
 
 function formatRecDuration(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
 
 function updateRecUIState(st){
     const dot=document.getElementById('recDot'),badge=document.getElementById('recLiveBadge'),bStart=document.getElementById('btnRecStart'),bPause=document.getElementById('btnRecPause'),bStop=document.getElementById('btnRecStop');
-    if(st==='recording'){dot.classList.add('recording');badge.innerText='MEREKAM MP3...';badge.classList.add('active');bStart.disabled=true;bPause.disabled=false;bPause.innerText='❚❚ Jeda';bStop.disabled=false;}
+    if(st==='recording'){dot.classList.add('recording');badge.innerText='MEREKAM OUTPUT...';badge.classList.add('active');bStart.disabled=true;bPause.disabled=false;bPause.innerText='❚❚ Jeda';bStop.disabled=false;}
     else if(st==='paused'){dot.classList.remove('recording');badge.innerText='DIJEDA';bPause.innerText='▶ Lanjut';}
     else{dot.classList.remove('recording');badge.innerText='SIAP REKAM';badge.classList.remove('active');bStart.disabled=false;bPause.disabled=true;bPause.innerText='❚❚ Jeda';bStop.disabled=true;}
 }
@@ -48,59 +38,48 @@ function renderRecordingsList(){
     });
 }
 
+function floatTo16Bit(inp){
+    const out=new Int16Array(inp.length);
+    for(let i=0;i<inp.length;i++){
+        const s=Math.max(-1,Math.min(1,inp[i]));
+        out[i]=s<0?s*0x8000:s*0x7FFF;
+    }
+    return out;
+}
+
+// Rekam murni hanya dari jalur Output Audio yang sudah jadi (tanpa membuka mic tersendiri)
 document.getElementById('btnRecStart')?.addEventListener('click',async()=>{
     try{
         if(typeof lamejs==='undefined')return alert('Encoder MP3 belum siap.');
         initAudioEngine();if(audioCtx.state==='suspended')await audioCtx.resume();
-        const rate=recSourceMode==='mic'?48000:(audioCtx.sampleRate||44100);
-        mp3Encoder=new lamejs.Mp3Encoder(1,rate,128);mp3DataChunks=[];nativeMicPcmQueue=[];
+        mp3Encoder=new lamejs.Mp3Encoder(1,audioCtx.sampleRate||44100,128);mp3DataChunks=[];
 
-        if(window.AndroidAudio&&window.AndroidAudio.setNativeMicRecordMode){
-            window.AndroidAudio.setNativeMicRecordMode(true);
-        }
+        recOutTap=audioCtx.createGain();recOutTap.gain.value=1.0;
+        if(typeof masterGainNode!=='undefined'&&masterGainNode) masterGainNode.connect(recOutTap);
+        else if(trebleFilter) trebleFilter.connect(recOutTap);
 
-        if(recSourceMode==='mix'){
-            recMusicBus=audioCtx.createGain();recMusicBus.gain.value=1.0;
-            if(typeof masterGainNode!=='undefined'&&masterGainNode)masterGainNode.connect(recMusicBus);
-            else if(trebleFilter)trebleFilter.connect(recMusicBus);
-
-            recScriptNode=audioCtx.createScriptProcessor(2048,1,1);
-            recScriptNode.onaudioprocess=e=>{
-                if(!isRecordingMP3||isPausedMP3)return;
-                const mus=e.inputBuffer.getChannelData(0);
-                const out=new Int16Array(mus.length);
-                const micChunk=nativeMicPcmQueue.shift();
-                for(let i=0;i<mus.length;i++){
-                    let m=mus[i]*32767;
-                    let v=micChunk?(micChunk[Math.min(micChunk.length-1,Math.floor(i*(micChunk.length/mus.length)))]):0;
-                    let mix=m+v;
-                    if(mix>32767)mix=32767;if(mix<-32768)mix=-32768;
-                    out[i]=mix;
-                }
-                const buf=mp3Encoder.encodeBuffer(out);
-                if(buf.length>0)mp3DataChunks.push(buf);
-            };
-            recSilentSink=audioCtx.createGain();recSilentSink.gain.value=0.0;
-            recMusicBus.connect(recScriptNode);recScriptNode.connect(recSilentSink);recSilentSink.connect(audioCtx.destination);
-        }
+        recScriptNode=audioCtx.createScriptProcessor(2048,1,1);
+        recScriptNode.onaudioprocess=e=>{
+            if(!isRecordingMP3||isPausedMP3)return;
+            const buf=mp3Encoder.encodeBuffer(floatTo16Bit(e.inputBuffer.getChannelData(0)));
+            if(buf.length>0)mp3DataChunks.push(buf);
+        };
+        recSilentSink=audioCtx.createGain();recSilentSink.gain.value=0.0;
+        recOutTap.connect(recScriptNode);recScriptNode.connect(recSilentSink);recSilentSink.connect(audioCtx.destination);
 
         isRecordingMP3=true;isPausedMP3=false;recSeconds=0;document.getElementById('recTimerText').innerText='00:00';
         clearInterval(recTimerInterval);recTimerInterval=setInterval(()=>{if(isRecordingMP3&&!isPausedMP3){recSeconds++;document.getElementById('recTimerText').innerText=formatRecDuration(recSeconds);}},1000);
         updateRecUIState('recording');
-    }catch(err){alert('Gagal merekam MP3: '+err.message);}
+    }catch(err){alert('Gagal merekam: '+err.message);}
 });
 
 document.getElementById('btnRecPause')?.addEventListener('click',()=>{if(!isRecordingMP3)return;isPausedMP3=!isPausedMP3;updateRecUIState(isPausedMP3?'paused':'recording');});
 
 document.getElementById('btnRecStop')?.addEventListener('click',async()=>{
     if(!isRecordingMP3)return;isRecordingMP3=false;isPausedMP3=false;clearInterval(recTimerInterval);
-    if(window.AndroidAudio&&window.AndroidAudio.setNativeMicRecordMode){
-        window.AndroidAudio.setNativeMicRecordMode(false);
-        if(!isMicActive&&window.AndroidAudio.stopNativeMic) window.AndroidAudio.stopNativeMic();
-    }
     if(recScriptNode){try{recScriptNode.disconnect();}catch(e){}recScriptNode=null;}
     if(recSilentSink){try{recSilentSink.disconnect();}catch(e){}recSilentSink=null;}
-    if(recMusicBus){try{recMusicBus.disconnect();}catch(e){}recMusicBus=null;}
+    if(recOutTap){try{recOutTap.disconnect();}catch(e){}recOutTap=null;}
 
     const endBuf=mp3Encoder.flush();if(endBuf.length>0)mp3DataChunks.push(endBuf);
     const blob=new Blob(mp3DataChunks,{type:'audio/mp3'}),url=URL.createObjectURL(blob);

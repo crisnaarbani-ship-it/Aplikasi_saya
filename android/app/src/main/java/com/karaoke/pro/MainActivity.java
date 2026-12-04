@@ -47,7 +47,7 @@ public class MainActivity extends BridgeActivity {
 
         if (this.bridge != null && this.bridge.getWebView() != null) {
             WebView wv = this.bridge.getWebView();
-            nativeMic.attachWebView(wv);
+            
             wv.addJavascriptInterface(new AudioBridge(), "AndroidAudio");
             AudioManager amInit = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
             if (amInit != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
