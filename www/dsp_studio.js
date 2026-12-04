@@ -44,77 +44,59 @@ window.applyEqPreset = function(type, presetName, btnEl) {
     });
 };
 
-// VOCAL REMOVER STUDIO (Mid-Side Band Subtraction - Vokal Hilang 100%, Musik Jernih & Tidak Mendem)
-let vrConnected = false, vrDryGain = null, vrMidCancelGain = null, vrSideBoostGain = null;
+// VOCAL REMOVER ZERO-PHASE (L-R Murni Anti-Jebol + Bass & Treble Recovery)
+let vrConnected = false, vrDryGain = null, vrCancelGain = null, vrSubBassGain = null, vrAirTrebleGain = null;
 
 function buildVocalRemoverGraph() {
     if (vrConnected || !audioCtx || !musicSourceNode || !musicEqFilters.length) return;
     try {
         musicSourceNode.disconnect();
 
-        // 1. Jalur Utama (Dry Stereo Utuh)
+        // 1. Jalur Stereo Asli (Dry)
         vrDryGain = audioCtx.createGain();
         vrDryGain.gain.value = 1.0;
         musicSourceNode.connect(vrDryGain);
         vrDryGain.connect(musicEqFilters[0]);
 
-        // 2. Ekstraksi Sinyal Tengah (Mid = L + R) khusus rentang vokal (220Hz - 4200Hz)
-        // Lalu dibalik fasenya (-1) untuk membatalkan vokal tengah secara presisi tanpa memotong bass & treble!
+        // 2. Jalur Zero-Phase L-R & R-L (Tanpa filter pergeser fase -> Vokal Tengah Hilang 100%)
         const splitter = audioCtx.createChannelSplitter(2);
-        const midSum = audioCtx.createGain();
-        midSum.gain.value = 0.5;
-
-        const vocalBandHP = audioCtx.createBiquadFilter();
-        vocalBandHP.type = "highpass";
-        vocalBandHP.frequency.value = 220;
-        vocalBandHP.Q.value = 0.7;
-
-        const vocalBandLP = audioCtx.createBiquadFilter();
-        vocalBandLP.type = "lowpass";
-        vocalBandLP.frequency.value = 4200;
-        vocalBandLP.Q.value = 0.7;
-
-        vrMidCancelGain = audioCtx.createGain();
-        vrMidCancelGain.gain.value = 0.0; // Negatif (-1.0) saat aktif untuk menghapus vokal
+        const merger = audioCtx.createChannelMerger(2);
+        const invR = audioCtx.createGain(); invR.gain.value = -1.0;
+        const invL = audioCtx.createGain(); invL.gain.value = -1.0;
 
         musicSourceNode.connect(splitter);
-        splitter.connect(midSum, 0);
-        splitter.connect(midSum, 1);
+        splitter.connect(merger, 0, 0);
+        splitter.connect(invR, 1);
+        invR.connect(merger, 0, 0);
 
-        midSum.connect(vocalBandHP);
-        vocalBandHP.connect(vocalBandLP);
-        vocalBandLP.connect(vrMidCancelGain);
+        splitter.connect(merger, 1, 1);
+        splitter.connect(invL, 0);
+        invL.connect(merger, 0, 1);
 
-        // Kirim sinyal pembatal vokal ke kedua kanal L & R
-        const merger = audioCtx.createChannelMerger(2);
-        vrMidCancelGain.connect(merger, 0, 0);
-        vrMidCancelGain.connect(merger, 0, 1);
-        merger.connect(musicEqFilters[0]);
+        vrCancelGain = audioCtx.createGain();
+        vrCancelGain.gain.value = 0.0;
+        merger.connect(vrCancelGain);
+        vrCancelGain.connect(musicEqFilters[0]);
 
-        // 3. Penguat Kejernihan Instrumen Samping (Side L-R) agar musik tetap lebar & terang
-        const sideMerger = audioCtx.createChannelMerger(2);
-        const invR = audioCtx.createGain(); invR.gain.value = -0.5;
-        const invL = audioCtx.createGain(); invL.gain.value = -0.5;
-        const posL = audioCtx.createGain(); posL.gain.value = 0.5;
-        const posR = audioCtx.createGain(); posR.gain.value = 0.5;
+        // 3. Pemulih Dentuman Bass (< 150Hz) agar tidak tipis
+        const subLp = audioCtx.createBiquadFilter();
+        subLp.type = "lowpass";
+        subLp.frequency.value = 150;
+        vrSubBassGain = audioCtx.createGain();
+        vrSubBassGain.gain.value = 0.0;
+        musicSourceNode.connect(subLp);
+        subLp.connect(vrSubBassGain);
+        vrSubBassGain.connect(musicEqFilters[0]);
 
-        splitter.connect(posL, 0); posL.connect(sideMerger, 0, 0);
-        splitter.connect(invR, 1); invR.connect(sideMerger, 0, 0);
-
-        splitter.connect(posR, 1); posR.connect(sideMerger, 0, 1);
-        splitter.connect(invL, 0); invL.connect(sideMerger, 0, 1);
-
-        const presenceBoost = audioCtx.createBiquadFilter();
-        presenceBoost.type = "highshelf";
-        presenceBoost.frequency.value = 3500;
-        presenceBoost.gain.value = 5.0;
-
-        vrSideBoostGain = audioCtx.createGain();
-        vrSideBoostGain.gain.value = 0.0;
-
-        sideMerger.connect(presenceBoost);
-        presenceBoost.connect(vrSideBoostGain);
-        vrSideBoostGain.connect(musicEqFilters[0]);
+        // 4. Pemulih Kecerahan Treble/Simbal (> 5200Hz) agar tidak mendem
+        const airHp = audioCtx.createBiquadFilter();
+        airHp.type = "highpass";
+        airHp.frequency.value = 5200;
+        vrAirTrebleGain = audioCtx.createGain();
+        vrAirTrebleGain.gain.value = 0.0;
+        musicSourceNode.connect(airHp);
+        airHp.connect(vrAirTrebleGain);
+        vrAirTrebleGain.connect(musicEqFilters[0]);
 
         vrConnected = true;
     } catch (e) {}
@@ -126,17 +108,19 @@ function updateVocalRemover() {
     document.getElementById("valVocalRem").innerText = isOn ? lvl + "%" : "OFF";
 
     buildVocalRemoverGraph();
-    if (vrDryGain && vrMidCancelGain && vrSideBoostGain) {
+    if (vrDryGain && vrCancelGain && vrSubBassGain && vrAirTrebleGain) {
         if (!isOn || lvl === 0) {
             vrDryGain.gain.value = 1.0;
-            vrMidCancelGain.gain.value = 0.0;
-            vrSideBoostGain.gain.value = 0.0;
+            vrCancelGain.gain.value = 0.0;
+            vrSubBassGain.gain.value = 0.0;
+            vrAirTrebleGain.gain.value = 0.0;
         } else {
             const ratio = lvl / 100.0;
-            // Batalkan sinyal vokal tengah hingga -1.0 (100% hilang) sambil menjaga bass & treble tetap jernih
-            vrDryGain.gain.value = 1.0;
-            vrMidCancelGain.gain.value = -1.0 * ratio;
-            vrSideBoostGain.gain.value = 0.45 * ratio;
+            // Pada 100%: Dry = 0 total (vokal tengah 0% jebol), diganti L-R + SubBass + AirTreble
+            vrDryGain.gain.value = 1.0 - ratio;
+            vrCancelGain.gain.value = ratio * 1.15;
+            vrSubBassGain.gain.value = ratio * 0.90;
+            vrAirTrebleGain.gain.value = ratio * 0.85;
         }
     }
 }
