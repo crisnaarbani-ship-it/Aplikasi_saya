@@ -31,10 +31,10 @@ jobs:
             -A assets \
             --java build/gen
 
-          javac --release 17 -d build/obj -classpath $ANDROID_JAR \
+          javac -source 11 -target 11 -d build/obj -bootclasspath $ANDROID_JAR -classpath $ANDROID_JAR \
             -sourcepath src src/com/wifivoucher/pro/*.java
 
-          $BUILD_TOOLS/d8 --lib $ANDROID_JAR --output build/apk build/obj/com/wifivoucher/pro/*.class
+          $BUILD_TOOLS/d8 --lib $ANDROID_JAR --output build/apk $(find build/obj -name "*.class")
 
           cd build/apk && zip -u ../unaligned.apk classes.dex && cd ../..
 
