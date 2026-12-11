@@ -20,8 +20,8 @@ jobs:
 
       - name: Kompilasi & Sign APK
         run: |
-          ANDROID_JAR="/usr/local/lib/android/sdk/platforms/android-34/android.jar"
-          BUILD_TOOLS="/usr/local/lib/android/sdk/build-tools/34.0.0"
+          ANDROID_JAR="/usr/local/lib/android/sdk/platforms/android-35/android.jar"
+          BUILD_TOOLS="/usr/local/lib/android/sdk/build-tools/35.0.0"
 
           mkdir -p build/gen build/obj build/apk
 
@@ -31,7 +31,7 @@ jobs:
             -A assets \
             --java build/gen
 
-          javac -source 1.8 -target 1.8 -d build/obj -classpath $ANDROID_JAR \
+          javac -d build/obj -classpath $ANDROID_JAR \
             -sourcepath src src/com/wifivoucher/pro/*.java
 
           $BUILD_TOOLS/d8 --lib $ANDROID_JAR --output build/apk $(find build/obj -name "*.class")
