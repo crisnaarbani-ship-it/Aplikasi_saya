@@ -88,6 +88,19 @@ public class VoucherStore {
         } catch (Exception e) { e.printStackTrace(); }
     }
 
+    public void removeBlockedDomain(String domain) {
+        try {
+            JSONArray oldList = new JSONArray(prefs.getString("blocked_domains", "[]"));
+            JSONArray newList = new JSONArray();
+            for (int i = 0; i < oldList.length(); i++) {
+                if (!oldList.getString(i).equalsIgnoreCase(domain)) {
+                    newList.put(oldList.getString(i));
+                }
+            }
+            prefs.edit().putString("blocked_domains", newList.toString()).apply();
+        } catch (Exception e) { e.printStackTrace(); }
+    }
+
     public boolean isDomainBlocked(String host) {
         if (host == null) return false;
         host = host.toLowerCase();
@@ -100,11 +113,36 @@ public class VoucherStore {
         return false;
     }
 
+    public void saveSettings(String portalTitle, int proxyPort, String adminPass, String allowedApps, boolean autoStart) {
+        prefs.edit()
+            .putString("portal_title", portalTitle)
+            .putInt("proxy_port", proxyPort)
+            .putString("admin_pass", adminPass)
+            .putString("allowed_apps", allowedApps)
+            .putBoolean("auto_start", autoStart)
+            .apply();
+    }
+
+    public String getPortalTitle() { return prefs.getString("portal_title", "HOTSPOT VOUCHER"); }
+    public int getProxyPort() { return prefs.getInt("proxy_port", 8888); }
+    public String getAdminPass() { return prefs.getString("admin_pass", ""); }
+    public String getAllowedApps() { return prefs.getString("allowed_apps", "com.whatsapp,com.android.chrome"); }
+    public boolean isAutoStart() { return prefs.getBoolean("auto_start", false); }
+
+    public void resetAll() { prefs.edit().clear().apply(); }
+
     public String getDashboardDataJson() {
         try {
             JSONObject res = new JSONObject();
             res.put("vouchers", new JSONObject(prefs.getString("vouchers", "{}")));
             res.put("blocked", new JSONArray(prefs.getString("blocked_domains", "[\"judionline.com\",\"porn.com\"]")));
+            JSONObject cfg = new JSONObject();
+            cfg.put("portalTitle", getPortalTitle());
+            cfg.put("proxyPort", getProxyPort());
+            cfg.put("adminPass", getAdminPass());
+            cfg.put("allowedApps", getAllowedApps());
+            cfg.put("autoStart", isAutoStart());
+            res.put("settings", cfg);
             return res.toString();
         } catch (Exception e) { return "{}"; }
     }
