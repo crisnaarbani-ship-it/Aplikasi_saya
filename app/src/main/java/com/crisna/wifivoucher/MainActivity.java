@@ -21,21 +21,30 @@ import java.util.Collections;
 public class MainActivity extends Activity {
     private WebView webView;
     private VoucherStore store;
+    private AutoHotspotManager autoHotspot;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         store = new VoucherStore(this);
+        autoHotspot = new AutoHotspotManager(this);
 
+        // Minta izin lokasi/nearby WiFi & notifikasi agar Auto-Hotspot berjalan mulus
         if (Build.VERSION.SDK_INT >= 33) {
-            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 200);
-            }
+            requestPermissions(new String[]{
+                Manifest.permission.POST_NOTIFICATIONS,
+                Manifest.permission.NEARBY_WIFI_DEVICES,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            }, 200);
+        } else if (Build.VERSION.SDK_INT >= 23) {
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, 200);
         }
 
-        if (store.isAutoStart()) {
-            startService(new Intent(this, VoucherProxyService.class));
-        }
+        // Otomatis nyalakan Server Voucher & Pemancar Hotspot saat aplikasi dibuka
+        Intent svc = new Intent(this, VoucherProxyService.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc);
+        else startService(svc);
+        autoHotspot.startAutoHotspot();
 
         webView = new WebView(this);
         WebSettings settings = webView.getSettings();
@@ -53,11 +62,18 @@ public class MainActivity extends Activity {
             Intent svc = new Intent(MainActivity.this, VoucherProxyService.class);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(svc);
             else startService(svc);
+            autoHotspot.startAutoHotspot();
         }
 
         @JavascriptInterface
         public void stopVoucherServer() {
             stopService(new Intent(MainActivity.this, VoucherProxyService.class));
+            autoHotspot.stopAutoHotspot();
+        }
+
+        @JavascriptInterface
+        public String getHotspotCredentials() {
+            return AutoHotspotManager.activeSsid + " | Pass: " + AutoHotspotManager.activePass;
         }
 
         @JavascriptInterface
@@ -76,9 +92,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void openWifiSettings() {
-            startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
-        }
+        public void openWifiSettings() { startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)); }
 
         @JavascriptInterface
         public String getDeviceIpAddress() {
@@ -92,14 +106,17 @@ public class MainActivity extends Activity {
                     }
                 }
             } catch (Exception ignored) {}
-            return "192.168.43.1";
+            return "192.168.49.1";
         }
 
         @JavascriptInterface
         public void createVoucher(String code, int minutes, String profile) { store.addVoucher(code, minutes, profile); }
 
         @JavascriptInterface
-        public void deleteVoucher(String code) { store.deleteVoucher(code); }
+        public void deleteVoucher(String code) {
+            store.deleteVoucher(code);
+            startService(new Intent(MainActivity.this, LocalVpnService.class));
+        }
 
         @JavascriptInterface
         public void addBlockedWebsite(String domain) { store.addBlockedDomain(domain); }
@@ -132,12 +149,11 @@ public class MainActivity extends Activity {
                 if (vpnIntent != null) startActivityForResult(vpnIntent, 100);
                 else {
                     Intent svc = new Intent(MainActivity.this, LocalVpnService.class);
-                    svc.putExtra("BLOCKED_APPS", allowedApps);
                     startService(svc);
                 }
             } else {
                 Intent svc = new Intent(MainActivity.this, LocalVpnService.class);
-                svc.setAction("STOP");
+                svc.setAction("UNLOCK_INTERNET");
                 startService(svc);
             }
         }

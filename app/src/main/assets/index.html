@@ -60,6 +60,9 @@
       <b>📡 Pusat Kendali Server</b>
       <span id="livePulse" class="hidden" style="font-size:11px;color:#10b981"><span class="pulse"></span>BERJALAN</span>
     </div>
+    <div style="background:#0f172a;padding:10px;border-radius:8px;margin-top:8px;border:1px solid #06b6d4;font-size:12px">
+      📶 <b>WiFi Auto-Hotspot:</b> <span id="hotspotCreds" style="color:#10b981">Memuat...</span>
+    </div>
     <div class="stat-grid">
       <div class="stat-box"><b id="ipAddressDisplay">192.168.43.1</b><small>IP Gateway / Proxy</small></div>
       <div class="stat-box"><b id="displayPort">8888</b><small>Port Server</small></div>
@@ -231,6 +234,7 @@
     badge.style.background = running ? '#10b981' : '#ef4444';
     document.getElementById('livePulse').classList.toggle('hidden', !running);
     document.getElementById('ipAddressDisplay').innerText = AndroidApp.getDeviceIpAddress();
+    if(AndroidApp.getHotspotCredentials) document.getElementById('hotspotCreds').innerText = AndroidApp.getHotspotCredentials();
 
     const logs = JSON.parse(AndroidApp.getLiveLogsJson());
     if (logs.length > 0) {
