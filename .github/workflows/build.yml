@@ -31,7 +31,7 @@ jobs:
             -A assets \
             --java build/gen
 
-          javac -d build/obj -classpath $ANDROID_JAR \
+          javac --release 17 -d build/obj -classpath $ANDROID_JAR \
             -sourcepath src src/com/wifivoucher/pro/*.java
 
           $BUILD_TOOLS/d8 --lib $ANDROID_JAR --output build/apk build/obj/com/wifivoucher/pro/*.class
