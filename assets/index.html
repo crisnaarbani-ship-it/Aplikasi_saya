@@ -3,51 +3,97 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WiFi Voucher & Firewall Pro</title>
+<title>WiFi Voucher & Control Pro</title>
 <style>
   :root { --bg: #0b1120; --card: #1e293b; --accent: #06b6d4; --green: #10b981; --red: #ef4444; --text: #f8fafc; }
   body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 14px; }
-  .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 10px; margin-bottom: 14px; }
-  .header h2 { margin: 0; font-size: 18px; color: var(--accent); }
-  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
-  .tab { flex: 1; padding: 10px; background: var(--card); border: none; color: #94a3b8; border-radius: 8px; font-weight: bold; }
+  .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 10px; margin-bottom: 12px; }
+  .header h2 { margin: 0; font-size: 16px; color: var(--accent); }
+  .tabs { display: flex; gap: 4px; margin-bottom: 14px; }
+  .tab { flex: 1; padding: 9px 2px; background: var(--card); border: none; color: #94a3b8; border-radius: 8px; font-weight: bold; font-size: 11px; }
   .tab.active { background: var(--accent); color: #000; }
   .card { background: var(--card); padding: 14px; border-radius: 12px; margin-bottom: 12px; }
-  input, select, button { width: 100%; padding: 11px; margin-top: 8px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; box-sizing: border-box; }
+  label { display: block; font-size: 12px; color: #94a3b8; margin-top: 10px; }
+  input, select, button { width: 100%; padding: 11px; margin-top: 6px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; box-sizing: border-box; }
+  input[type="checkbox"] { width: auto; margin-right: 8px; }
   button.btn-primary { background: var(--accent); color: #000; font-weight: bold; border: none; }
   button.btn-green { background: var(--green); color: #000; font-weight: bold; border: none; }
   button.btn-red { background: var(--red); color: #fff; font-weight: bold; border: none; }
+  button.btn-outline { background: #0f172a; color: var(--accent); border: 1px solid var(--accent); font-weight: bold; }
   .voucher-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #0f172a; border-radius: 8px; margin-top: 8px; border-left: 4px solid var(--accent); }
   .badge { font-size: 11px; padding: 3px 7px; border-radius: 4px; background: #334155; }
-  .hidden { display: none; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .stat-box { background: #0f172a; padding: 10px; border-radius: 8px; text-align: center; border: 1px solid #334155; }
+  .stat-box b { font-size: 15px; color: var(--accent); display: block; }
+  .stat-box small { font-size: 11px; color: #94a3b8; }
+  .log-box { background: #020617; border: 1px solid #334155; border-radius: 8px; padding: 10px; height: 130px; overflow-y: auto; font-family: monospace; font-size: 11px; color: #38bdf8; margin-top: 8px; }
+  .pulse { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #10b981; margin-right: 6px; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: 0.2; } }
+  .hidden { display: none !important; }
+  #lockScreen { position: fixed; inset: 0; background: var(--bg); z-index: 999; display: flex; flex-direction: column; justify-content: center; padding: 24px; text-align: center; }
 </style>
 </head>
 <body>
 
+<div id="lockScreen" class="hidden">
+  <h2 style="color:var(--accent)">🔒 Dashboard Terkunci</h2>
+  <p style="font-size:13px;color:#94a3b8">Masukkan Password Admin untuk membuka aplikasi</p>
+  <input type="password" id="unlockInput" placeholder="Password Admin...">
+  <button class="btn-primary" onclick="unlockApp()">BUKA APLIKASI</button>
+</div>
+
 <div class="header">
-  <h2>⚡ WiFi Voucher & Firewall</h2>
+  <h2 id="headerTitle">⚡ WiFi Voucher Pro</h2>
   <span id="srvStatus" class="badge" style="background:#ef4444">SERVER OFF</span>
 </div>
 
 <div class="tabs">
-  <button class="tab active" onclick="showTab('voucher', this)">🎟️ Voucher</button>
-  <button class="tab" onclick="showTab('firewall', this)">🛡️ Blokir Web</button>
-  <button class="tab" onclick="showTab('hpguard', this)">📱 Firewall HP</button>
+  <button class="tab active" onclick="showTab('control', this)">🎛️ Kontrol</button>
+  <button class="tab" onclick="showTab('voucher', this)">🎟️ Voucher</button>
+  <button class="tab" onclick="showTab('firewall', this)">🛡️ Blokir</button>
+  <button class="tab" onclick="showTab('settings', this)">⚙️ Pengaturan</button>
 </div>
 
-<div id="tab-voucher">
+<div id="tab-control">
   <div class="card">
-    <b>1. Kontrol Hotspot Server</b>
-    <p style="font-size:12px;color:#94a3b8;margin:6px 0">Nyalakan Hotspot HP, lalu klik tombol di bawah. Pembeli konek WiFi & isi Proxy: <b>192.168.43.1</b> Port: <b>8888</b></p>
-    <div style="display:flex;gap:8px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b>📡 Pusat Kendali Server</b>
+      <span id="livePulse" class="hidden" style="font-size:11px;color:#10b981"><span class="pulse"></span>BERJALAN</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box"><b id="ipAddressDisplay">192.168.43.1</b><small>IP Gateway / Proxy</small></div>
+      <div class="stat-box"><b id="displayPort">8888</b><small>Port Server</small></div>
+      <div class="stat-box"><b id="activeUserCount">0</b><small>User Aktif</small></div>
+      <div class="stat-box"><b id="blockedSiteCount">0</b><small>Website Diblokir</small></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px">
       <button class="btn-green" onclick="toggleServer(true)">▶ NYALAKAN SERVER</button>
       <button class="btn-red" onclick="toggleServer(false)">⏹ MATIKAN</button>
     </div>
   </div>
 
   <div class="card">
-    <b>2. Buat Kode Voucher (Multi-Password)</b>
-    <input type="text" id="vCode" placeholder="Kode Voucher (Kosongkan untuk acak)">
+    <b>📟 Monitor Aktivitas Langsung (Live Log)</b>
+    <div id="liveLogBox" class="log-box">Menunggu aktivitas jaringan...</div>
+  </div>
+
+  <div class="card">
+    <b>📱 Pintasan Hotspot & Firewall HP</b>
+    <div style="display:flex;gap:8px">
+      <button class="btn-outline" onclick="AndroidApp.openHotspotSettings()">📶 Hotspot HP</button>
+      <button class="btn-outline" onclick="AndroidApp.openWifiSettings()">🌐 WiFi HP</button>
+    </div>
+    <input type="text" id="allowedAppsInput" value="com.whatsapp,com.android.chrome" style="margin-top:10px">
+    <div style="display:flex;gap:8px">
+      <button class="btn-primary" onclick="AndroidApp.toggleLocalFirewall(true, document.getElementById('allowedAppsInput').value)">🛡️ Hidupkan VPN</button>
+      <button class="btn-red" onclick="AndroidApp.toggleLocalFirewall(false, '')">Matikan VPN</button>
+    </div>
+  </div>
+</div>
+<div id="tab-voucher" class="hidden">
+  <div class="card">
+    <b>Buat Kode Voucher Baru</b>
+    <input type="text" id="vCode" placeholder="Kode Voucher (Kosongkan = Acak)">
     <select id="vDuration">
       <option value="60">Paket 1 Jam (60 Menit)</option>
       <option value="180">Paket 3 Jam (180 Menit)</option>
@@ -56,19 +102,17 @@
     </select>
     <button class="btn-primary" onclick="generateVoucher()">+ BUAT VOUCHER SEKARANG</button>
   </div>
-
   <div class="card">
-    <b>3. Daftar Voucher & User Aktif</b>
+    <b>Daftar Voucher & User Tersambung</b>
     <div id="voucherList"></div>
   </div>
 </div>
 
 <div id="tab-firewall" class="hidden">
   <div class="card">
-    <b>Blokir Domain / Website</b>
-    <p style="font-size:12px;color:#94a3b8">Semua klien voucher yang mengakses domain ini akan otomatis diblokir.</p>
+    <b>Tambah Website ke Daftar Blokir</b>
     <input type="text" id="blockDomainInput" placeholder="Contoh: tiktok.com atau situsjudi.com">
-    <button class="btn-red" onclick="addDomain()">🚫 TAMBAH KE DAFTAR BLOKIR</button>
+    <button class="btn-red" onclick="addDomain()">🚫 BLOKIR WEBSITE</button>
   </div>
   <div class="card">
     <b>Daftar Website Diblokir</b>
@@ -76,35 +120,48 @@
   </div>
 </div>
 
-<div id="tab-hpguard" class="hidden">
+<div id="tab-settings" class="hidden">
   <div class="card">
-    <b>Mode Hemat Kuota / Kontrol HP Sendiri</b>
-    <p style="font-size:12px;color:#94a3b8">Hanya izinkan aplikasi yang tertulis di bawah untuk memakai internet HP ini (aplikasi lain otomatis diblokir).</p>
-    <input type="text" id="allowedAppsInput" value="com.whatsapp,com.android.chrome" placeholder="Package name dipisah koma">
-    <button class="btn-primary" onclick="AndroidApp.toggleLocalFirewall(true, document.getElementById('allowedAppsInput').value)">AKTIFKAN FIREWALL HP</button>
-    <button class="btn-red" onclick="AndroidApp.toggleLocalFirewall(false, '')">MATIKAN FIREWALL HP</button>
+    <b>⚙️ Pengaturan Sistem & Simpan</b>
+    <label>Nama Hotspot / Judul Portal Login Pembeli</label>
+    <input type="text" id="cfgPortalTitle" placeholder="HOTSPOT VOUCHER">
+    <label>Port Server Proxy (Default: 8888)</label>
+    <input type="number" id="cfgProxyPort" placeholder="8888">
+    <label>Password Kunci Dashboard Admin</label>
+    <input type="password" id="cfgAdminPass" placeholder="Kosongkan jika tanpa kunci">
+    <label>Aplikasi Diizinkan Default (Firewall HP)</label>
+    <input type="text" id="cfgAllowedApps" placeholder="com.whatsapp,com.android.chrome">
+    <label style="display:flex;align-items:center;margin-top:12px;color:#fff">
+      <input type="checkbox" id="cfgAutoStart"> Otomatis nyalakan server saat aplikasi dibuka
+    </label>
+    <button class="btn-green" style="margin-top:14px" onclick="saveSettings()">💾 SIMPAN PENGATURAN</button>
+    <button class="btn-red" onclick="resetSettings()">⚠️ RESET PENGATURAN AWAL</button>
   </div>
 </div>
 
 <script>
+  let savedAdminPass = "";
+  let isUnlocked = false;
+
   function showTab(name, btn) {
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     btn.classList.add('active');
-    ['voucher', 'firewall', 'hpguard'].forEach(id => {
+    ['control', 'voucher', 'firewall', 'settings'].forEach(id => {
       document.getElementById('tab-' + id).classList.toggle('hidden', id !== name);
     });
   }
 
+  function unlockApp() {
+    if (document.getElementById('unlockInput').value === savedAdminPass) {
+      isUnlocked = true;
+      document.getElementById('lockScreen').classList.add('hidden');
+    } else alert("Password Admin Salah!");
+  }
+
   function toggleServer(on) {
-    if (on) {
-      AndroidApp.startVoucherServer();
-      document.getElementById('srvStatus').innerText = 'SERVER AKTIF :8888';
-      document.getElementById('srvStatus').style.background = '#10b981';
-    } else {
-      AndroidApp.stopVoucherServer();
-      document.getElementById('srvStatus').innerText = 'SERVER OFF';
-      document.getElementById('srvStatus').style.background = '#ef4444';
-    }
+    if (on) AndroidApp.startVoucherServer();
+    else AndroidApp.stopVoucherServer();
+    setTimeout(refreshData, 400);
   }
 
   function generateVoucher() {
@@ -124,31 +181,93 @@
     refreshData();
   }
 
-  function delVoucher(code) {
-    AndroidApp.deleteVoucher(code);
+  function delDomain(dom) { AndroidApp.removeBlockedWebsite(dom); refreshData(); }
+  function delVoucher(code) { AndroidApp.deleteVoucher(code); refreshData(); }
+
+  function saveSettings() {
+    const title = document.getElementById('cfgPortalTitle').value.trim() || 'HOTSPOT VOUCHER';
+    const port = parseInt(document.getElementById('cfgProxyPort').value) || 8888;
+    const pass = document.getElementById('cfgAdminPass').value;
+    const apps = document.getElementById('cfgAllowedApps').value.trim();
+    const auto = document.getElementById('cfgAutoStart').checked;
+    AndroidApp.saveAppSettings(title, port, pass, apps, auto);
+    loadSettingsToForm();
     refreshData();
+  }
+
+  function resetSettings() {
+    if (confirm("Hapus semua voucher dan kembalikan pengaturan ke awal?")) {
+      AndroidApp.resetAppSettings();
+      loadSettingsToForm();
+      refreshData();
+    }
+  }
+
+  function loadSettingsToForm() {
+    if (typeof AndroidApp === 'undefined') return;
+    const data = JSON.parse(AndroidApp.getAllData());
+    const cfg = data.settings || {};
+    document.getElementById('cfgPortalTitle').value = cfg.portalTitle || 'HOTSPOT VOUCHER';
+    document.getElementById('cfgProxyPort').value = cfg.proxyPort || 8888;
+    document.getElementById('cfgAdminPass').value = cfg.adminPass || '';
+    document.getElementById('cfgAllowedApps').value = cfg.allowedApps || 'com.whatsapp,com.android.chrome';
+    document.getElementById('cfgAutoStart').checked = !!cfg.autoStart;
+    document.getElementById('headerTitle').innerText = '⚡ ' + (cfg.portalTitle || 'WiFi Voucher Pro');
+    document.getElementById('displayPort').innerText = cfg.proxyPort || 8888;
+    document.getElementById('allowedAppsInput').value = cfg.allowedApps || 'com.whatsapp,com.android.chrome';
+
+    savedAdminPass = cfg.adminPass || '';
+    if (savedAdminPass && !isUnlocked) {
+      document.getElementById('lockScreen').classList.remove('hidden');
+    }
   }
 
   function refreshData() {
     if (typeof AndroidApp === 'undefined') return;
+    const running = AndroidApp.isServerRunning();
+    const port = document.getElementById('cfgProxyPort').value || 8888;
+    const badge = document.getElementById('srvStatus');
+    badge.innerText = running ? 'AKTIF :' + port : 'SERVER OFF';
+    badge.style.background = running ? '#10b981' : '#ef4444';
+    document.getElementById('livePulse').classList.toggle('hidden', !running);
+    document.getElementById('ipAddressDisplay').innerText = AndroidApp.getDeviceIpAddress();
+
+    const logs = JSON.parse(AndroidApp.getLiveLogsJson());
+    if (logs.length > 0) {
+      document.getElementById('liveLogBox').innerHTML = logs.join('<br>');
+    }
+
     const data = JSON.parse(AndroidApp.getAllData());
-    
+    const vouchers = data.vouchers || {};
+    let activeUsers = 0;
     const vList = document.getElementById('voucherList');
     vList.innerHTML = '';
-    for (const [code, info] of Object.entries(data.vouchers || {})) {
+    for (const [code, info] of Object.entries(vouchers)) {
+      if (info.startTime > 0) activeUsers++;
       const status = info.startTime > 0 ? `Dipakai (${info.clientIp})` : 'Belum Dipakai';
       vList.innerHTML += `<div class="voucher-item">
         <div><b>${code}</b> <span class="badge">${info.minutes} Mnt</span><br><small style="color:#94a3b8">${status}</small></div>
         <button style="width:auto;padding:6px 10px;background:#ef4444;border:none;margin:0" onclick="delVoucher('${code}')">Kick</button>
       </div>`;
     }
+    document.getElementById('activeUserCount').innerText = activeUsers;
 
+    const blocked = data.blocked || [];
+    document.getElementById('blockedSiteCount').innerText = blocked.length;
     const bList = document.getElementById('blockedList');
-    bList.innerHTML = (data.blocked || []).map(d => `<div class="voucher-item" style="border-color:#ef4444"><span>🚫 ${d}</span></div>`).join('');
+    bList.innerHTML = blocked.map(d =>
+      `<div class="voucher-item" style="border-color:#ef4444">
+        <span>🚫 ${d}</span>
+        <button style="width:auto;padding:5px 9px;background:#334155;border:none;margin:0" onclick="delDomain('${d}')">Hapus</button>
+      </div>`
+    ).join('');
   }
 
-  setInterval(refreshData, 3000);
-  window.onload = refreshData;
+  window.onload = function() {
+    loadSettingsToForm();
+    refreshData();
+    setInterval(refreshData, 2000);
+  };
 </script>
 </body>
 </html>
