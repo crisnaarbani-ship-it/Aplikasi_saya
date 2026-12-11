@@ -39,7 +39,7 @@ public class VoucherProxyService extends Service {
         startForegroundNotification();
         if (!isRunning) {
             isRunning = true;
-            addLog("Server Voucher AKTIF di Port " + store.getProxyPort());
+            addLog("Captive Portal & Voucher AKTIF di Port " + store.getProxyPort());
             new Thread(this::runServer).start();
         }
         return START_STICKY;
@@ -62,8 +62,8 @@ public class VoucherProxyService extends Service {
                 : new Notification.Builder(this);
 
         Notification notif = builder
-                .setContentTitle("⚡ " + store.getPortalTitle() + " (AKTIF)")
-                .setContentText("Port: " + store.getProxyPort() + " | Ketuk untuk buka kontrol")
+                .setContentTitle("⚡ " + store.getPortalTitle() + " (PORTAL AKTIF)")
+                .setContentText("Auto-Login Voucher Berjalan di Port " + store.getProxyPort())
                 .setSmallIcon(R.drawable.ic_launcher)
                 .setContentIntent(piOpen)
                 .addAction(android.R.drawable.ic_delete, "Matikan", piStop)
@@ -83,25 +83,54 @@ public class VoucherProxyService extends Service {
             if (isRunning) addLog("Error: " + e.getMessage());
         }
     }
-
     private void handleClient(Socket client) {
         try {
             String clientIp = client.getInetAddress().getHostAddress();
+            String localServerIp = client.getLocalAddress().getHostAddress();
+            int localPort = store.getProxyPort();
+
             InputStream in = client.getInputStream();
             OutputStream out = client.getOutputStream();
             BufferedReader reader = new BufferedReader(new InputStreamReader(in));
             String firstLine = reader.readLine();
             if (firstLine == null) { client.close(); return; }
 
-            if (firstLine.startsWith("GET /")) {
+            boolean isCaptiveCheck = firstLine.contains("generate_204") ||
+                                     firstLine.contains("gen_204") ||
+                                     firstLine.contains("hotspot-detect") ||
+                                     firstLine.contains("connecttest.txt");
+
+            if (firstLine.startsWith("GET /") || firstLine.contains("http://" + localServerIp)) {
                 if (firstLine.contains("?code=")) {
-                    String code = firstLine.split("\\?code=")[1].split(" ")[0];
+                    String code = firstLine.split("\\?code=")[1].split(" ")[0].split("&")[0];
                     boolean ok = store.verifyAndActivate(code, clientIp);
-                    addLog(clientIp + " -> Voucher [" + code + "]: " + (ok ? "AKTIF" : "DITOLAK"));
-                    sendHtmlPage(out, ok ? "AKTIF! Silakan browsing." : "KODE SALAH / KADALUARSA!", ok);
+                    if (ok) {
+                        Intent unlock = new Intent(this, LocalVpnService.class);
+                        unlock.setAction("UNLOCK_INTERNET");
+                        startService(unlock);
+                    }
+                    addLog(clientIp + " -> Input Voucher [" + code + "]: " + (ok ? "SUKSES" : "GAGAL"));
+                    sendHtmlPage(out, ok ? "VOUCHER AKTIF! Internet sudah terbuka." : "KODE SALAH / KADALUARSA!", ok);
                 } else {
-                    addLog(clientIp + " -> Buka Halaman Login");
-                    sendHtmlPage(out, "Masukkan Kode Voucher WiFi Anda", false);
+                    addLog(clientIp + " -> Masuk Halaman Voucher");
+                    sendHtmlPage(out, "Silakan Masukkan Kode Voucher untuk Internetan", false);
+                }
+                client.close();
+                return;
+            }
+
+            if (!store.isIpAuthorized(clientIp)) {
+                addLog("📲 Auto-Redirect [" + clientIp + "] -> Halaman Voucher");
+                if (isCaptiveCheck || firstLine.startsWith("GET http://")) {
+                    String portalUrl = "http://" + localServerIp + ":" + localPort + "/";
+                    String redirect = "HTTP/1.1 302 Found\r\n" +
+                                      "Location: " + portalUrl + "\r\n" +
+                                      "Cache-Control: no-cache, no-store, must-revalidate\r\n" +
+                                      "Content-Length: 0\r\n\r\n";
+                    out.write(redirect.getBytes(StandardCharsets.UTF_8));
+                    out.flush();
+                } else {
+                    sendHtmlPage(out, "Akses Terkunci! Masukkan Kode Voucher", false);
                 }
                 client.close();
                 return;
@@ -115,15 +144,8 @@ public class VoucherProxyService extends Service {
 
             if (store.isDomainBlocked(host)) {
                 addLog("🚫 BLOKIR [" + clientIp + "] -> " + host);
-                String blockedMsg = "HTTP/1.1 403 Forbidden\r\nContent-Type: text/html\r\n\r\n<h2>Akses Diblokir Firewall!</h2>";
+                String blockedMsg = "HTTP/1.1 403 Forbidden\r\nContent-Type: text/html\r\n\r\n<h2>Website Diblokir Admin!</h2>";
                 out.write(blockedMsg.getBytes(StandardCharsets.UTF_8));
-                client.close();
-                return;
-            }
-
-            if (!store.isIpAuthorized(clientIp)) {
-                if (method.equals("CONNECT")) out.write("HTTP/1.1 407 Proxy Authentication Required\r\n\r\n".getBytes());
-                else sendHtmlPage(out, "Waktu Habis / Belum Login Voucher", false);
                 client.close();
                 return;
             }
@@ -144,22 +166,27 @@ public class VoucherProxyService extends Service {
             t1.join(); t2.join();
             remote.close();
             client.close();
+
         } catch (Exception e) {
             try { client.close(); } catch (Exception ignored) {}
         }
     }
 
     private void sendHtmlPage(OutputStream out, String statusMsg, boolean success) throws IOException {
-        String color = success ? "#10b981" : "#f59e0b";
-        String html = "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'>" +
-                "<style>body{font-family:sans-serif;background:#0f172a;color:#fff;text-align:center;padding:30px}" +
-                "input,button{padding:12px;font-size:16px;border-radius:8px;border:none;margin:8px;width:85%}" +
-                "button{background:#06b6d4;color:#000;font-weight:bold}</style></head><body>" +
-                "<h2>" + store.getPortalTitle() + "</h2><p style='color:" + color + "'><b>" + statusMsg + "</b></p>" +
-                "<form method='GET' action='/'><input name='code' placeholder='Masukkan Kode Voucher...' required>" +
-                "<button type='submit'>AKTIFKAN INTERNET</button></form></body></html>";
+        String color = success ? "#10b981" : "#38bdf8";
+        String html = "<!DOCTYPE html><html><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'>" +
+                "<title>Login Voucher WiFi</title>" +
+                "<style>body{font-family:system-ui,sans-serif;background:#0b1120;color:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:16px}" +
+                ".box{background:#1e293b;padding:24px;border-radius:16px;width:100%;max-width:360px;text-align:center}" +
+                "h2{color:#06b6d4;margin-top:0}input{width:100%;padding:14px;font-size:18px;text-align:center;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;box-sizing:border-box;margin:12px 0}" +
+                "button{width:100%;padding:14px;font-size:16px;border-radius:10px;border:none;background:#06b6d4;color:#000;font-weight:bold}</style></head><body>" +
+                "<div class='box'><h2>⚡ " + store.getPortalTitle() + "</h2>" +
+                "<p style='color:" + color + ";font-size:14px'><b>" + statusMsg + "</b></p>" +
+                "<form method='GET' action='/'><input name='code' placeholder='KODE VOUCHER' required>" +
+                "<button type='submit'>MASUKKAN VOUCHER</button></form></div></body></html>";
+
         byte[] bodyBytes = html.getBytes(StandardCharsets.UTF_8);
-        String header = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + bodyBytes.length + "\r\n\r\n";
+        String header = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-cache\r\nContent-Length: " + bodyBytes.length + "\r\n\r\n";
         out.write(header.getBytes(StandardCharsets.UTF_8));
         out.write(bodyBytes);
         out.flush();
