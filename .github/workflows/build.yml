@@ -1,0 +1,54 @@
+name: Build WiFi Voucher APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Kode
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Kompilasi & Sign APK
+        run: |
+          ANDROID_JAR="/usr/local/lib/android/sdk/platforms/android-34/android.jar"
+          BUILD_TOOLS="/usr/local/lib/android/sdk/build-tools/34.0.0"
+
+          mkdir -p build/gen build/obj build/apk
+
+          $BUILD_TOOLS/aapt2 link -o build/unaligned.apk \
+            -I $ANDROID_JAR \
+            --manifest AndroidManifest.xml \
+            -A assets \
+            --java build/gen
+
+          javac -d build/obj -classpath $ANDROID_JAR \
+            -sourcepath src src/com/wifivoucher/pro/*.java
+
+          $BUILD_TOOLS/d8 --lib $ANDROID_JAR --output build/apk build/obj/com/wifivoucher/pro/*.class
+
+          cd build/apk && zip -u ../unaligned.apk classes.dex && cd ../..
+
+          $BUILD_TOOLS/zipalign -p 4 build/unaligned.apk build/aligned.apk
+
+          keytool -genkey -v -keystore debug.keystore -storepass android \
+            -alias androiddebugkey -keypass android -keyalg RSA \
+            -keysize 2048 -validity 10000 -dname "CN=Android,O=Android,C=US"
+
+          $BUILD_TOOLS/apksigner sign --ks debug.keystore \
+            --ks-pass pass:android --out WiFiVoucherPro.apk build/aligned.apk
+
+      - name: Upload Hasil APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WiFiVoucherPro-APK
+          path: WiFiVoucherPro.apk
