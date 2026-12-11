@@ -31,7 +31,7 @@ jobs:
             -A assets \
             --java build/gen
 
-          javac -source 1.8 -target 1.8 -d build/obj -bootclasspath $ANDROID_JAR -classpath $ANDROID_JAR \
+          javac -source 1.8 -target 1.8 -d build/obj -classpath $ANDROID_JAR \
             -sourcepath src src/com/wifivoucher/pro/*.java
 
           $BUILD_TOOLS/d8 --lib $ANDROID_JAR --output build/apk $(find build/obj -name "*.class")
