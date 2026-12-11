@@ -1,4 +1,4 @@
-package com.wifivoucher.pro;
+package com.crisna.wifivoucher;
 
 import android.app.Notification;
 import android.app.NotificationChannel;

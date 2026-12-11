@@ -1,4 +1,4 @@
-package com.wifivoucher.pro;
+package com.crisna.wifivoucher;
 
 import android.content.Intent;
 import android.net.VpnService;

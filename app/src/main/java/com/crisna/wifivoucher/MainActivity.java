@@ -1,4 +1,4 @@
-package com.wifivoucher.pro;
+package com.crisna.wifivoucher;
 
 import android.Manifest;
 import android.app.Activity;

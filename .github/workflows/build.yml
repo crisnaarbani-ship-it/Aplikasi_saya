@@ -1,4 +1,4 @@
-name: Build WiFi Voucher APK
+name: Build APK Resmi Gradle
 on:
   push:
     branches: [ main ]
@@ -10,45 +10,15 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
-      - name: Kompilasi & Sign APK
-        run: |
-          ANDROID_JAR="/usr/local/lib/android/sdk/platforms/android-35/android.jar"
-          BUILD_TOOLS="/usr/local/lib/android/sdk/build-tools/35.0.0"
-
-          mkdir -p build/gen build/obj build/apk
-
-          $BUILD_TOOLS/aapt2 compile --dir res -o build/res.zip
-          $BUILD_TOOLS/aapt2 link -o build/base.apk \
-            -I $ANDROID_JAR \
-            --manifest AndroidManifest.xml \
-            -R build/res.zip \
-            -A assets \
-            --java build/gen
-
-          javac -d build/obj -classpath $ANDROID_JAR \
-            -sourcepath src src/com/wifivoucher/pro/*.java build/gen/com/wifivoucher/pro/R.java
-
-          $BUILD_TOOLS/d8 --lib $ANDROID_JAR --output build/apk $(find build/obj -name "*.class")
-
-          cp build/base.apk build/unaligned.apk
-          cd build/apk && zip -0 -u ../unaligned.apk classes.dex && cd ../..
-
-          $BUILD_TOOLS/zipalign -f -p 4 build/unaligned.apk build/aligned.apk
-
-          keytool -genkey -v -keystore debug.keystore -storepass android \
-            -alias androiddebugkey -keypass android -keyalg RSA \
-            -keysize 2048 -validity 10000 -dname "CN=Android,O=Android,C=US"
-
-          $BUILD_TOOLS/apksigner sign --ks debug.keystore \
-            --ks-pass pass:android \
-            --v1-signing-enabled true \
-            --v2-signing-enabled true \
-            --out WiFiVoucherPro.apk build/aligned.apk
-
-          $BUILD_TOOLS/apksigner verify --verbose WiFiVoucherPro.apk
-
-      - uses: actions/upload-artifact@v4
+          java-version: '17'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
         with:
-          name: WiFiVoucherPro-APK
-          path: WiFiVoucherPro.apk
+          gradle-version: '8.5'
+      - name: Build Debug APK
+        run: gradle assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WiFiVoucherControl-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
