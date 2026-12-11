@@ -14,7 +14,7 @@
         android:theme="@android:style/Theme.NoTitleBar">
 
         <activity
-            android:name=".MainActivity"
+            android:name="com.wifivoucher.pro.MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -22,10 +22,12 @@
             </intent-filter>
         </activity>
 
-        <service android:name=".VoucherProxyService" android:exported="false" />
+        <service
+            android:name="com.wifivoucher.pro.VoucherProxyService"
+            android:exported="false" />
 
         <service
-            android:name=".LocalVpnService"
+            android:name="com.wifivoucher.pro.LocalVpnService"
             android:permission="android.permission.BIND_VPN_SERVICE"
             android:exported="true">
             <intent-filter>
