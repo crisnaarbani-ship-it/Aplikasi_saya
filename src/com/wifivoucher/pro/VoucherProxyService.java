@@ -86,8 +86,10 @@ public class VoucherProxyService extends Service {
                 remote.getOutputStream().write((firstLine + "\r\n").getBytes());
             }
 
-            Thread t1 = new Thread(() -> pipeStream(in, remote.getOutputStream()));
-            Thread t2 = new Thread(() -> pipeStream(remote.getInputStream(), out));
+            final OutputStream remoteOut = remote.getOutputStream();
+            final InputStream remoteIn = remote.getInputStream();
+            Thread t1 = new Thread(() -> pipeStream(in, remoteOut));
+            Thread t2 = new Thread(() -> pipeStream(remoteIn, out));
             t1.start(); t2.start();
             t1.join(); t2.join();
             remote.close();
