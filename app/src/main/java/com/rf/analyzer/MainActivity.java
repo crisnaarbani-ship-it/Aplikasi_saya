@@ -6,11 +6,11 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
-import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationManager;
 import android.net.Uri;
 import android.net.wifi.ScanResult;
+import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.telephony.*;
@@ -31,18 +31,13 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(
             View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         );
-
-        requestPermissions(new String[]{
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.READ_PHONE_STATE
-        }, 1);
+        requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.READ_PHONE_STATE}, 1);
 
         webView = new WebView(this);
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
         ws.setAllowFileAccess(true);
-
         webView.addJavascriptInterface(new RFBridge(), "AndroidRF");
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -54,7 +49,6 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
     }
@@ -73,32 +67,40 @@ public class MainActivity extends Activity {
         public String scanAll() {
             JSONObject out = new JSONObject();
             try {
-                // 1. Scan Wi-Fi
-                JSONArray wArr = new JSONArray();
                 WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                WifiInfo activeWifi = wm.getConnectionInfo();
+                String connBssid = (activeWifi != null && activeWifi.getBSSID() != null) ? activeWifi.getBSSID() : "";
+                int linkSpeed = activeWifi != null ? activeWifi.getLinkSpeed() : 0;
+
+                JSONArray wArr = new JSONArray();
                 wm.startScan();
                 List<ScanResult> wList = wm.getScanResults();
-                for (int i = 0; i < Math.min(wList.size(), 8); i++) {
+                for (int i = 0; i < Math.min(wList.size(), 15); i++) {
                     ScanResult sr = wList.get(i);
+                    String bssid = sr.BSSID != null ? sr.BSSID : ("mac_" + i);
+                    boolean isConn = !connBssid.isEmpty() && connBssid.equalsIgnoreCase(bssid);
                     JSONObject o = new JSONObject();
                     o.put("ssid", sr.SSID.isEmpty() ? "<Hidden>" : sr.SSID);
+                    o.put("bssid", bssid);
                     o.put("rssi", sr.level);
                     o.put("freq", sr.frequency);
                     o.put("dist", calcDist(sr.level, sr.frequency));
+                    o.put("connected", isConn);
+                    o.put("speed", isConn ? linkSpeed : 0);
                     wArr.put(o);
                 }
                 out.put("wifi", wArr);
 
-                // 2. Scan BTS Seluler
                 JSONArray cArr = new JSONArray();
                 TelephonyManager tm = (TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
+                String opName = tm.getNetworkOperatorName();
                 List<CellInfo> cList = tm.getAllCellInfo();
                 if (cList != null) {
-                    for (int i = 0; i < Math.min(cList.size(), 5); i++) {
+                    for (int i = 0; i < Math.min(cList.size(), 8); i++) {
                         CellInfo ci = cList.get(i);
                         JSONObject o = new JSONObject();
                         int dbm = -110;
-                        String type = "CELL", id = "-";
+                        String type = "CELL", id = String.valueOf(i);
                         if (ci instanceof CellInfoLte) {
                             type = "4G LTE";
                             dbm = ((CellInfoLte) ci).getCellSignalStrength().getRsrp();
@@ -110,22 +112,25 @@ public class MainActivity extends Activity {
                             type = "2G";
                             dbm = ((CellInfoGsm) ci).getCellSignalStrength().getDbm();
                         }
+                        o.put("uid", type + "_" + id + "_" + i);
                         o.put("type", type);
                         o.put("id", id);
+                        o.put("op", opName != null ? opName : "Seluler");
                         o.put("dbm", dbm);
                         o.put("dist", calcDist(dbm, 1800));
+                        o.put("connected", ci.isRegistered());
                         cArr.put(o);
                     }
                 }
                 out.put("cell", cArr);
 
-                // 3. GPS Lokasi & Ketinggian
                 LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-                Location loc = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+                Location loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+                if (loc == null) loc = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
                 JSONObject gps = new JSONObject();
-                gps.put("lat", loc != null ? loc.getLatitude() : -2.385);
-                gps.put("lon", loc != null ? loc.getLongitude() : 112.145);
-                gps.put("alt", loc != null ? Math.round(loc.getAltitude()) : 15);
+                gps.put("lat", loc != null ? loc.getLatitude() : -2.43238);
+                gps.put("lon", loc != null ? loc.getLongitude() : 112.30493);
+                gps.put("alt", loc != null ? Math.round(loc.getAltitude()) : 74);
                 out.put("gps", gps);
             } catch (Exception ignored) {}
             return out.toString();
