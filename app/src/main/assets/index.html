@@ -7,45 +7,60 @@
 <style>
   *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
   body{background:#0b1120;color:#fff;display:flex;height:100vh;width:100vw;overflow:hidden}
-  .side{width:300px;background:#1e293b;border-right:1px solid #334155;padding:10px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;z-index:1000}
-  .box{background:#0f172a;border:1px solid #334155;border-radius:6px;padding:8px;font-size:11px}
-  h4{color:#38bdf8;font-size:11px;margin-bottom:6px;text-transform:uppercase}
-  label{display:flex;justify-content:space-between;margin-top:5px;color:#cbd5e1}
+  .side{width:305px;height:100vh;background:#1e293b;border-right:1px solid #334155;padding:10px;display:flex;flex-direction:column;gap:8px;z-index:1000}
+  .box{background:#0f172a;border:1px solid #334155;border-radius:6px;padding:8px;font-size:11px;flex-shrink:0}
+  summary{color:#38bdf8;font-size:11px;font-weight:700;text-transform:uppercase;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  summary::-webkit-details-marker{display:none}
+  label{display:flex;justify-content:space-between;margin-top:6px;color:#cbd5e1}
   input,select{width:100%;margin-top:3px;font-size:11px}
   select{background:#1e293b;color:#fff;border:1px solid #475569;padding:4px;border-radius:4px}
-  .item{background:#1e293b;padding:5px;border-radius:4px;margin-bottom:5px;border-left:3px solid #22c55e}
-  .med{border-color:#eab308}.weak{border-color:#ef4444}
+  .scan-box{background:#0f172a;border:1px solid #334155;border-radius:6px;padding:8px;font-size:11px;flex:1;min-height:0;display:flex;flex-direction:column}
+  #list{flex:1;overflow-y:auto;padding-right:3px;margin-top:4px}
+  .item{background:#1e293b;padding:7px;border-radius:5px;margin-bottom:6px;border-left:4px solid #22c55e;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .item:active,.item.sel{background:#334155;outline:1px solid #38bdf8}
+  .med{border-left-color:#eab308}.weak{border-left-color:#ef4444}
+  .badge{background:#16a34a;color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;font-weight:700;margin-left:4px}
+  .bars{display:flex;align-items:flex-end;gap:2px;height:18px;flex-shrink:0}
+  .bars span{width:3.5px;background:#334155;border-radius:1px}
+  .bars span:nth-child(1){height:4px}.bars span:nth-child(2){height:7px}.bars span:nth-child(3){height:11px}.bars span:nth-child(4){height:14px}.bars span:nth-child(5){height:18px}
+  .bars.good span.on{background:#22c55e}.bars.med span.on{background:#eab308}.bars.weak span.on{background:#ef4444}
   .main{flex:1;position:relative}
   #map,#cv{position:absolute;inset:0;width:100%;height:100%}
   #cv{display:none;touch-action:none;background:#020617}
-  .hud{position:absolute;right:10px;top:10px;background:rgba(15,23,42,.9);padding:6px 10px;border-radius:5px;font-size:10px;z-index:1000;border:1px solid #334155}
+  .hud{position:absolute;right:10px;top:10px;background:rgba(15,23,42,.92);padding:6px 10px;border-radius:5px;font-size:10px;z-index:1000;border:1px solid #334155}
+  .detail-card{position:absolute;left:10px;bottom:10px;background:rgba(15,23,42,.95);border:1px solid #38bdf8;padding:8px 12px;border-radius:6px;font-size:11px;z-index:1000;display:none;max-width:340px}
 </style>
 </head>
 <body>
 <div class="side">
-  <div style="display:flex;justify-content:space-between;align-items:center">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
     <b style="color:#38bdf8;font-size:13px">RF ANALYZER PRO</b>
-    <button onclick="scan()" style="background:#0284c7;color:#fff;border:none;padding:3px 7px;border-radius:4px;font-size:10px">Scan</button>
+    <button onclick="scan()" style="background:#0284c7;color:#fff;border:none;padding:3px 8px;border-radius:4px;font-size:10px">Scan Ulang</button>
   </div>
-  <div class="box">
-    <h4>Pengaturan</h4>
-    <select id="mode" onchange="swMode()">
-      <option value="gmap">Google Maps (Jalan)</option>
-      <option value="gsat">Google Maps (Satelit)</option>
-      <option value="in">Denah Wi-Fi Lokal</option>
-    </select>
-    <label><span>Tx Power:</span><b id="vTx">30 dBm</b></label>
-    <input type="range" id="txP" min="1" max="46" value="30" oninput="upd()">
-    <label><span>Frekuensi:</span><b id="vFr">1800 MHz</b></label>
-    <input type="range" id="frM" min="100" max="5800" step="50" value="1800" oninput="upd()">
-    <label><span>Tinggi Antena:</span><b id="vAl">25 m</b></label>
-    <input type="range" id="alM" min="1" max="120" value="25" oninput="upd()">
-    <label>Unggah Denah Sendiri:</label>
-    <input type="file" accept="image/*" onchange="upImg(event)">
-  </div>
-  <div class="box" style="flex:1">
-    <h4 style="color:#4ade80">● Jaringan Terdekat (Live)</h4>
-    <div id="gps" style="color:#38bdf8;font-size:10px;margin-bottom:6px">GPS: Mencari...</div>
+  <details class="box" open>
+    <summary><span>⚙ PENGATURAN & PETA</span><span>▼</span></summary>
+    <div style="margin-top:6px">
+      <select id="mode" onchange="swMode()">
+        <option value="gsat">Google Maps (Satelit)</option>
+        <option value="gmap">Google Maps (Jalan)</option>
+        <option value="in">Denah Wi-Fi Lokal</option>
+      </select>
+      <label><span>Tx Power:</span><b id="vTx">30 dBm</b></label>
+      <input type="range" id="txP" min="1" max="46" value="30" oninput="upd()">
+      <label><span>Frekuensi:</span><b id="vFr">1800 MHz</b></label>
+      <input type="range" id="frM" min="100" max="5800" step="50" value="1800" oninput="upd()">
+      <label><span>Tinggi Antena:</span><b id="vAl">25 m</b></label>
+      <input type="range" id="alM" min="1" max="120" value="25" oninput="upd()">
+      <label>Unggah Denah Sendiri:</label>
+      <input type="file" accept="image/*" onchange="upImg(event)">
+    </div>
+  </details>
+  <div class="scan-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
+      <b style="color:#4ade80;font-size:11px">● JARINGAN TERDEKAT</b>
+      <span style="color:#94a3b8;font-size:10px">Live</span>
+    </div>
+    <div id="gps" style="color:#38bdf8;font-size:10px;margin:4px 0;flex-shrink:0">GPS: Mencari...</div>
     <div id="list">Memindai sensor HP...</div>
   </div>
 </div>
@@ -53,102 +68,89 @@
   <div id="map"></div>
   <canvas id="cv"></canvas>
   <div class="hud">🟢 Dekat &nbsp; 🟡 Sedang &nbsp; 🔴 Jauh | <span id="distInfo">Geser pin TX/RX</span></div>
+  <div id="detailCard" class="detail-card"></div>
 </div>
-
 <script>
-const cdn = 'https://unpkg' + '.com/leaflet@1.9.4/dist/';
-const link = document.createElement('link');
-link.rel = 'stylesheet'; link.href = cdn + 'leaflet.css';
-document.head.appendChild(link);
+const cdn='https://unpkg'+'.com/leaflet@1.9.4/dist/';
+const lk=document.createElement('link');lk.rel='stylesheet';lk.href=cdn+'leaflet.css';document.head.appendChild(lk);
+const sc=document.createElement('script');sc.src=cdn+'leaflet.js';sc.onload=initApp;document.head.appendChild(sc);
 
-const scr = document.createElement('script');
-scr.src = cdn + 'leaflet.js';
-scr.onload = initApp;
-document.head.appendChild(scr);
+var map,gStreet,gSat,cGreen,cYel,cRed,mTx,mRx,line,pos=[-2.43185,112.30551],rxPos=[-2.43385,112.30751],firstGps=true,selKey='';
+function initApp(){
+  map=L.map('map').setView(pos,16);
+  const gb='https://mt1.google'+'.com/vt/lyrs=';
+  gSat=L.tileLayer(gb+'y&x={x}&y={y}&z={z}',{maxZoom:20}).addTo(map);
+  gStreet=L.tileLayer(gb+'m&x={x}&y={y}&z={z}',{maxZoom:20});
+  cGreen=L.circle(pos,{color:'#22c55e',fillColor:'#22c55e',fillOpacity:.35,radius:150}).addTo(map);
+  cYel=L.circle(pos,{color:'#eab308',fillColor:'#eab308',fillOpacity:.22,radius:350}).addTo(map);
+  cRed=L.circle(pos,{color:'#ef4444',fillColor:'#ef4444',fillOpacity:.15,radius:650}).addTo(map);
+  mTx=L.marker(pos,{draggable:true}).addTo(map);mRx=L.marker(rxPos,{draggable:true}).addTo(map);
+  line=L.polyline([pos,rxPos],{color:'#38bdf8',dashArray:'5,5'}).addTo(map);
+  mTx.on('drag',e=>{pos=[e.latlng.lat,e.latlng.lng];updMap()});
+  mRx.on('drag',e=>{rxPos=[e.latlng.lat,e.latlng.lng];updMap()});
+  updMap();scan();setInterval(scan,3500);
+}
+function updMap(){
+  if(!map)return;
+  let p=+txP.value,f=+frM.value,a=+alM.value,b=(p*12+a*4)*(1800/Math.max(f,150));
+  cGreen.setLatLng(pos).setRadius(b*.35);cYel.setLatLng(pos).setRadius(b*.75);cRed.setLatLng(pos).setRadius(b*1.3);
+  line.setLatLngs([pos,rxPos]);distInfo.innerText=`Jarak: ${map.distance(pos,rxPos).toFixed(0)}m | Tinggi: ${a}m`;
+}
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let tx={x:220,y:160},rx={x:380,y:220},img=null,drag=null;
+function swMode(){
+  let m=mode.value,isIn=m==='in';
+  document.getElementById('map').style.display=isIn?'none':'block';cv.style.display=isIn?'block':'none';
+  if(isIn){cv.width=cv.parentElement.clientWidth;cv.height=cv.parentElement.clientHeight;draw()}
+  else if(map){map.removeLayer(gStreet);map.removeLayer(gSat);(m==='gsat'?gSat:gStreet).addTo(map);map.invalidateSize();updMap()}
+}
+function upd(){vTx.innerText=txP.value+' dBm';vFr.innerText=frM.value+' MHz';vAl.innerText=alM.value+' m';mode.value==='in'?draw():updMap()}
+function upImg(e){let r=new FileReader();r.onload=v=>{img=new Image();img.onload=()=>{mode.value='in';swMode()};img.src=v.target.result};if(e.target.files[0])r.readAsDataURL(e.target.files[0])}
+function draw(){
+  let w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);if(img)ctx.drawImage(img,0,0,w,h);
+  let p=+txP.value,f=+frM.value,rad=Math.min(Math.max((p*8)*(2400/Math.max(f,200)),70),420);
+  let g=ctx.createRadialGradient(tx.x,tx.y,5,tx.x,tx.y,rad);
+  g.addColorStop(0,'rgba(34,197,94,.75)');g.addColorStop(.5,'rgba(234,179,8,.5)');g.addColorStop(.85,'rgba(239,68,68,.35)');g.addColorStop(1,'rgba(239,68,68,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(tx.x,tx.y,rad,0,6.28);ctx.fill();
+  ctx.strokeStyle='#38bdf8';ctx.beginPath();ctx.moveTo(tx.x,tx.y);ctx.lineTo(rx.x,rx.y);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(tx.x,tx.y,6,0,6.28);ctx.fill();
+  ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(rx.x,rx.y,5,0,6.28);ctx.fill();
+  distInfo.innerText=`Jarak Ruangan: ${(Math.hypot(rx.x-tx.x,rx.y-tx.y)*.05).toFixed(1)}m`;
+}
+cv.onpointerdown=e=>{let b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;drag=Math.hypot(x-rx.x,y-rx.y)<30?'rx':'tx';if(drag==='tx')tx={x,y};draw()};
+cv.onpointermove=e=>{if(!drag)return;let b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;if(drag==='rx')rx={x,y};else tx={x,y};draw()};
+window.onpointerup=()=>drag=null;
 
-var map, gStreet, gSat, cGreen, cYel, cRed, mTx, mRx, line;
-var pos = [-2.43185, 112.30551], rxPos = [-2.43385, 112.30751], firstGps = true;
-
-function initApp() {
-  map = L.map('map').setView(pos, 15);
-  const gBase = 'https://mt1.google' + '.com/vt/lyrs=';
-  gStreet = L.tileLayer(gBase + 'm&x={x}&y={y}&z={z}', {maxZoom: 20}).addTo(map);
-  gSat = L.tileLayer(gBase + 'y&x={x}&y={y}&z={z}', {maxZoom: 20});
-
-  cGreen = L.circle(pos, {color:'#22c55e', fillColor:'#22c55e', fillOpacity:.35, radius:150}).addTo(map);
-  cYel = L.circle(pos, {color:'#eab308', fillColor:'#eab308', fillOpacity:.22, radius:350}).addTo(map);
-  cRed = L.circle(pos, {color:'#ef4444', fillColor:'#ef4444', fillOpacity:.15, radius:650}).addTo(map);
-  mTx = L.marker(pos, {draggable:true}).addTo(map);
-  mRx = L.marker(rxPos, {draggable:true}).addTo(map);
-  line = L.polyline([pos, rxPos], {color:'#38bdf8', dashArray:'5,5'}).addTo(map);
-
-  mTx.on('drag', e => { pos = [e.latlng.lat, e.latlng.lng]; updMap(); });
-  mRx.on('drag', e => { rxPos = [e.latlng.lat, e.latlng.lng]; updMap(); });
-  updMap();
+function bars(dbm,isCell){
+  let l=1,c='weak';
+  if(isCell){if(dbm>=-75){l=5;c='good'}else if(dbm>=-85){l=4;c='good'}else if(dbm>=-95){l=3;c='med'}else if(dbm>=-105){l=2;c='med'}}
+  else{if(dbm>=-55){l=5;c='good'}else if(dbm>=-67){l=4;c='good'}else if(dbm>=-75){l=3;c='med'}else if(dbm>=-85){l=2;c='med'}}
+  let s='';for(let i=1;i<=5;i++)s+=`<span class="${i<=l?'on':''}"></span>`;
+  return `<div class="bars ${c}">${s}</div>`;
+}
+function selectTx(k,t,f,d,ds,inf){
+  selKey=k;frM.value=f;upd();
+  const c=document.getElementById('detailCard');c.style.display='block';
+  c.innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px"><b style="color:#38bdf8">${t}</b><span onclick="this.parentElement.parentElement.style.display='none'" style="cursor:pointer">✕</span></div><div style="margin-top:4px">Sinyal: <b>${d} dBm</b> | ${f} MHz | ~${ds}m<br><span style="color:#94a3b8;font-size:10px">${inf}</span></div>`;
   scan();
-  setInterval(scan, 3500);
 }
-
-function updMap() {
-  if (!map) return;
-  let p = +txP.value, f = +frM.value, a = +alM.value;
-  let base = (p * 12 + a * 4) * (1800 / Math.max(f, 150));
-  cGreen.setLatLng(pos).setRadius(base * .35);
-  cYel.setLatLng(pos).setRadius(base * .75);
-  cRed.setLatLng(pos).setRadius(base * 1.3);
-  line.setLatLngs([pos, rxPos]);
-  distInfo.innerText = `Jarak: ${map.distance(pos, rxPos).toFixed(0)}m | Tinggi: ${a}m`;
-}
-
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-let tx = {x:220, y:160}, rx = {x:380, y:220}, img = null, drag = null;
-
-function swMode() {
-  let m = mode.value, isIn = m === 'in';
-  document.getElementById('map').style.display = isIn ? 'none' : 'block';
-  cv.style.display = isIn ? 'block' : 'none';
-  if (isIn) { cv.width = cv.parentElement.clientWidth; cv.height = cv.parentElement.clientHeight; draw(); }
-  else if (map) {
-    map.removeLayer(gStreet); map.removeLayer(gSat);
-    (m === 'gsat' ? gSat : gStreet).addTo(map);
-    map.invalidateSize(); updMap();
-  }
-}
-
-function upd() { vTx.innerText = txP.value + ' dBm'; vFr.innerText = frM.value + ' MHz'; vAl.innerText = alM.value + ' m'; mode.value === 'in' ? draw() : updMap(); }
-function upImg(e) { let r = new FileReader(); r.onload = v => { img = new Image(); img.onload = () => { mode.value = 'in'; swMode(); }; img.src = v.target.result; }; if (e.target.files[0]) r.readAsDataURL(e.target.files[0]); }
-
-function draw() {
-  let w = cv.width, h = cv.height; ctx.clearRect(0, 0, w, h);
-  if (img) ctx.drawImage(img, 0, 0, w, h);
-  let p = +txP.value, f = +frM.value, rad = Math.min(Math.max((p * 8) * (2400 / Math.max(f, 200)), 70), 420);
-  let g = ctx.createRadialGradient(tx.x, tx.y, 5, tx.x, tx.y, rad);
-  g.addColorStop(0, 'rgba(34,197,94,.75)'); g.addColorStop(.5, 'rgba(234,179,8,.5)'); g.addColorStop(.85, 'rgba(239,68,68,.35)'); g.addColorStop(1, 'rgba(239,68,68,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(tx.x, tx.y, rad, 0, 6.28); ctx.fill();
-  ctx.strokeStyle = '#38bdf8'; ctx.beginPath(); ctx.moveTo(tx.x, tx.y); ctx.lineTo(rx.x, rx.y); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(tx.x, tx.y, 6, 0, 6.28); ctx.fill();
-  ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(rx.x, rx.y, 5, 0, 6.28); ctx.fill();
-  distInfo.innerText = `Jarak Ruangan: ${(Math.hypot(rx.x - tx.x, rx.y - tx.y) * .05).toFixed(1)}m`;
-}
-
-cv.onpointerdown = e => { let b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; drag = Math.hypot(x - rx.x, y - rx.y) < 30 ? 'rx' : 'tx'; if (drag === 'tx') tx = {x, y}; draw(); };
-cv.onpointermove = e => { if (!drag) return; let b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (drag === 'rx') rx = {x, y}; else tx = {x, y}; draw(); };
-window.onpointerup = () => drag = null;
-
-function scan() {
-  try {
-    if (typeof AndroidRF === 'undefined') { list.innerText = 'Bridge Android tidak aktif'; return; }
-    let d = JSON.parse(AndroidRF.scanAll());
-    gps.innerText = `GPS: ${d.gps.lat.toFixed(5)}, ${d.gps.lon.toFixed(5)} (${d.gps.alt}m)`;
-    if (firstGps && map && d.gps.lat !== -2.385) {
-      pos = [d.gps.lat, d.gps.lon]; rxPos = [d.gps.lat + .002, d.gps.lon + .002];
-      mTx.setLatLng(pos); mRx.setLatLng(rxPos); map.setView(pos, 16); updMap(); firstGps = false;
-    }
-    let h = '';
-    d.cell.forEach(c => { let cl = c.dbm >= -85 ? '' : c.dbm >= -105 ? 'med' : 'weak'; h += `<div class="item ${cl}"><b>[BTS ${c.type}] ${c.id}</b><br>${c.dbm} dBm | ~${c.dist}m</div>`; });
-    d.wifi.forEach(w => { let cl = w.rssi >= -65 ? '' : w.rssi >= -80 ? 'med' : 'weak'; h += `<div class="item ${cl}"><b>[WiFi] ${w.ssid}</b><br>${w.rssi} dBm | ${w.freq}MHz | ~${w.dist}m</div>`; });
-    list.innerHTML = h || 'Menunggu sinyal BTS / Wi-Fi...';
-  } catch (e) { list.innerText = 'Err: ' + e.message; }
+function scan(){
+  try{
+    if(typeof AndroidRF==='undefined')return;
+    let d=JSON.parse(AndroidRF.scanAll());
+    gps.innerText=`GPS: ${d.gps.lat.toFixed(5)}, ${d.gps.lon.toFixed(5)} (${d.gps.alt}m)`;
+    if(firstGps&&map&&d.gps.lat!==-2.43185){pos=[d.gps.lat,d.gps.lon];rxPos=[d.gps.lat+.002,d.gps.lon+.002];mTx.setLatLng(pos);mRx.setLatLng(rxPos);map.setView(pos,16);updMap();firstGps=false}
+    let h='';
+    d.cell.forEach(c=>{
+      let k='c_'+c.id,cl=c.dbm>=-85?'':c.dbm>=-105?'med':'weak',bg=c.connected?'<span class="badge">● TERHUBUNG</span>':'',sl=selKey===k?'sel':'';
+      h+=`<div class="item ${cl} ${sl}" onclick="selectTx('${k}','[BTS ${c.type}] ${c.id}',1800,${c.dbm},${c.dist},'${c.op}')"><div style="flex:1"><b>[BTS ${c.type}] ${c.id}</b>${bg}<br><span style="color:#cbd5e1">${c.dbm} dBm | ~${c.dist}m</span></div>${bars(c.dbm,true)}</div>`;
+    });
+    d.wifi.forEach(w=>{
+      let k='w_'+w.bssid,cl=w.rssi>=-67?'':w.rssi>=-82?'med':'weak',bg=w.connected?`<span class="badge">● TERHUBUNG (${w.speed}M)</span>`:'',sl=selKey===k?'sel':'';
+      h+=`<div class="item ${cl} ${sl}" onclick="selectTx('${k}','[WiFi] ${w.ssid}',${w.freq},${w.rssi},${w.dist},'MAC: ${w.bssid}')"><div style="flex:1"><b>[WiFi] ${w.ssid}</b>${bg}<br><span style="color:#cbd5e1">${w.rssi} dBm | ${w.freq}MHz | ~${w.dist}m</span></div>${bars(w.rssi,false)}</div>`;
+    });
+    list.innerHTML=h||'Menunggu sinyal...';
+  }catch(e){}
 }
 </script>
 </body>
