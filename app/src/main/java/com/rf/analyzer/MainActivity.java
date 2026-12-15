@@ -6,7 +6,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
-import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationManager;
 import android.net.Uri;
@@ -66,6 +65,7 @@ public class MainActivity extends Activity {
             fileCallback = null;
         }
     }
+
     public class RFBridge {
         @JavascriptInterface
         @SuppressLint("MissingPermission")
@@ -83,12 +83,13 @@ public class MainActivity extends Activity {
                 int spd = aw != null ? aw.getLinkSpeed() : 0;
                 List<ScanResult> wList = wm.getScanResults();
                 if (wList != null) {
-                    for (int i = 0; i < Math.min(wList.size(), 15); i++) {
+                    int wMax = Math.min(wList.size(), 15);
+                    for (int i = 0; i != wMax; i++) {
                         ScanResult sr = wList.get(i);
                         String bssid = sr.BSSID != null ? sr.BSSID : ("mac_" + i);
                         boolean isConn = !cb.isEmpty() && cb.equalsIgnoreCase(bssid);
                         JSONObject o = new JSONObject();
-                        o.put("ssid", sr.SSID.isEmpty() ? "<Hidden>" : sr.SSID);
+                        o.put("ssid", sr.SSID.isEmpty() ? "Hidden_WiFi" : sr.SSID);
                         o.put("bssid", bssid);
                         o.put("rssi", sr.level);
                         o.put("freq", sr.frequency);
@@ -108,7 +109,17 @@ public class MainActivity extends Activity {
                 String op = tm.getNetworkOperatorName();
                 List<CellInfo> cList = tm.getAllCellInfo();
                 if (cList != null) {
-                    for (int i = 0; i = 29 && ci instanceof CellInfoNr) {
+                    int cMax = Math.min(cList.size(), 8);
+                    for (int i = 0; i != cMax; i++) {
+                        CellInfo ci = cList.get(i);
+                        JSONObject o = new JSONObject();
+                        int dbm = -110;
+                        String type = "CELL", id = String.valueOf(i);
+                        if (ci instanceof CellInfoLte) {
+                            type = "4G LTE";
+                            dbm = ((CellInfoLte) ci).getCellSignalStrength().getRsrp();
+                            id = String.valueOf(((CellInfoLte) ci).getCellIdentity().getPci());
+                        } else if (Build.VERSION.SDK_INT >= 29 && ci instanceof CellInfoNr) {
                             type = "5G NR";
                             dbm = ((CellInfoNr) ci).getCellSignalStrength().getDbm();
                         } else if (ci instanceof CellInfoWcdma) {
