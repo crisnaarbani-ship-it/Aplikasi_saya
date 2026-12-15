@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>RF Signal Analyzer Map</title>
+<title>RF Signal Analyzer Pro</title>
 <link rel="stylesheet" href="https://unpkg.com"/>
 <script src="https://unpkg.com"></script>
 <style>
@@ -14,6 +14,7 @@
   h4{color:#38bdf8;font-size:11px;margin-bottom:6px;text-transform:uppercase}
   label{display:flex;justify-content:space-between;margin-top:5px;color:#cbd5e1}
   input,select{width:100%;margin-top:3px;font-size:11px}
+  select{background:#1e293b;color:#fff;border:1px solid #475569;padding:4px;border-radius:4px}
   .item{background:#1e293b;padding:5px;border-radius:4px;margin-bottom:5px;border-left:3px solid #22c55e}
   .med{border-color:#eab308}.weak{border-color:#ef4444}
   .main{flex:1;position:relative}
@@ -26,11 +27,15 @@
 <div class="side">
   <div style="display:flex;justify-content:space-between;align-items:center">
     <b style="color:#38bdf8;font-size:13px">RF ANALYZER PRO</b>
-    <button onclick="document.documentElement.requestFullscreen()" style="background:#0284c7;color:#fff;border:none;padding:3px 7px;border-radius:4px;font-size:10px">Full</button>
+    <button onclick="scan()" style="background:#0284c7;color:#fff;border:none;padding:3px 7px;border-radius:4px;font-size:10px">Scan</button>
   </div>
   <div class="box">
     <h4>Pengaturan</h4>
-    <select id="mode" onchange="swMode()"><option value="out">Peta Nyata (BTS / Radio)</option><option value="in">Denah Wi-Fi Lokal</option></select>
+    <select id="mode" onchange="swMode()">
+      <option value="gmap">Google Maps (Jalan)</option>
+      <option value="gsat">Google Maps (Satelit)</option>
+      <option value="in">Denah Wi-Fi Lokal</option>
+    </select>
     <label><span>Tx Power:</span><b id="vTx">30 dBm</b></label>
     <input type="range" id="txP" min="1" max="46" value="30" oninput="upd()">
     <label><span>Frekuensi:</span><b id="vFr">1800 MHz</b></label>
@@ -42,8 +47,8 @@
   </div>
   <div class="box" style="flex:1">
     <h4 style="color:#4ade80">● Jaringan Terdekat (Live)</h4>
-    <div id="gps" style="color:#38bdf8;font-size:10px;margin-bottom:6px">GPS: Memuat...</div>
-    <div id="list">Memindai...</div>
+    <div id="gps" style="color:#38bdf8;font-size:10px;margin-bottom:6px">GPS: Mencari...</div>
+    <div id="list">Memindai sensor HP...</div>
   </div>
 </div>
 <div class="main">
@@ -54,7 +59,10 @@
 <script>
 let pos=[-2.385,112.145],rxPos=[-2.388,112.149],firstGps=true;
 const map=L.map('map').setView(pos,15);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+const gStreet=L.tileLayer('https://google.com{x}&y={y}&z={z}',{maxZoom:20});
+const gSat=L.tileLayer('https://google.com{x}&y={y}&z={z}',{maxZoom:20});
+gStreet.addTo(map);
+
 let cGreen=L.circle(pos,{color:'#22c55e',fillColor:'#22c55e',fillOpacity:.35,radius:150}).addTo(map);
 let cYel=L.circle(pos,{color:'#eab308',fillColor:'#eab308',fillOpacity:.22,radius:350}).addTo(map);
 let cRed=L.circle(pos,{color:'#ef4444',fillColor:'#ef4444',fillOpacity:.15,radius:650}).addTo(map);
@@ -74,11 +82,15 @@ mRx.on('drag',e=>{rxPos=[e.latlng.lat,e.latlng.lng];updMap()});
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 let tx={x:220,y:160},rx={x:380,y:220},img=null,drag=null;
 function swMode(){
-  let isIn=mode.value==='in';
+  let m=mode.value,isIn=m==='in';
   document.getElementById('map').style.display=isIn?'none':'block';
   cv.style.display=isIn?'block':'none';
   if(isIn){cv.width=cv.parentElement.clientWidth;cv.height=cv.parentElement.clientHeight;draw()}
-  else{map.invalidateSize();updMap()}
+  else{
+    map.removeLayer(gStreet);map.removeLayer(gSat);
+    (m==='gsat'?gSat:gStreet).addTo(map);
+    map.invalidateSize();updMap();
+  }
 }
 function upd(){vTx.innerText=txP.value+' dBm';vFr.innerText=frM.value+' MHz';vAl.innerText=alM.value+' m';mode.value==='in'?draw():updMap()}
 function upImg(e){let r=new FileReader();r.onload=v=>{img=new Image();img.onload=()=>{mode.value='in';swMode()};img.src=v.target.result};if(e.target.files[0])r.readAsDataURL(e.target.files[0])}
@@ -98,10 +110,11 @@ cv.onpointerdown=e=>{let b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.cli
 cv.onpointermove=e=>{if(!drag)return;let b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;if(drag==='rx')rx={x,y};else tx={x,y};draw()};
 window.onpointerup=()=>drag=null;
 
-async function scan(){
+function scan(){
   try{
+    if(typeof AndroidRF==='undefined'){list.innerText='Bridge Android tidak ditemukan';return}
     let d=JSON.parse(AndroidRF.scanAll());
-    gps.innerText=`GPS: ${d.gps.lat}, ${d.gps.lon} (${d.gps.alt}m)`;
+    gps.innerText=`GPS: ${d.gps.lat.toFixed(5)}, ${d.gps.lon.toFixed(5)} (${d.gps.alt}m)`;
     if(firstGps && d.gps.lat !== -2.385){
       pos=[d.gps.lat,d.gps.lon];rxPos=[d.gps.lat+.002,d.gps.lon+.002];
       mTx.setLatLng(pos);mRx.setLatLng(rxPos);map.setView(pos,16);updMap();firstGps=false;
@@ -109,10 +122,10 @@ async function scan(){
     let h='';
     d.cell.forEach(c=>{let cl=c.dbm>=-85?'':c.dbm>=-105?'med':'weak';h+=`<div class="item ${cl}"><b>[BTS ${c.type}] ${c.id}</b><br>${c.dbm} dBm | ~${c.dist}m</div>`});
     d.wifi.forEach(w=>{let cl=w.rssi>=-65?'':w.rssi>=-80?'med':'weak';h+=`<div class="item ${cl}"><b>[WiFi] ${w.ssid}</b><br>${w.rssi} dBm | ${w.freq}MHz | ~${w.dist}m</div>`});
-    list.innerHTML=h||'Izin Termux:API belum aktif';
-  }catch(e){list.innerText='Gagal mengambil data API'}
+    list.innerHTML=h||'Aktifkan Lokasi/GPS di HP untuk memindai';
+  }catch(e){list.innerText='Err: '+e.message}
 }
-updMap();setInterval(scan,4000);scan();
+updMap();setInterval(scan,3500);setTimeout(scan,800);
 </script>
 </body>
 </html>
