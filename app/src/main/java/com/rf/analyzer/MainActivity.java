@@ -66,7 +66,6 @@ public class MainActivity extends Activity {
             fileCallback = null;
         }
     }
-
     public class RFBridge {
         @JavascriptInterface
         @SuppressLint("MissingPermission")
@@ -76,29 +75,18 @@ public class MainActivity extends Activity {
             JSONArray cArr = new JSONArray();
             JSONObject gps = new JSONObject();
 
-            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                try {
-                    out.put("wifi", wArr);
-                    out.put("cell", cArr);
-                    out.put("err", "Izin Lokasi HP belum diizinkan");
-                } catch (Exception ignored) {}
-                return out.toString();
-            }
-
-            // 1. Scan Wi-Fi (Terpisah agar tidak memblokir BTS)
             try {
                 WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
                 try { wm.startScan(); } catch (Exception ignored) {}
-                WifiInfo activeWifi = wm.getConnectionInfo();
-                String connBssid = (activeWifi != null && activeWifi.getBSSID() != null) ? activeWifi.getBSSID() : "";
-                int linkSpeed = activeWifi != null ? activeWifi.getLinkSpeed() : 0;
-
+                WifiInfo aw = wm.getConnectionInfo();
+                String cb = (aw != null && aw.getBSSID() != null) ? aw.getBSSID() : "";
+                int spd = aw != null ? aw.getLinkSpeed() : 0;
                 List<ScanResult> wList = wm.getScanResults();
                 if (wList != null) {
                     for (int i = 0; i < Math.min(wList.size(), 15); i++) {
                         ScanResult sr = wList.get(i);
                         String bssid = sr.BSSID != null ? sr.BSSID : ("mac_" + i);
-                        boolean isConn = !connBssid.isEmpty() && connBssid.equalsIgnoreCase(bssid);
+                        boolean isConn = !cb.isEmpty() && cb.equalsIgnoreCase(bssid);
                         JSONObject o = new JSONObject();
                         o.put("ssid", sr.SSID.isEmpty() ? "<Hidden>" : sr.SSID);
                         o.put("bssid", bssid);
@@ -106,26 +94,21 @@ public class MainActivity extends Activity {
                         o.put("freq", sr.frequency);
                         o.put("dist", calcDist(sr.level, sr.frequency));
                         o.put("connected", isConn);
-                        o.put("speed", isConn ? linkSpeed : 0);
+                        o.put("speed", isConn ? spd : 0);
                         wArr.put(o);
                     }
                 }
             } catch (Exception ignored) {}
 
-            // 2. Scan BTS Seluler (Terpisah)
             try {
                 TelephonyManager tm = (TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    try {
-                        tm.requestCellInfoUpdate(getMainExecutor(), new TelephonyManager.CellInfoCallback() {
-                            @Override public void onCellInfo(List<CellInfo> cellInfo) {}
-                        });
-                    } catch (Exception ignored) {}
+                if (Build.VERSION.SDK_INT >= 29) {
+                    try { tm.requestCellInfoUpdate(getMainExecutor(), new TelephonyManager.CellInfoCallback() { @Override public void onCellInfo(List<CellInfo> l) {} }); } catch (Exception ignored) {}
                 }
-                String opName = tm.getNetworkOperatorName();
+                String op = tm.getNetworkOperatorName();
                 List<CellInfo> cList = tm.getAllCellInfo();
                 if (cList != null) {
-                    for (int i = 0; i = Build.VERSION_CODES.Q && ci instanceof CellInfoNr) {
+                    for (int i = 0; i = 29 && ci instanceof CellInfoNr) {
                             type = "5G NR";
                             dbm = ((CellInfoNr) ci).getCellSignalStrength().getDbm();
                         } else if (ci instanceof CellInfoWcdma) {
@@ -138,7 +121,7 @@ public class MainActivity extends Activity {
                         o.put("uid", type + "_" + id + "_" + i);
                         o.put("type", type);
                         o.put("id", id);
-                        o.put("op", opName != null ? opName : "Seluler");
+                        o.put("op", op != null ? op : "Seluler");
                         o.put("dbm", dbm);
                         o.put("dist", calcDist(dbm, 1800));
                         o.put("connected", ci.isRegistered());
@@ -147,7 +130,6 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception ignored) {}
 
-            // 3. Lokasi GPS Perangkat
             try {
                 LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
                 Location loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
@@ -155,9 +137,6 @@ public class MainActivity extends Activity {
                 gps.put("lat", loc != null ? loc.getLatitude() : -2.43238);
                 gps.put("lon", loc != null ? loc.getLongitude() : 112.30493);
                 gps.put("alt", loc != null ? Math.round(loc.getAltitude()) : 74);
-            } catch (Exception ignored) {}
-
-            try {
                 out.put("wifi", wArr);
                 out.put("cell", cArr);
                 out.put("gps", gps);
