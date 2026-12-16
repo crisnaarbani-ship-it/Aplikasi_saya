@@ -197,45 +197,17 @@ function placePin(net,latlng){
 
 function pinAtMyGps(){if(activeNet)placePin(activeNet,myPos)}
 function toggleTapMode(){tapMode=!tapMode;btnTapMap.classList.toggle('active',tapMode);btnTapMap.innerHTML=tapMode?svgTap+'<span>Klik Peta...</span>':svgTap+'<span>Ketuk Peta</span>'}
-function refreshGpsNow(){gps.innerText='GPS: Memperbarui lokasi...';if(typeof AndroidRF!=='undefined')AndroidRF.requestGpsNow();setTimeout(()=>{scan();if(map)map.flyTo(myPos,17)},600)}
-function updateBottomStatus(net){let pinLoc=savedPins[net.key];let gpsDist=pinLoc?` | Jarak: <b>${map.distance(myPos,pinLoc).toFixed(1)}m</b>`:'';selInfo.innerHTML=`<b style="color:#38bdf8">${net.title}</b> [${net.bars}/5 Bar · ${net.dbm}dBm]${gpsDist}`;pinBtns.style.display='flex'}
-function selectTx(key,title,freq,dbm,isCell){let b=getBarLevel(dbm,isCell);activeNet={key,title,freq,dbm,isCell,bars:b};frM.value=freq;upd();drawWaveOnMap(savedPins[key]||myPos,b);updateBottomStatus(activeNet);scan()}
-
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
-let tx={x:220,y:160},rx={x:380,y:220},img=null,drag=null;
-function swMode(){let m=mode.value,isIn=m==='in';document.getElementById('map').style.display=isIn?'none':'block';cv.style.display=isIn?'block':'none';if(isIn){cv.width=cv.parentElement.clientWidth;cv.height=cv.parentElement.clientHeight;draw()}else if(map){map.removeLayer(gStreet);map.removeLayer(gSat);(m==='gsat'?gSat:gStreet).addTo(map);map.invalidateSize()}}
-function upd(){vTx.innerText=txP.value+' dBm';vFr.innerText=frM.value+' MHz';vAz.innerText=azM.value+'°';vBw.innerText=bwM.value+'°';if(mode.value==='in')draw();else drawWaveOnMap(activeNet&&savedPins[activeNet.key]?savedPins[activeNet.key]:myPos,activeNet?activeNet.bars:3)}
-function upImg(e){let r=new FileReader();r.onload=v=>{img=new Image();img.onload=()=>{mode.value='in';swMode()};img.src=v.target.result};if(e.target.files[0])r.readAsDataURL(e.target.files[0])}
-function draw(){let w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);if(img)ctx.drawImage(img,0,0,w,h);let p=+txP.value,f=+frM.value,b=activeNet?activeNet.bars:3,az=(+azM.value-90)*Math.PI/180,bw=(+bwM.value)*Math.PI/180,rad=Math.min(Math.max((p*7)*(2400/Math.max(f,200))*(0.5+b*0.2),60),400),g=ctx.createRadialGradient(tx.x,tx.y,5,tx.x,tx.y,rad);g.addColorStop(0,'rgba(34,197,94,.75)');g.addColorStop(.5,'rgba(234,179,8,.5)');g.addColorStop(.85,'rgba(239,68,68,.35)');g.addColorStop(1,'rgba(239,68,68,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(tx.x,tx.y);ctx.arc(tx.x,tx.y,rad,az-bw/2,az+bw/2);ctx.closePath();ctx.fill();ctx.strokeStyle='#38bdf8';ctx.beginPath();ctx.moveTo(tx.x,tx.y);ctx.lineTo(rx.x,rx.y);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(tx.x,tx.y,5,0,6.28);ctx.fill();ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(rx.x,rx.y,5,0,6.28);ctx.fill()}
-cv.onpointerdown=e=>{let b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;drag=Math.hypot(x-rx.x,y-rx.y)<30?'rx':'tx';if(drag==='tx')tx={x,y};draw()};
-cv.onpointermove=e=>{if(!drag)return;let b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;if(drag==='rx')rx={x,y};else tx={x,y};draw()};
-window.onpointerup=()=>drag=null;
-
-function barsHtml(lvl){let c=lvl>=4?'good':(lvl>=2?'med':'weak'),s='';for(let i=1;i<=5;i++)s+=`<span class="${i<=lvl?'on':''}"></span>`;return `<div class="bars ${c}">${s}</div>`}
-function scan(){
-  try{
-    if(typeof AndroidRF==='undefined')return;
-    let d=JSON.parse(AndroidRF.scanAll());
-    myPos=[d.gps.lat,d.gps.lon];
-    gps.innerText=`GPS: ${myPos[0].toFixed(5)}, ${myPos[1].toFixed(5)} (${d.gps.alt}m)`;
-    if(myMarker)myMarker.setLatLng(myPos);
-    if(firstGps&&map){map.setView(myPos,16);drawWaveOnMap(myPos,3);firstGps=false}
-    Object.keys(pinnedMarkers).forEach(k=>pinnedMarkers[k].line.setLatLngs([myPos,savedPins[k]]));
-    let h='',selK=activeNet?activeNet.key:'';
-    d.cell.forEach((c,idx)=>{
-      let k='c_'+(c.uid||idx),b=getBarLevel(c.dbm,true),cl=b>=4?'':(b>=2?'med':'weak'),bg=c.connected?'<span class="badge">● AKTIF</span>':'';
-      let pt=savedPins[k]?`<span class="pin-tag">${map.distance(myPos,savedPins[k]).toFixed(0)}m</span>`:'';
-      if(selK===k){activeNet.dbm=c.dbm;activeNet.bars=b;drawWaveOnMap(savedPins[k]||myPos,b);updateBottomStatus(activeNet)}
-      h+=`<div class="item ${cl} ${selK===k?'sel':''}" onclick="selectTx('${k}','[BTS ${c.type}] ${c.id}',1800,${c.dbm},true)"><div style="flex:1;min-width:0"><b>[BTS ${c.type}] ${c.id}</b>${bg}${pt}<br><span style="color:#cbd5e1">${c.dbm} dBm · ~${c.dist}m</span></div>${barsHtml(b)}</div>`;
-    });
-    d.wifi.forEach((w,idx)=>{
-      let k='w_'+(w.bssid||w.ssid+'_'+idx),b=getBarLevel(w.rssi,false),cl=b>=4?'':(b>=2?'med':'weak'),bg=w.connected?`<span class="badge">● ${w.speed}M</span>`:'';
-      let pt=savedPins[k]?`<span class="pin-tag">${map.distance(myPos,savedPins[k]).toFixed(0)}m</span>`:'';
-      if(selK===k){activeNet.dbm=w.rssi;activeNet.bars=b;drawWaveOnMap(savedPins[k]||myPos,b);updateBottomStatus(activeNet)}
-      h+=`<div class="item ${cl} ${selK===k?'sel':''}" onclick="selectTx('${k}','[WiFi] ${w.ssid}',${w.freq},${w.rssi},false)"><div style="flex:1;min-width:0"><b>[WiFi] ${w.ssid}</b>${bg}${pt}<br><span style="color:#cbd5e1">${w.rssi} dBm · ${w.freq}MHz</span></div>${barsHtml(b)}</div>`;
-    });
-    list.innerHTML=h||d.msg||'Aktifkan GPS HP & ketuk tombol GPS';
-  }catch(e){}
+function refreshGpsNow(){
+  gps.innerText='GPS: Mengunci satelit...';
+  if(typeof AndroidRF!=='undefined'){
+    if(AndroidRF.forceGps){
+      let r=AndroidRF.forceGps().split(',');
+      if(r[3]==='true'){myPos=[parseFloat(r[0]),parseFloat(r[1])];gps.innerText=`GPS: ${myPos[0].toFixed(5)}, ${myPos[1].toFixed(5)} (${r[2]}m)`;}
+    }
+    AndroidRF.requestGpsNow();
+  }
+  scan();
+  if(map){map.setView(myPos,17);if(myMarker)myMarker.setLatLng(myPos);drawWaveOnMap(myPos,activeNet?activeNet.bars:3);}
 }
 </script>
 </body>
