@@ -100,7 +100,6 @@
       <option value="circle">◎ Mode Lingkaran</option>
     </select>
   </div>
-  <button onclick="if(map)map.flyTo(myPos,17)" style="position:absolute;right:8px;bottom:42px;z-index:1000;background:#0f172a;color:#38bdf8;border:1px solid #38bdf8;padding:5px 9px;border-radius:5px;font-size:10px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.6)">🎯 GPS Saya</button>
   <div id="bottomBar" class="bottom-bar">
     <div id="selInfo" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Pilih jaringan di kiri untuk pasang pin</div>
     <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
@@ -108,7 +107,7 @@
         <button class="btn-act" style="display:inline-flex;align-items:center;gap:4px" onclick="pinAtMyGps()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Pin HP</span></button>
         <button id="btnTapMap" class="btn-act" style="display:inline-flex;align-items:center;gap:4px" onclick="toggleTapMode()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg><span>Ketuk Peta</span></button>
       </div>
-      <button class="btn-act" style="display:inline-flex;align-items:center;gap:4px;background:#0f172a;color:#38bdf8;border:1px solid #38bdf8" onclick="if(typeof AndroidRF!=='undefined')AndroidRF.requestGpsNow();scan();if(map)map.flyTo(myPos,17)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg><span>GPS</span></button>
+      <button class="btn-act" style="display:inline-flex;align-items:center;gap:4px;background:#0f172a;color:#38bdf8;border:1px solid #38bdf8" onclick="refreshGpsNow()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg><span>GPS</span></button>
     </div>
   </div>
 </div>
@@ -278,6 +277,13 @@ function barsHtml(lvl){
   let c=lvl>=4?'good':(lvl>=2?'med':'weak'),s='';
   for(let i=1;i<=5;i++)s+=`<span class="${i<=lvl?'on':''}"></span>`;
   return `<div class="bars ${c}">${s}</div>`;
+}
+
+
+function refreshGpsNow(){
+  gps.innerText='GPS: Memperbarui titik lokasi...';
+  if(typeof AndroidRF!=='undefined')AndroidRF.requestGpsNow();
+  setTimeout(()=>{scan();if(map)map.flyTo(myPos,17);},600);
 }
 
 function scan(){
