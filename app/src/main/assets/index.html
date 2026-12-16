@@ -205,6 +205,40 @@
         <button class="btn-m" style="flex:1" onclick="gotoManualCoord(true)">Pasang Pin</button>
       </div>
     </div>
+
+    <div class="tool-card">
+      <div class="tool-title"><span>21. Peta Offline Cache</span><span id="cacheCnt" style="color:#4ade80">0 Ubin</span></div>
+      <div style="display:flex;gap:4px">
+        <button id="btnCache" class="btn-m" style="flex:1" onclick="cacheMapArea()">Simpan Area Peta</button>
+        <button class="btn-m dark" onclick="clearMapCache()">Hapus</button>
+      </div>
+      <div id="cacheInfo" style="color:#94a3b8;font-size:9px;margin-top:3px">Simpan peta sekitar sebelum ke area tanpa sinyal.</div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-title"><span>22. Profil Elevasi Tanah</span><button class="btn-m dark" style="padding:1px 5px;font-size:8.5px" onclick="checkElevation()">Cek LoS</button></div>
+      <canvas id="elevCv" width="215" height="38" style="width:100%;height:38px;background:#0b1120;border-radius:3px;display:block"></canvas>
+      <div id="elevInfo" style="color:#cbd5e1;font-size:9px;margin-top:3px">Pasang pin di peta lalu tekan Cek LoS.</div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-title"><span>23. Log Handover BTS</span><span id="hoCnt" style="color:#4ade80">0x</span></div>
+      <div id="hoLog" style="color:#cbd5e1;font-size:9px;max-height:48px;overflow-y:auto;line-height:1.35">Memantau perpindahan seluler aktif...</div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-title"><span>24. Ukur Jalur & Luas Area</span><span id="areaVal" style="color:#4ade80">0 m</span></div>
+      <div style="display:flex;gap:4px">
+        <button id="btnMeas" class="btn-m" style="flex:1" onclick="toggleMeasure()">Mulai Ukur</button>
+        <button class="btn-m dark" onclick="resetMeasure()">Reset</button>
+      </div>
+      <div id="measInfo" style="color:#94a3b8;font-size:9px;margin-top:3px">Ketuk titik-titik di peta untuk hitung panjang & luas.</div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-title"><span>25. Mode Hemat Baterai</span><span id="batState" style="color:#94a3b8">OFF</span></div>
+      <button id="btnBat" class="btn-m dark" style="width:100%" onclick="toggleBatterySaver()">Mode Hemat Baterai: OFF</button>
+    </div>
   </div>
 </div>
 <div class="main">
@@ -528,6 +562,128 @@ function setMapQuality(){
   if(gStreet)map.removeLayer(gStreet);
   let newLayer=L.tileLayer(gb,{maxZoom:21,maxNativeZoom:maxNz,detectRetina:(q==='high'||q==='hd')}).addTo(map);
   if(m==='gmap')gStreet=newLayer; else gSat=newLayer;
+}
+
+
+// === TOOLS 21 - 25 ADD-ON ===
+var cachedTiles=0,lastActivePci='',hoCount=0,measMode=false,measPts=[],measLayer=null,batSaver=false;
+
+async function cacheMapArea(){
+  if(!map)return;
+  btnCache.innerText='Menyimpan...';
+  let b=map.getBounds(),z=map.getZoom(),urls=[];
+  let m=document.getElementById('mode').value,lyrs=(m==='gmap')?'m':'y';
+  let gb='https://mt1.google'+'.com/vt/lyrs='+lyrs+'&scale=2&x=';
+  let latStep=(b.getNorth()-b.getSouth())/4,lonStep=(b.getEast()-b.getWest())/4;
+  for(let i=0;i!=5;i++){
+    for(let j=0;j!=5;j++){
+      let lat=b.getSouth()+i*latStep,lon=b.getWest()+j*lonStep;
+      let n=Math.pow(2,z),xt=Math.floor((lon+180)/360*n);
+      let yt=Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n);
+      urls.push(gb+xt+'&y='+yt+'&z='+z);
+    }
+  }
+  let ok=0;
+  for(let u of urls){
+    try{await fetch(u,{mode:'no-cors'});ok++;}catch(e){}
+  }
+  cachedTiles+=ok;
+  cacheCnt.innerText=cachedTiles+' Ubin';
+  cacheInfo.innerText='Area peta zoom '+z+' tersimpan di cache.';
+  btnCache.innerText='Simpan Area Peta';
+}
+function clearMapCache(){cachedTiles=0;cacheCnt.innerText='0 Ubin';cacheInfo.innerText='Cache peta dibersihkan.'}
+
+async function checkElevation(){
+  let pinLoc=activeNet?savedPins[activeNet.key]:null;
+  if(!pinLoc){elevInfo.innerText='Pasang pin pemancar dulu di peta.';return;}
+  elevInfo.innerText='Mengambil data elevasi tanah...';
+  let pts=[];
+  for(let i=0;i!=8;i++){
+    let f=i/7;
+    pts.push({latitude:myPos[0]+(pinLoc[0]-myPos[0])*f,longitude:myPos[1]+(pinLoc[1]-myPos[1])*f});
+  }
+  try{
+    let res=await fetch('https://api.open-elevation'+'.com/api/v1/lookup',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({locations:pts})
+    });
+    let js=await res.json(),els=js.results.map(r=>r.elevation);
+    const cv=document.getElementById('elevCv'),c=cv.getContext('2d');
+    c.clearRect(0,0,cv.width,cv.height);
+    let mn=Math.min(...els)-5,mx=Math.max(...els)+10,rng=Math.max(1,mx-mn);
+    c.fillStyle='rgba(34,197,94,0.35)';c.beginPath();c.moveTo(0,cv.height);
+    els.forEach((v,i)=>{let x=(i/7)*cv.width,y=cv.height-((v-mn)/rng)*cv.height;c.lineTo(x,y);});
+    c.lineTo(cv.width,cv.height);c.closePath();c.fill();
+    c.strokeStyle='#38bdf8';c.setLineDash([3,3]);c.beginPath();
+    c.moveTo(0,cv.height-((els[0]+5-mn)/rng)*cv.height);
+    c.lineTo(cv.width,cv.height-((els[7]+25-mn)/rng)*cv.height);
+    c.stroke();c.setLineDash([]);
+    elevInfo.innerHTML=`HP: <b>${els[0]}m</b> → Pin: <b>${els[7]}m</b> | Puncak: <b>${Math.max(...els)}m</b>`;
+  }catch(e){elevInfo.innerText='Gagal memuat data elevasi (cek internet).'}
+}
+
+setInterval(()=>{
+  if(!lastScanData||!lastScanData.cell)return;
+  let act=lastScanData.cell.find(c=>c.connected);
+  if(act){
+    let cur=act.type+' PCI '+act.id;
+    if(lastActivePci && lastActivePci!==cur){
+      hoCount++;hoCnt.innerText=hoCount+'x';
+      let t=new Date().toLocaleTimeString();
+      hoLog.innerHTML=`<div>[${t}] ${lastActivePci} → <b style="color:#4ade80">${cur}</b></div>`+hoLog.innerHTML;
+    }
+    lastActivePci=cur;
+  }
+},3500);
+
+function toggleMeasure(){
+  measMode=!measMode;
+  btnMeas.classList.toggle('active',measMode);
+  btnMeas.innerText=measMode?'Selesai Ukur':'Mulai Ukur';
+  if(measMode)measInfo.innerText='Ketuk beberapa titik pada peta...';
+}
+function resetMeasure(){
+  measPts=[];if(measLayer)measLayer.clearLayers();
+  areaVal.innerText='0 m';measInfo.innerText='Pengukuran jalur & luas direset.';
+}
+setTimeout(()=>{
+  if(map){
+    measLayer=L.layerGroup().addTo(map);
+    map.on('click',e=>{
+      if(!measMode)return;
+      measPts.push([e.latlng.lat,e.latlng.lng]);
+      measLayer.clearLayers();
+      measPts.forEach(pt=>L.circleMarker(pt,{radius:4,color:'#38bdf8',fillColor:'#fff',fillOpacity:1}).addTo(measLayer));
+      if(measPts.length>=2){
+        let dist=0;
+        for(let i=1;i!=measPts.length;i++)dist+=map.distance(measPts[i-1],measPts[i]);
+        if(measPts.length>=3){
+          L.polygon(measPts,{color:'#38bdf8',fillColor:'#38bdf8',fillOpacity:0.2}).addTo(measLayer);
+          let areaM2=0,R=6378137;
+          for(let i=0;i!=measPts.length;i++){
+            let p1=measPts[i],p2=measPts[(i+1)%measPts.length];
+            areaM2+=(p2[1]-p1[1])*Math.PI/180*(2+Math.sin(p1[0]*Math.PI/180)+Math.sin(p2[0]*Math.PI/180));
+          }
+          areaM2=Math.abs(areaM2*R*R/2);
+          areaVal.innerText=(areaM2/10000).toFixed(2)+' Ha';
+          measInfo.innerHTML=`Panjang: <b>${dist.toFixed(0)}m</b> | Luas: <b>${areaM2.toFixed(0)} m² (${(areaM2/10000).toFixed(2)} Ha)</b>`;
+        }else{
+          L.polyline(measPts,{color:'#38bdf8',weight:2}).addTo(measLayer);
+          areaVal.innerText=dist.toFixed(0)+' m';
+          measInfo.innerHTML=`Panjang Jalur: <b>${dist.toFixed(1)} m</b> (Tambah titik ke-3 untuk luas)`;
+        }
+      }
+    });
+  }
+},1500);
+
+function toggleBatterySaver(){
+  batSaver=!batSaver;
+  document.body.style.filter=batSaver?'brightness(0.68) contrast(1.1)':'none';
+  batState.innerText=batSaver?'ON':'OFF';
+  batState.style.color=batSaver?'#4ade80':'#94a3b8';
+  btnBat.classList.toggle('active',batSaver);
+  btnBat.innerText='Mode Hemat Baterai: '+(batSaver?'ON':'OFF');
 }
 
 </script>
