@@ -37,6 +37,7 @@
   .btn-m.dark{background:#0f172a;color:#38bdf8;border:1px solid #38bdf8}
   .btn-m.active{background:#16a34a;border-color:#16a34a;color:#fff}
   .btn-m.rec{background:#dc2626;color:#fff}
+  .leaflet-top.leaflet-left{top:34px}
 </style>
 </head>
 <body>
@@ -208,6 +209,15 @@
 </div>
 <div class="main">
   <div id="map"></div>
+  <div style="position:absolute;left:8px;top:8px;z-index:1000;background:rgba(15,23,42,.92);padding:3px 6px;border-radius:5px;border:1px solid #334155;display:flex;align-items:center;gap:4px;font-size:9.5px">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+    <select id="mapQual" onchange="setMapQuality()" style="width:auto;margin:0;padding:1px 4px;font-size:9.5px;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:4px;font-weight:700">
+      <option value="low">Kualitas: Rendah</option>
+      <option value="med">Kualitas: Sedang</option>
+      <option value="high" selected>Kualitas: Tinggi</option>
+      <option value="hd">Kualitas: HD+</option>
+    </select>
+  </div>
   <canvas id="cv"></canvas>
   <div class="hud">
     <span style="display:inline-flex;align-items:center;gap:4px">
@@ -503,6 +513,21 @@ function gotoManualCoord(pinIt){
   if(isNaN(lat)||isNaN(lon))return;
   if(map)map.flyTo([lat,lon],17);
   if(pinIt && activeNet)placePin(activeNet,[lat,lon]);
+}
+
+
+function setMapQuality(){
+  if(!map)return;
+  let q=document.getElementById('mapQual').value;
+  let m=document.getElementById('mode').value;
+  let lyrs=(m==='gmap')?'m':'y';
+  let scaleParam=(q==='low')?'&scale=1':((q==='med')?'&scale=1':((q==='high')?'&scale=2':'&scale=4'));
+  let maxNz=(q==='low')?16:((q==='med')?18:((q==='high')?19:21));
+  let gb='https://mt1.google'+'.com/vt/lyrs='+lyrs+scaleParam+'&x={x}&y={y}&z={z}';
+  if(gSat)map.removeLayer(gSat);
+  if(gStreet)map.removeLayer(gStreet);
+  let newLayer=L.tileLayer(gb,{maxZoom:21,maxNativeZoom:maxNz,detectRetina:(q==='high'||q==='hd')}).addTo(map);
+  if(m==='gmap')gStreet=newLayer; else gSat=newLayer;
 }
 
 </script>
