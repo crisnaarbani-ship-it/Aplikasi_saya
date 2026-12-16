@@ -62,7 +62,7 @@
     <button onclick="scan()" style="background:#0284c7;color:#fff;border:none;padding:2px 6px;border-radius:4px;font-size:9.5px">Scan</button>
   </div>
   <details class="box">
-    <summary><span>⚙ PENGATURAN</span><span>▼</span></summary>
+    <summary><span>◈ PENGATURAN</span><span>▼</span></summary>
     <div style="margin-top:4px">
       <select id="mode" onchange="swMode()">
         <option value="gsat">Google Maps (Satelit)</option>
@@ -96,16 +96,19 @@
   <div class="hud" style="display:flex;align-items:center;gap:6px">
     <span>🔵 HP · 🟢 Kuat · 🟡 Sedang · 🔴 Jauh</span>
     <select id="waveStyle" onchange="upd()" style="width:auto;margin:0;padding:2px 5px;font-size:9.5px;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:4px;font-weight:700">
-      <option value="netspot">🌊 Mode NetSpot</option>
-      <option value="circle">🎯 Mode Lingkaran</option>
+      <option value="netspot">◉ Mode NetSpot</option>
+      <option value="circle">◎ Mode Lingkaran</option>
     </select>
   </div>
   <button onclick="if(map)map.flyTo(myPos,17)" style="position:absolute;right:8px;bottom:42px;z-index:1000;background:#0f172a;color:#38bdf8;border:1px solid #38bdf8;padding:5px 9px;border-radius:5px;font-size:10px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.6)">🎯 GPS Saya</button>
   <div id="bottomBar" class="bottom-bar">
     <div id="selInfo" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Pilih jaringan di kiri untuk pasang pin</div>
-    <div id="pinBtns" style="display:none;gap:4px;flex-shrink:0">
-      <button class="btn-act" onclick="pinAtMyGps()">📍 Pin HP</button>
-      <button id="btnTapMap" class="btn-act" onclick="toggleTapMode()">🎯 Ketuk Peta</button>
+    <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
+      <div id="pinBtns" style="display:none;gap:4px">
+        <button class="btn-act" style="display:inline-flex;align-items:center;gap:4px" onclick="pinAtMyGps()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Pin HP</span></button>
+        <button id="btnTapMap" class="btn-act" style="display:inline-flex;align-items:center;gap:4px" onclick="toggleTapMode()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg><span>Ketuk Peta</span></button>
+      </div>
+      <button class="btn-act" style="display:inline-flex;align-items:center;gap:4px;background:#0f172a;color:#38bdf8;border:1px solid #38bdf8" onclick="if(typeof AndroidRF!=='undefined')AndroidRF.requestGpsNow();scan();if(map)map.flyTo(myPos,17)"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg><span>GPS</span></button>
     </div>
   </div>
 </div>
@@ -222,12 +225,12 @@ function pinAtMyGps(){if(activeNet)placePin(activeNet,myPos)}
 function toggleTapMode(){
   tapMode=!tapMode;
   btnTapMap.classList.toggle('active',tapMode);
-  btnTapMap.innerText=tapMode?'✋ Ketuk Peta...':'🎯 Ketuk Peta';
+  btnTapMap.innerHTML=tapMode?'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg><span>Klik Peta...</span>':'<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg><span>Ketuk Peta</span>';
 }
 
 function updateBottomStatus(net){
   let pinLoc=savedPins[net.key];
-  let gpsDist=pinLoc?` | 📏 <b>${map.distance(myPos,pinLoc).toFixed(1)}m</b>`:'';
+  let gpsDist=pinLoc?` | ↔ <b>${map.distance(myPos,pinLoc).toFixed(1)}m</b>`:'';
   selInfo.innerHTML=`<b style="color:#38bdf8">${net.title}</b> [${net.bars}/5 Bar · ${net.dbm}dBm]${gpsDist}`;
   pinBtns.style.display='flex';
 }
@@ -291,14 +294,14 @@ function scan(){
     d.cell.forEach((c,idx)=>{
       let k='c_'+(c.uid||idx),b=getBarLevel(c.dbm,true),cl=b>=4?'':(b>=2?'med':'weak');
       let bg=c.connected?'<span class="badge">● AKTIF</span>':'';
-      let pt=savedPins[k]?`<span class="pin-tag">📍${map.distance(myPos,savedPins[k]).toFixed(0)}m</span>`:'';
+      let pt=savedPins[k]?`<span class="pin-tag">⌖${map.distance(myPos,savedPins[k]).toFixed(0)}m</span>`:'';
       if(selK===k){activeNet.dbm=c.dbm;activeNet.bars=b;drawWaveOnMap(savedPins[k]||myPos,b);updateBottomStatus(activeNet)}
       h+=`<div class="item ${cl} ${selK===k?'sel':''}" onclick="selectTx('${k}','[BTS ${c.type}] ${c.id}',1800,${c.dbm},true)"><div style="flex:1;min-width:0"><b>[BTS ${c.type}] ${c.id}</b>${bg}${pt}<br><span style="color:#cbd5e1">${c.dbm} dBm · ~${c.dist}m</span></div>${barsHtml(b)}</div>`;
     });
     d.wifi.forEach((w,idx)=>{
       let k='w_'+(w.bssid||w.ssid+'_'+idx),b=getBarLevel(w.rssi,false),cl=b>=4?'':(b>=2?'med':'weak');
       let bg=w.connected?`<span class="badge">● ${w.speed}M</span>`:'';
-      let pt=savedPins[k]?`<span class="pin-tag">📍${map.distance(myPos,savedPins[k]).toFixed(0)}m</span>`:'';
+      let pt=savedPins[k]?`<span class="pin-tag">⌖${map.distance(myPos,savedPins[k]).toFixed(0)}m</span>`:'';
       if(selK===k){activeNet.dbm=w.rssi;activeNet.bars=b;drawWaveOnMap(savedPins[k]||myPos,b);updateBottomStatus(activeNet)}
       h+=`<div class="item ${cl} ${selK===k?'sel':''}" onclick="selectTx('${k}','[WiFi] ${w.ssid}',${w.freq},${w.rssi},false)"><div style="flex:1;min-width:0"><b>[WiFi] ${w.ssid}</b>${bg}${pt}<br><span style="color:#cbd5e1">${w.rssi} dBm · ${w.freq}MHz</span></div>${barsHtml(b)}</div>`;
     });
