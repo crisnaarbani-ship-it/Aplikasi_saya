@@ -38,9 +38,29 @@
   .btn-m.active{background:#16a34a;border-color:#16a34a;color:#fff}
   .btn-m.rec{background:#dc2626;color:#fff}
   .leaflet-top.leaflet-left{top:34px}
+
+  #splash{position:fixed;inset:0;background:radial-gradient(circle at center,#0f172a 0%,#020617 100%);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s ease}
+  .radar-ring{position:relative;width:105px;height:105px;border-radius:50%;border:2px solid rgba(56,189,248,.3);display:flex;align-items:center;justify-content:center;box-shadow:0 0 28px rgba(56,189,248,.25)}
+  .radar-ring::before{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px dashed #22c55e;animation:spin 4s linear infinite}
+  .radar-ring::after{content:'';position:absolute;inset:8px;border-radius:50%;border:2px solid transparent;border-top-color:#38bdf8;border-bottom-color:#4ade80;animation:spin 1.8s linear infinite reverse}
+  .hplus-logo{font-size:32px;font-weight:900;letter-spacing:1px;background:linear-gradient(135deg,#38bdf8,#4ade80);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .prog-bar{width:190px;height:4px;background:#1e293b;border-radius:4px;overflow:hidden;margin-top:14px}
+  .prog-fill{height:100%;width:0%;background:linear-gradient(90deg,#0284c7,#22c55e);animation:loadfill 2.1s ease-out forwards}
+  @keyframes spin{100%{transform:rotate(360deg)}}
+  @keyframes loadfill{0%{width:0%}65%{width:78%}100%{width:100%}}
+
 </style>
 </head>
 <body>
+
+<div id="splash">
+  <div class="radar-ring"><div class="hplus-logo">H+</div></div>
+  <div style="margin-top:12px;font-size:13px;font-weight:800;letter-spacing:2px;color:#e2e8f0">RF SIGNAL ANALYZER PRO</div>
+  <div style="margin-top:4px;font-size:10px;color:#38bdf8">Inisialisasi Sensor RF · GPS · Peta Offline...</div>
+  <div class="prog-bar"><div class="prog-fill"></div></div>
+</div>
+<script>setTimeout(()=>{const s=document.getElementById('splash');if(s){s.style.opacity='0';setTimeout(()=>s.remove(),500)}},2200);</script>
+
 <div class="side">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
     <div style="display:flex;align-items:center;gap:5px">
@@ -440,7 +460,27 @@ function genReport(){
     h2{color:#0f172a;border-bottom:2px solid #0284c7;padding-bottom:4px;font-size:13pt;margin-top:18px}
     table{width:100%;border-collapse:collapse;margin-top:8px;font-size:10pt}
     th{background:#0f172a;color:#ffffff;border:1px solid #0f172a;padding:7px;text-align:center}
-  </style></head><body>
+  
+  #splash{position:fixed;inset:0;background:radial-gradient(circle at center,#0f172a 0%,#020617 100%);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s ease}
+  .radar-ring{position:relative;width:105px;height:105px;border-radius:50%;border:2px solid rgba(56,189,248,.3);display:flex;align-items:center;justify-content:center;box-shadow:0 0 28px rgba(56,189,248,.25)}
+  .radar-ring::before{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px dashed #22c55e;animation:spin 4s linear infinite}
+  .radar-ring::after{content:'';position:absolute;inset:8px;border-radius:50%;border:2px solid transparent;border-top-color:#38bdf8;border-bottom-color:#4ade80;animation:spin 1.8s linear infinite reverse}
+  .hplus-logo{font-size:32px;font-weight:900;letter-spacing:1px;background:linear-gradient(135deg,#38bdf8,#4ade80);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .prog-bar{width:190px;height:4px;background:#1e293b;border-radius:4px;overflow:hidden;margin-top:14px}
+  .prog-fill{height:100%;width:0%;background:linear-gradient(90deg,#0284c7,#22c55e);animation:loadfill 2.1s ease-out forwards}
+  @keyframes spin{100%{transform:rotate(360deg)}}
+  @keyframes loadfill{0%{width:0%}65%{width:78%}100%{width:100%}}
+
+</style></head><body>
+
+<div id="splash">
+  <div class="radar-ring"><div class="hplus-logo">H+</div></div>
+  <div style="margin-top:12px;font-size:13px;font-weight:800;letter-spacing:2px;color:#e2e8f0">RF SIGNAL ANALYZER PRO</div>
+  <div style="margin-top:4px;font-size:10px;color:#38bdf8">Inisialisasi Sensor RF · GPS · Peta Offline...</div>
+  <div class="prog-bar"><div class="prog-fill"></div></div>
+</div>
+<script>setTimeout(()=>{const s=document.getElementById('splash');if(s){s.style.opacity='0';setTimeout(()=>s.remove(),500)}},2200);</script>
+
   <table style="width:100%;border-bottom:3px solid #0284c7;margin-bottom:16px">
     <tr>
       <td style="width:64px;padding:6px;vertical-align:middle">
