@@ -93,7 +93,13 @@
 <div class="main">
   <div id="map"></div>
   <canvas id="cv"></canvas>
-  <div class="hud">🔵 HP &nbsp;|&nbsp; 🟢 Kuat &nbsp; 🟡 Sedang &nbsp; 🔴 Jauh</div>
+  <div class="hud" style="display:flex;align-items:center;gap:6px">
+    <span>🔵 HP · 🟢 Kuat · 🟡 Sedang · 🔴 Jauh</span>
+    <select id="waveStyle" onchange="upd()" style="width:auto;margin:0;padding:2px 5px;font-size:9.5px;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:4px;font-weight:700">
+      <option value="netspot">🌊 Mode NetSpot</option>
+      <option value="circle">🎯 Mode Lingkaran</option>
+    </select>
+  </div>
   <button onclick="if(map)map.flyTo(myPos,17)" style="position:absolute;right:8px;bottom:42px;z-index:1000;background:#0f172a;color:#38bdf8;border:1px solid #38bdf8;padding:5px 9px;border-radius:5px;font-size:10px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.6)">🎯 GPS Saya</button>
   <div id="bottomBar" class="bottom-bar">
     <div id="selInfo" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Pilih jaringan di kiri untuk pasang pin</div>
@@ -151,30 +157,42 @@ function buildSectorPoly(center,radiusM,azDeg,beamDeg,steps){
   return pts;
 }
 
-// Pancaran gelombang menyesuaikan tangkapan bar sinyal (1-5 bar)
+// Pancaran gelombang menyesuaikan Mode NetSpot atau Mode Lingkaran
 function drawWaveOnMap(origin,barLvl=3){
   if(!waveLayer)return;
   waveLayer.clearLayers();
   let p=+txP.value,f=+frM.value,az=+azM.value,bw=+bwM.value;
-  let barFactor=0.45+(barLvl*0.22); // 1 bar = 0.67x, 5 bar = 1.55x
+  let styleEl=document.getElementById('waveStyle');
+  let wStyle=styleEl?styleEl.value:'netspot';
+  let barFactor=0.45+(barLvl*0.22);
   let maxR=(p*13)*(1800/Math.max(f,150))*barFactor;
-  let opBoost=0.14+(barLvl*0.05);
-
-  // Warna inti pancaran mengikuti kekuatan tangkapan bar
   let coreColor=barLvl>=4?'#22c55e':(barLvl>=2?'#eab308':'#ef4444');
-  L.polygon(buildSectorPoly(origin,maxR*1.2,az,bw,36),{color:'#ef4444',weight:1,fillColor:'#ef4444',fillOpacity:opBoost*0.6}).addTo(waveLayer);
-  if(barLvl>=2)L.polygon(buildSectorPoly(origin,maxR*0.75,az,bw,36),{color:'#eab308',weight:1,fillColor:'#eab308',fillOpacity:opBoost*0.85}).addTo(waveLayer);
-  if(barLvl>=4)L.polygon(buildSectorPoly(origin,maxR*0.4,az,bw,36),{color:'#22c55e',weight:1.5,fillColor:'#22c55e',fillOpacity:opBoost*1.2}).addTo(waveLayer);
 
-  // Jumlah riak wavefront sesuai jumlah bar sinyal yang tertangkap (1-5 riak)
-  for(let i=1;i<=barLvl;i++){
-    let ratio=(i/barLvl)*1.2;
-    let arc=buildSectorPoly(origin,maxR*ratio,az,bw,28).slice(1);
-    L.polyline(arc,{color:coreColor,weight:1.3,opacity:0.65,dashArray:'4,4'}).addTo(waveLayer);
-  }
-
-  if(bw<300){
-    L.polygon(buildSectorPoly(origin,maxR*0.22,(az+180)%360,60,16),{color:coreColor,weight:1,fillColor:coreColor,fillOpacity:0.18}).addTo(waveLayer);
+  if(wStyle==='circle'){
+    // Mode Lingkaran Konsentris (Kontur Radar Tegas)
+    L.circle(origin,{color:'#ef4444',weight:1.5,fillColor:'#ef4444',fillOpacity:0.14,radius:maxR*1.2}).addTo(waveLayer);
+    L.circle(origin,{color:'#eab308',weight:1.5,fillColor:'#eab308',fillOpacity:0.22,radius:maxR*0.75}).addTo(waveLayer);
+    L.circle(origin,{color:'#22c55e',weight:2,fillColor:'#22c55e',fillOpacity:0.32,radius:maxR*0.38}).addTo(waveLayer);
+    for(let i=1;i<=barLvl;i++){
+      L.circle(origin,{color:coreColor,weight:1,fill:false,opacity:0.65,dashArray:'4,4',radius:maxR*(i/barLvl)*1.2}).addTo(waveLayer);
+    }
+  }else{
+    // Mode NetSpot (Heatmap Gradasi Halus Multi-Layer tanpa garis tepi kaku)
+    let steps=12;
+    for(let i=steps;i>=1;i--){
+      let ratio=i/steps;
+      let r=maxR*1.25*ratio;
+      let col=ratio<=0.35?'#22c55e':(ratio<=0.7?'#eab308':'#ef4444');
+      let poly=bw>=350?null:buildSectorPoly(origin,r,az,bw,36);
+      if(poly){
+        L.polygon(poly,{stroke:false,fillColor:col,fillOpacity:0.085}).addTo(waveLayer);
+      }else{
+        L.circle(origin,{stroke:false,fillColor:col,fillOpacity:0.085,radius:r}).addTo(waveLayer);
+      }
+    }
+    if(bw<300){
+      L.polygon(buildSectorPoly(origin,maxR*0.25,(az+180)%360,60,16),{stroke:false,fillColor:coreColor,fillOpacity:0.16}).addTo(waveLayer);
+    }
   }
 }
 
