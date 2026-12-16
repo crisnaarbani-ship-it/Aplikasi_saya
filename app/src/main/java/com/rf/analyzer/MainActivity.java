@@ -110,12 +110,17 @@ public class MainActivity extends Activity {
                     p.setFakeBoldText(false);
                     cv.drawText("RF SIGNAL ANALYZER PRO  -  FIELD ENGINEERING REPORT", 105, 78, p);
 
-                    // Isi Teks Laporan Terstruktur
+                    // Isi Teks Laporan Terstruktur (Bagian I - V)
                     int y = 122;
-                    for (String line : content.split("\n")) {
-                        if (y > 800) break;
-                        if (line.startsWith("I.") || line.startsWith("II.") || line.startsWith("III.") || line.startsWith("IV.")) {
-                            y += 8;
+                    String tglSurvei = "";
+                    String[] lines = content.split("\n");
+                    for (int i = 0; i != lines.length; i++) {
+                        String line = lines[i];
+                        if (line.startsWith("Dicetak pada:")) tglSurvei = line.replace("Dicetak pada: ", "");
+                        if (line.startsWith("Teknisi") || line.startsWith("---")) continue;
+                        if (y > 700) break;
+                        if (line.startsWith("I.") || line.startsWith("II.") || line.startsWith("III.") || line.startsWith("IV.") || line.startsWith("V.")) {
+                            y += 10;
                             p.setColor(0xFF0284C7);
                             p.setTextSize(11);
                             p.setFakeBoldText(true);
@@ -123,18 +128,26 @@ public class MainActivity extends Activity {
                             y += 4;
                             cv.drawLine(35, y, 560, y, p);
                             y += 14;
-                        } else if (line.startsWith("---")) {
-                            p.setColor(0xFFCBD5E1);
-                            cv.drawLine(35, y - 4, 560, y - 4, p);
-                            y += 8;
                         } else {
                             p.setColor(0xFF1E293B);
                             p.setTextSize(9.5f);
-                            p.setFakeBoldText(line.startsWith("Teknisi"));
+                            p.setFakeBoldText(false);
                             cv.drawText(line, 38, y, p);
                             y += 14;
                         }
                     }
+
+                    // Kolom Tanda Tangan Resmi di Pojok Kanan Paling Bawah Halaman
+                    p.setColor(0xFF94A3B8);
+                    cv.drawLine(35, 718, 560, 718, p);
+                    p.setColor(0xFF1E293B);
+                    p.setTextSize(9.5f);
+                    p.setFakeBoldText(false);
+                    cv.drawText("Seruyan, " + tglSurvei, 360, 738, p);
+                    cv.drawText("Mengetahui / Teknisi Lapangan,", 360, 753, p);
+                    p.setFakeBoldText(true);
+                    cv.drawText("( ___________________________ )", 360, 805, p);
+
                     doc.finishPage(page);
                     java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
                     doc.writeTo(baos);
