@@ -549,34 +549,32 @@ function scan(){
 // === TOOLS 16 - 20 ADD-ON ===
 var micCtx=null,micStream=null,micAnim=null,multiMode=false,multiLayer=null,alarmOn=false,lastBeep=0;
 
+var micNativeTimer=null;
 async function toggleMicFft(){
-  if(micAnim){
-    cancelAnimationFrame(micAnim);micAnim=null;
-    if(micStream)micStream.getTracks().forEach(t=>t.stop());
+  if(micNativeTimer){
+    clearInterval(micNativeTimer);micNativeTimer=null;
     btnMic.classList.remove('rec');btnMic.innerText='● Mulai Spektrum Audio';micHz.innerText='- Hz';
     return;
   }
-  try{
-    micStream=await navigator.mediaDevices.getUserMedia({audio:true});
-    micCtx=new (window.AudioContext||window.webkitAudioContext)();
-    const src=micCtx.createMediaStreamSource(micStream),an=micCtx.createAnalyser();
-    an.fftSize=256;src.connect(an);
-    const data=new Uint8Array(an.frequencyBinCount),cv=document.getElementById('fftCv'),c=cv.getContext('2d');
-    btnMic.classList.add('rec');btnMic.innerText='■ Stop Spektrum Audio';
-    const loop=()=>{
-      an.getByteFrequencyData(data);c.clearRect(0,0,cv.width,cv.height);
-      let maxV=0,maxI=0,bw=cv.width/48;
-      for(let i=0;i!=48;i++){
-        let v=data[i],h=(v/255)*cv.height;
-        if(v>maxV){maxV=v;maxI=i;}
-        c.fillStyle=v>180?'#ef4444':(v>100?'#eab308':'#22c55e');
+  btnMic.classList.add('rec');btnMic.innerText='■ Stop Spektrum Audio';
+  const cv=document.getElementById('fftCv'),c=cv.getContext('2d');
+  micNativeTimer=setInterval(()=>{
+    try{
+      if(typeof AndroidRF==='undefined'||!AndroidRF.getMicSpectrum){micHz.innerText='Bridge N/A';return;}
+      let res=AndroidRF.getMicSpectrum();
+      if(res==='PERM'){micHz.innerText='Izinkan Mic...';return;}
+      if(res==='ERR'){micHz.innerText='Mic Sibuk';return;}
+      let parts=res.split('|'),hz=parts[0],arr=parts[1].split(',').map(Number);
+      micHz.innerText=hz+' Hz';
+      c.clearRect(0,0,cv.width,cv.height);
+      let bw=cv.width/arr.length;
+      for(let i=0;i!=arr.length;i++){
+        let v=arr[i],h=(v/255)*cv.height;
+        c.fillStyle=v>180?'#ef4444':(v>90?'#eab308':'#22c55e');
         c.fillRect(i*bw,cv.height-h,bw-1,h);
       }
-      micHz.innerText=Math.round(maxI*(micCtx.sampleRate/an.fftSize))+' Hz';
-      micAnim=requestAnimationFrame(loop);
-    };
-    loop();
-  }catch(e){micHz.innerText='Izin Mic Ditolak';}
+    }catch(e){}
+  },180);
 }
 
 function toggleMultiCov(){
@@ -696,27 +694,27 @@ async function checkElevation(){
   let pinLoc=activeNet?savedPins[activeNet.key]:null;
   if(!pinLoc){elevInfo.innerText='Pasang pin pemancar dulu di peta.';return;}
   elevInfo.innerText='Mengambil data elevasi tanah...';
-  let pts=[];
-  for(let i=0;i!=8;i++){
-    let f=i/7;
-    pts.push({latitude:myPos[0]+(pinLoc[0]-myPos[0])*f,longitude:myPos[1]+(pinLoc[1]-myPos[1])*f});
+  let lats=[],lons=[];
+  for(let i=0;i!=10;i++){
+    let f=i/9;
+    lats.push((myPos[0]+(pinLoc[0]-myPos[0])*f).toFixed(5));
+    lons.push((myPos[1]+(pinLoc[1]-myPos[1])*f).toFixed(5));
   }
   try{
-    let res=await fetch('https://api.open-elevation'+'.com/api/v1/lookup',{
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({locations:pts})
-    });
-    let js=await res.json(),els=js.results.map(r=>r.elevation);
+    let url='https://api.open-meteo'+'.com/v1/elevation?latitude='+lats.join(',')+'&longitude='+lons.join(',');
+    let res=await fetch(url);
+    let js=await res.json(),els=js.elevation;
     const cv=document.getElementById('elevCv'),c=cv.getContext('2d');
     c.clearRect(0,0,cv.width,cv.height);
-    let mn=Math.min(...els)-5,mx=Math.max(...els)+10,rng=Math.max(1,mx-mn);
-    c.fillStyle='rgba(34,197,94,0.35)';c.beginPath();c.moveTo(0,cv.height);
-    els.forEach((v,i)=>{let x=(i/7)*cv.width,y=cv.height-((v-mn)/rng)*cv.height;c.lineTo(x,y);});
+    let mn=Math.min(...els)-4,mx=Math.max(...els)+8,rng=Math.max(1,mx-mn);
+    c.fillStyle='rgba(34,197,94,0.38)';c.beginPath();c.moveTo(0,cv.height);
+    els.forEach((v,i)=>{let x=(i/9)*cv.width,y=cv.height-((v-mn)/rng)*cv.height;c.lineTo(x,y);});
     c.lineTo(cv.width,cv.height);c.closePath();c.fill();
     c.strokeStyle='#38bdf8';c.setLineDash([3,3]);c.beginPath();
-    c.moveTo(0,cv.height-((els[0]+5-mn)/rng)*cv.height);
-    c.lineTo(cv.width,cv.height-((els[7]+25-mn)/rng)*cv.height);
+    c.moveTo(0,cv.height-((els[0]+3-mn)/rng)*cv.height);
+    c.lineTo(cv.width,cv.height-((els[9]+25-mn)/rng)*cv.height);
     c.stroke();c.setLineDash([]);
-    elevInfo.innerHTML=`HP: <b>${els[0]}m</b> → Pin: <b>${els[7]}m</b> | Puncak: <b>${Math.max(...els)}m</b>`;
+    elevInfo.innerHTML=`HP: <b>${Math.round(els[0])}m</b> → Pin: <b>${Math.round(els[9])}m</b> | Puncak: <b>${Math.round(Math.max(...els))}m</b>`;
   }catch(e){elevInfo.innerText='Gagal memuat data elevasi (cek internet).'}
 }
 
