@@ -33,9 +33,29 @@
   .bottom-bar{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(15,23,42,.92);border:1px solid #38bdf8;padding:4px 8px;border-radius:5px;font-size:10px;z-index:1000;display:flex;justify-content:space-between;align-items:center;gap:6px}
   .btn-act{background:#0284c7;color:#fff;border:none;padding:4px 7px;border-radius:4px;font-size:9.5px;font-weight:700;cursor:pointer;white-space:nowrap}
   .btn-act.active{background:#16a34a}
+
+  #splash{position:fixed;inset:0;background:radial-gradient(circle at center,#0f172a 0%,#020617 100%);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s ease}
+  .radar-ring{position:relative;width:110px;height:110px;border-radius:50%;border:2px solid rgba(56,189,248,.3);display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px rgba(56,189,248,.2)}
+  .radar-ring::before{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px dashed #22c55e;animation:spin 4s linear infinite}
+  .radar-ring::after{content:'';position:absolute;inset:8px;border-radius:50%;border:2px solid transparent;border-top-color:#38bdf8;border-bottom-color:#4ade80;animation:spin 1.8s linear infinite reverse}
+  .hplus-logo{font-size:34px;font-weight:900;letter-spacing:1px;background:linear-gradient(135deg,#38bdf8,#4ade80);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 0 20px rgba(74,222,128,.35)}
+  .prog-bar{width:200px;height:4px;background:#1e293b;border-radius:4px;overflow:hidden;margin-top:16px}
+  .prog-fill{height:100%;width:0%;background:linear-gradient(90deg,#0284c7,#22c55e);animation:loadfill 2.2s ease-out forwards}
+  @keyframes spin{100%{transform:rotate(360deg)}}
+  @keyframes loadfill{0%{width:0%}60%{width:75%}100%{width:100%}}
+
 </style>
 </head>
 <body>
+
+<div id="splash">
+  <div class="radar-ring"><div class="hplus-logo">H+</div></div>
+  <div style="margin-top:14px;font-size:13px;font-weight:800;letter-spacing:2px;color:#e2e8f0">RF SIGNAL ANALYZER PRO</div>
+  <div style="margin-top:4px;font-size:10px;color:#38bdf8">Kalibrasi Modem Seluler · Wi-Fi · GPS Satelit...</div>
+  <div class="prog-bar"><div class="prog-fill"></div></div>
+</div>
+<script>setTimeout(()=>{const s=document.getElementById('splash');if(s){s.style.opacity='0';setTimeout(()=>s.remove(),500)}},2300);</script>
+
 <div class="side">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
     <b style="color:#38bdf8;font-size:11.5px">RF ANALYZER PRO</b>
