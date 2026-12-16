@@ -82,24 +82,68 @@ public class MainActivity extends Activity {
             try {
                 byte[] outBytes;
                 String mime;
-                if (fileName.endsWith(".docx")) {
-                    mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                if (fileName.endsWith(".pdf")) {
+                    mime = "application/pdf";
+                    android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
+                    android.graphics.pdf.PdfDocument.PageInfo info = new android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, 1).create();
+                    android.graphics.pdf.PdfDocument.Page page = doc.startPage(info);
+                    android.graphics.Canvas cv = page.getCanvas();
+                    android.graphics.Paint p = new android.graphics.Paint();
+
+                    // Header Kotak Gelap & Logo H+
+                    p.setColor(0xFF0F172A);
+                    cv.drawRect(30, 30, 565, 95, p);
+                    p.setColor(0xFF0284C7);
+                    cv.drawRoundRect(42, 40, 92, 85, 8, 8, p);
+                    p.setColor(0xFF4ADE80);
+                    p.setTextSize(20);
+                    p.setFakeBoldText(true);
+                    cv.drawText("H+", 53, 70, p);
+
+                    // Judul Kop Laporan
+                    p.setColor(0xFFFFFFFF);
+                    p.setTextSize(14);
+                    cv.drawText("LAPORAN SURVEI TEKNIS JARINGAN & SINYAL RF", 105, 60, p);
+                    p.setColor(0xFF38BDF8);
+                    p.setTextSize(10);
+                    p.setFakeBoldText(false);
+                    cv.drawText("RF SIGNAL ANALYZER PRO  -  FIELD ENGINEERING REPORT", 105, 78, p);
+
+                    // Isi Teks Laporan Terstruktur
+                    int y = 122;
+                    for (String line : content.split("\n")) {
+                        if (y > 800) break;
+                        if (line.startsWith("I.") || line.startsWith("II.") || line.startsWith("III.") || line.startsWith("IV.")) {
+                            y += 8;
+                            p.setColor(0xFF0284C7);
+                            p.setTextSize(11);
+                            p.setFakeBoldText(true);
+                            cv.drawText(line, 35, y, p);
+                            y += 4;
+                            cv.drawLine(35, y, 560, y, p);
+                            y += 14;
+                        } else if (line.startsWith("---")) {
+                            p.setColor(0xFFCBD5E1);
+                            cv.drawLine(35, y - 4, 560, y - 4, p);
+                            y += 8;
+                        } else {
+                            p.setColor(0xFF1E293B);
+                            p.setTextSize(9.5f);
+                            p.setFakeBoldText(line.startsWith("Teknisi"));
+                            cv.drawText(line, 38, y, p);
+                            y += 14;
+                        }
+                    }
+                    doc.finishPage(page);
                     java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
-                    java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(baos);
-                    String ct = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/></Types>";
-                    String rels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>";
-                    zos.putNextEntry(new java.util.zip.ZipEntry("[Content_Types].xml"));
-                    zos.write(ct.getBytes("UTF-8")); zos.closeEntry();
-                    zos.putNextEntry(new java.util.zip.ZipEntry("_rels/.rels"));
-                    zos.write(rels.getBytes("UTF-8")); zos.closeEntry();
-                    zos.putNextEntry(new java.util.zip.ZipEntry("word/document.xml"));
-                    zos.write(content.getBytes("UTF-8")); zos.closeEntry();
-                    zos.close();
+                    doc.writeTo(baos);
+                    doc.close();
                     outBytes = baos.toByteArray();
                 } else {
                     mime = "text/csv";
                     outBytes = content.getBytes("UTF-8");
                 }
+
                 if (Build.VERSION.SDK_INT >= 29) {
                     android.content.ContentValues cv = new android.content.ContentValues();
                     cv.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName);
