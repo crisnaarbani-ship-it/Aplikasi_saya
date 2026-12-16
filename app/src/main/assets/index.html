@@ -496,9 +496,10 @@ function genReport(){
   var L=[];
   L.push('Dicetak pada: '+tgl);
   L.push('I. RINGKASAN LOKASI & KUALITAS KONEKSI');
-  L.push('Koordinat GPS HP     : '+myPos[0].toFixed(6)+', '+myPos[1].toFixed(6));
-  L.push('Latensi & Kecepatan  : '+pingVal.innerText+'  |  '+lastSpeedMbps+' Mbps');
-  L.push('Parameter Antena     : Tx '+txP.value+' dBm | Freq '+frM.value+' MHz | Azimuth '+azM.value+' deg');
+  L.push('Koordinat GPS HP     : '+myPos[0].toFixed(6)+', '+myPos[1].toFixed(6)+' (Elevasi: '+gps.innerText.split('(')[1]);
+  L.push('Latensi & Kecepatan  : '+pingVal.innerText+'  |  Throughput: '+lastSpeedMbps+' Mbps');
+  L.push('Parameter Antena     : Tx '+txP.value+' dBm | Freq '+frM.value+' MHz | Azimuth '+azM.value+' deg | Beam '+bwM.value+' deg');
+  L.push('Pemancar Terpilih    : '+(activeNet?activeNet.title+' ('+activeNet.dbm+' dBm, '+activeNet.bars+'/5 Bar)':'Belum dipilih'));
   L.push('II. HASIL PEMINDAIAN BTS SELULER');
   var cells=lastScanData.cell||[];
   if(cells.length===0)L.push('- Tidak ada data BTS seluler');
@@ -506,13 +507,16 @@ function genReport(){
   L.push('III. HASIL PEMINDAIAN JARINGAN WI-FI');
   var wifis=lastScanData.wifi||[];
   if(wifis.length===0)L.push('- Tidak ada data Wi-Fi');
-  else wifis.forEach(function(w,i){L.push((i+1)+'. '+w.ssid+' ('+w.bssid+') | '+w.freq+' MHz | '+w.rssi+' dBm (~'+w.dist+'m)');});
+  else wifis.forEach(function(w,i){L.push((i+1)+'. '+w.ssid+' ('+w.bssid+') | '+w.freq+' MHz | '+w.rssi+' dBm (~'+w.dist+'m)'+(w.connected?' [TERHUBUNG '+w.speed+'Mbps]':''));});
   L.push('IV. KOORDINAT PIN PEMANCAR DI PETA');
   var pks=Object.keys(savedPins);
   if(pks.length===0)L.push('- Belum ada pin dipasang di peta');
   else pks.forEach(function(k,i){var d=map?map.distance(myPos,savedPins[k]).toFixed(1):'-';L.push((i+1)+'. '+k+' -> '+savedPins[k][0].toFixed(6)+', '+savedPins[k][1].toFixed(6)+' (Jarak: '+d+' m)');});
-  L.push('------------------------------------------------------------------------');
-  L.push('Teknisi Lapangan : ____________________________________');
+  L.push('V. ANALISIS TEKNIS & STATISTIK LAPANGAN');
+  L.push('Kualitas SINR        : '+sinrVal.innerText+' | '+bestCh.innerText);
+  L.push('Kalkulasi Path Loss  : '+fsplInfo.innerText.replace(/<[^>]*>/g,' ').replace(/\s+/g,' '));
+  L.push('Zona Fresnel & LoS   : '+fresnelInfo.innerText.replace(/<[^>]*>/g,' ').replace(/\s+/g,' '));
+  L.push('Statistik Survei     : Drive Test '+driveLogs.length+' Titik | Handover BTS '+hoCount+'x | Area Ukur '+areaVal.innerText);
   var fname='Laporan_Survei_RF_'+Date.now()+'.pdf';
   if(typeof AndroidRF!=='undefined'&&AndroidRF.saveFile){
     var res=AndroidRF.saveFile(fname,L.join('\n'));
