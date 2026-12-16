@@ -225,40 +225,6 @@
         <button class="btn-m" style="flex:1" onclick="gotoManualCoord(true)">Pasang Pin</button>
       </div>
     </div>
-
-    <div class="tool-card">
-      <div class="tool-title"><span>21. Peta Offline Cache</span><span id="cacheCnt" style="color:#4ade80">0 Ubin</span></div>
-      <div style="display:flex;gap:4px">
-        <button id="btnCache" class="btn-m" style="flex:1" onclick="cacheMapArea()">Simpan Area Peta</button>
-        <button class="btn-m dark" onclick="clearMapCache()">Hapus</button>
-      </div>
-      <div id="cacheInfo" style="color:#94a3b8;font-size:9px;margin-top:3px">Simpan peta sekitar sebelum ke area tanpa sinyal.</div>
-    </div>
-
-    <div class="tool-card">
-      <div class="tool-title"><span>22. Profil Elevasi Tanah</span><button class="btn-m dark" style="padding:1px 5px;font-size:8.5px" onclick="checkElevation()">Cek LoS</button></div>
-      <canvas id="elevCv" width="215" height="38" style="width:100%;height:38px;background:#0b1120;border-radius:3px;display:block"></canvas>
-      <div id="elevInfo" style="color:#cbd5e1;font-size:9px;margin-top:3px">Pasang pin di peta lalu tekan Cek LoS.</div>
-    </div>
-
-    <div class="tool-card">
-      <div class="tool-title"><span>23. Log Handover BTS</span><span id="hoCnt" style="color:#4ade80">0x</span></div>
-      <div id="hoLog" style="color:#cbd5e1;font-size:9px;max-height:48px;overflow-y:auto;line-height:1.35">Memantau perpindahan seluler aktif...</div>
-    </div>
-
-    <div class="tool-card">
-      <div class="tool-title"><span>24. Ukur Jalur & Luas Area</span><span id="areaVal" style="color:#4ade80">0 m</span></div>
-      <div style="display:flex;gap:4px">
-        <button id="btnMeas" class="btn-m" style="flex:1" onclick="toggleMeasure()">Mulai Ukur</button>
-        <button class="btn-m dark" onclick="resetMeasure()">Reset</button>
-      </div>
-      <div id="measInfo" style="color:#94a3b8;font-size:9px;margin-top:3px">Ketuk titik-titik di peta untuk hitung panjang & luas.</div>
-    </div>
-
-    <div class="tool-card">
-      <div class="tool-title"><span>25. Mode Hemat Baterai</span><span id="batState" style="color:#94a3b8">OFF</span></div>
-      <button id="btnBat" class="btn-m dark" style="width:100%" onclick="toggleBatterySaver()">Mode Hemat Baterai: OFF</button>
-    </div>
   </div>
 </div>
 <div class="main">
@@ -414,124 +380,32 @@ async function runSpeedTest(){btnSpd.innerHTML='<span>Mengukur...</span>';spdInf
 function scanLan(){let connW=(lastScanData.wifi||[]).find(w=>w.connected),connC=(lastScanData.cell||[]).find(c=>c.connected),netType=navigator.connection?(navigator.connection.effectiveType||'4G').toUpperCase():'AKTIF';lanInfo.innerHTML=`Status: <b>${navigator.onLine?'ONLINE ('+netType+')':'OFFLINE'}</b><br>${connW?'Wi-Fi: <b>'+connW.ssid+'</b> ('+connW.speed+'M · '+connW.rssi+'dBm)':'Wi-Fi: Tidak tersambung'}<br>${connC?'Seluler: <b>'+connC.op+' ['+connC.type+']</b> ('+connC.dbm+'dBm)':'Seluler: Standby'}`}
 function calcPtp(){let d=+ptpKm.value,f=+frM.value;vPtp.innerText=d+' km';let bulge=((d*d)/(8*6371*1.333)*1000).toFixed(1),f1=(8.656*Math.sqrt(d/(f/1000))).toFixed(1),minH=(parseFloat(bulge)+parseFloat(f1)*0.6).toFixed(1);ptpInfo.innerHTML=`Lengkung Bumi: <b>${bulge} m</b> | Fresnel: <b>${f1} m</b><br>Tiang Min. A & B: <b style="color:#4ade80">${minH} m</b>`}
 function buildReportText(){let lines=['=== LAPORAN SURVEI RF SIGNAL ANALYZER PRO ===','Waktu Survei : '+new Date().toLocaleString(),`Koordinat HP : ${myPos[0].toFixed(6)}, ${myPos[1].toFixed(6)}`,`Ping / Speed : ${pingVal.innerText} | ${lastSpeedMbps} Mbps`,'--------------------------------------------','PEMANCAR TERDETEKSI:'];(lastScanData.cell||[]).forEach(c=>lines.push(`- [BTS ${c.type}] PCI ${c.id} (${c.op}): ${c.dbm} dBm (~${c.dist}m)`));(lastScanData.wifi||[]).forEach(w=>lines.push(`- [Wi-Fi] ${w.ssid} (${w.freq}MHz): ${w.rssi} dBm (~${w.dist}m)`));lines.push('--------------------------------------------','PIN TERPASANG DI PETA:');Object.keys(savedPins).forEach(k=>{let p=savedPins[k],d=map?map.distance(myPos,p).toFixed(1):'-';lines.push(`- ${k}: ${p[0].toFixed(6)}, ${p[1].toFixed(6)} (Jarak: ${d} m)`)});return lines.join('\n')}
-function escXml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-
 function genReport(){
-  let tgl=new Date().toLocaleString('id-ID');
-  let gpsTxt=`${myPos[0].toFixed(6)}, ${myPos[1].toFixed(6)}`;
-  let pingTxt=document.getElementById('pingVal')?pingVal.innerText:'-';
-  let spdTxt=lastSpeedMbps+' Mbps';
-
-  let cellRows=(lastScanData.cell||[]).map((c,i)=>`
-    <tr>
-      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${i+1}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px">BTS ${escXml(c.type)} (PCI ${escXml(c.id)})</td>
-      <td style="border:1px solid #cbd5e1;padding:6px">${escXml(c.op)}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center"><b>${c.dbm} dBm</b></td>
-      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">~${c.dist} m</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${c.connected?'TERHUBUNG':'Terdeteksi'}</td>
-    </tr>`).join('') || '<tr><td colspan="6" style="border:1px solid #cbd5e1;padding:6px;text-align:center">Tidak ada data seluler</td></tr>';
-
-  let wifiRows=(lastScanData.wifi||[]).map((w,i)=>`
-    <tr>
-      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${i+1}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px">${escXml(w.ssid)}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${escXml(w.bssid)}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${w.freq} MHz</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center"><b>${w.rssi} dBm</b></td>
-      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">~${w.dist} m</td>
-    </tr>`).join('') || '<tr><td colspan="6" style="border:1px solid #cbd5e1;padding:6px;text-align:center">Tidak ada data Wi-Fi</td></tr>';
-
-  let pinKeys=Object.keys(savedPins);
-  let pinRows=pinKeys.map((k,i)=>{
-    let pt=savedPins[k],d=map?map.distance(myPos,pt).toFixed(1):'-';
-    return `<tr>
-      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${i+1}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px">${escXml(k)}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${pt[0].toFixed(6)}, ${pt[1].toFixed(6)}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center"><b>${d} m</b></td>
-    </tr>`;
-  }).join('') || '<tr><td colspan="4" style="border:1px solid #cbd5e1;padding:6px;text-align:center">Belum ada pin dipasang di peta</td></tr>';
-
-  let docHtml=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://w3.org">
-  <head><meta charset="utf-8"><title>Laporan Survei RF</title>
-  <style>
-    body{font-family:Calibri,Arial,sans-serif;color:#1e293b;font-size:11pt;margin:20px}
-    h2{color:#0f172a;border-bottom:2px solid #0284c7;padding-bottom:4px;font-size:13pt;margin-top:18px}
-    table{width:100%;border-collapse:collapse;margin-top:8px;font-size:10pt}
-    th{background:#0f172a;color:#ffffff;border:1px solid #0f172a;padding:7px;text-align:center}
-  
-  #splash{position:fixed;inset:0;background:radial-gradient(circle at center,#0f172a 0%,#020617 100%);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s ease}
-  .radar-ring{position:relative;width:105px;height:105px;border-radius:50%;border:2px solid rgba(56,189,248,.3);display:flex;align-items:center;justify-content:center;box-shadow:0 0 28px rgba(56,189,248,.25)}
-  .radar-ring::before{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px dashed #22c55e;animation:spin 4s linear infinite}
-  .radar-ring::after{content:'';position:absolute;inset:8px;border-radius:50%;border:2px solid transparent;border-top-color:#38bdf8;border-bottom-color:#4ade80;animation:spin 1.8s linear infinite reverse}
-  .hplus-logo{font-size:32px;font-weight:900;letter-spacing:1px;background:linear-gradient(135deg,#38bdf8,#4ade80);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-  .prog-bar{width:190px;height:4px;background:#1e293b;border-radius:4px;overflow:hidden;margin-top:14px}
-  .prog-fill{height:100%;width:0%;background:linear-gradient(90deg,#0284c7,#22c55e);animation:loadfill 2.1s ease-out forwards}
-  @keyframes spin{100%{transform:rotate(360deg)}}
-  @keyframes loadfill{0%{width:0%}65%{width:78%}100%{width:100%}}
-
-</style></head><body>
-
-<div id="splash">
-  <div class="radar-ring"><div class="hplus-logo">H+</div></div>
-  <div style="margin-top:12px;font-size:13px;font-weight:800;letter-spacing:2px;color:#e2e8f0">RF SIGNAL ANALYZER PRO</div>
-  <div style="margin-top:4px;font-size:10px;color:#38bdf8">Inisialisasi Sensor RF · GPS · Peta Offline...</div>
-  <div class="prog-bar"><div class="prog-fill"></div></div>
-</div>
-<script>setTimeout(()=>{const s=document.getElementById('splash');if(s){s.style.opacity='0';setTimeout(()=>s.remove(),500)}},2200);</script>
-
-  <table style="width:100%;border-bottom:3px solid #0284c7;margin-bottom:16px">
-    <tr>
-      <td style="width:64px;padding:6px;vertical-align:middle">
-        <div style="width:54px;height:54px;background:#0f172a;border-radius:10px;text-align:center;line-height:54px;color:#4ade80;font-weight:bold;font-size:18pt;border:2px solid #38bdf8">H+</div>
-      </td>
-      <td style="padding:6px;vertical-align:middle">
-        <div style="font-size:16pt;font-weight:bold;color:#0f172a">LAPORAN SURVEI TEKNIS JARINGAN &amp; SINYAL RF</div>
-        <div style="font-size:10pt;color:#0284c7;font-weight:bold">RF SIGNAL ANALYZER PRO — FIELD ENGINEERING REPORT</div>
-        <div style="font-size:9pt;color:#64748b">Dicetak otomatis pada: ${escXml(tgl)}</div>
-      </td>
-    </tr>
-  </table>
-
-  <h2>I. RINGKASAN LOKASI &amp; KUALITAS KONEKSI</h2>
-  <table>
-    <tr><td style="border:1px solid #cbd5e1;padding:6px;width:35%;background:#f1f5f9"><b>Koordinat GPS Perangkat</b></td><td style="border:1px solid #cbd5e1;padding:6px">${gpsTxt}</td></tr>
-    <tr><td style="border:1px solid #cbd5e1;padding:6px;background:#f1f5f9"><b>Latensi (Ping) / Throughput</b></td><td style="border:1px solid #cbd5e1;padding:6px">${escXml(pingTxt)} &nbsp;|&nbsp; ${escXml(spdTxt)}</td></tr>
-    <tr><td style="border:1px solid #cbd5e1;padding:6px;background:#f1f5f9"><b>Parameter Antena Simulasi</b></td><td style="border:1px solid #cbd5e1;padding:6px">Tx Power: ${txP.value} dBm | Frekuensi: ${frM.value} MHz | Azimuth: ${azM.value}&deg;</td></tr>
-  </table>
-
-  <h2>II. HASIL PEMINDAIAN BTS SELULER</h2>
-  <table>
-    <tr><th>No</th><th>Jenis &amp; PCI BTS</th><th>Operator</th><th>Kekuatan Sinyal</th><th>Est. Jarak</th><th>Status</th></tr>
-    ${cellRows}
-  </table>
-
-  <h2>III. HASIL PEMINDAIAN JARINGAN WI-FI LOKAL</h2>
-  <table>
-    <tr><th>No</th><th>Nama SSID</th><th>MAC / BSSID</th><th>Frekuensi</th><th>RSSI</th><th>Est. Jarak</th></tr>
-    ${wifiRows}
-  </table>
-
-  <h2>IV. DATA KOORDINAT PIN PEMANCAR DI PETA</h2>
-  <table>
-    <tr><th>No</th><th>Identitas Pemancar</th><th>Koordinat Pin (Lat, Lon)</th><th>Jarak dari HP</th></tr>
-    ${pinRows}
-  </table>
-
-  <div style="margin-top:28px;text-align:right;font-size:10pt">
-    <div>Mengetahui / Teknisi Lapangan,</div>
-    <br><br><br>
-    <div><b>( ________________________ )</b></div>
-  </div>
-  </body></html>`;
-
-  let blob=new Blob(['﻿',docHtml],{type:'application/msword'});
-  let a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='Laporan_Survei_RF_Pro.doc';
-  a.click();
-  repInfo.innerText='Laporan resmi Laporan_Survei_RF_Pro.docx berhasil diunduh.';
+  var tgl=new Date().toLocaleString('id-ID');
+  var h='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt}table{width:100%;border-collapse:collapse;margin-top:8px}th{background:#0f172a;color:#fff;padding:6px;border:1px solid #0f172a}td{padding:6px;border:1px solid #cbd5e1}</style></head><body>';
+  h+='<table style="border-bottom:3px solid #0284c7"><tr><td style="width:56px;border:none"><div style="width:48px;height:48px;background:#0f172a;color:#4ade80;font-weight:bold;font-size:16pt;text-align:center;line-height:48px;border-radius:8px">H+</div></td>';
+  h+='<td style="border:none"><b style="font-size:15pt">LAPORAN SURVEI TEKNIS JARINGAN &amp; SINYAL RF</b><br><span style="color:#0284c7;font-size:10pt">RF SIGNAL ANALYZER PRO &bull; '+tgl+'</span></td></tr></table>';
+  h+='<h3>I. LOKASI &amp; KUALITAS KONEKSI</h3><table><tr><td><b>Koordinat GPS HP</b></td><td>'+myPos[0].toFixed(6)+', '+myPos[1].toFixed(6)+'</td></tr>';
+  h+='<tr><td><b>Ping / Throughput</b></td><td>'+pingVal.innerText+' | '+lastSpeedMbps+' Mbps</td></tr>';
+  h+='<tr><td><b>Parameter Antena</b></td><td>Tx: '+txP.value+' dBm | Freq: '+frM.value+' MHz | Azimuth: '+azM.value+'&deg;</td></tr></table>';
+  h+='<h3>II. PEMINDAIAN BTS SELULER</h3><table><tr><th>Jenis &amp; PCI</th><th>Operator</th><th>Sinyal</th><th>Est. Jarak</th><th>Status</th></tr>';
+  var cells=lastScanData.cell||[];
+  if(cells.length===0)h+='<tr><td colspan="5">Tidak ada data</td></tr>';
+  else cells.forEach(function(c){h+='<tr><td>BTS '+c.type+' ('+c.id+')</td><td>'+c.op+'</td><td>'+c.dbm+' dBm</td><td>~'+c.dist+' m</td><td>'+(c.connected?'TERHUBUNG':'Terdeteksi')+'</td></tr>';});
+  h+='</table><h3>III. PEMINDAIAN WI-FI LOKAL</h3><table><tr><th>SSID</th><th>BSSID</th><th>Frekuensi</th><th>RSSI</th><th>Est. Jarak</th></tr>';
+  var wifis=lastScanData.wifi||[];
+  if(wifis.length===0)h+='<tr><td colspan="5">Tidak ada data</td></tr>';
+  else wifis.forEach(function(w){h+='<tr><td>'+w.ssid+'</td><td>'+w.bssid+'</td><td>'+w.freq+' MHz</td><td>'+w.rssi+' dBm</td><td>~'+w.dist+' m</td></tr>';});
+  h+='</table><h3>IV. PIN PEMANCAR DI PETA</h3><table><tr><th>Pemancar</th><th>Koordinat Pin</th><th>Jarak dari HP</th></tr>';
+  var pks=Object.keys(savedPins);
+  if(pks.length===0)h+='<tr><td colspan="3">Belum ada pin</td></tr>';
+  else pks.forEach(function(k){var dist=map?map.distance(myPos,savedPins[k]).toFixed(1):'-';h+='<tr><td>'+k+'</td><td>'+savedPins[k][0].toFixed(6)+', '+savedPins[k][1].toFixed(6)+'</td><td>'+dist+' m</td></tr>';});
+  h+='</table></body></html>';
+  var fname='Laporan_Survei_RF_'+Date.now()+'.doc';
+  if(typeof AndroidRF!=='undefined'&&AndroidRF.saveFile){
+    var res=AndroidRF.saveFile(fname,'\ufeff'+h);
+    repInfo.innerText=res.indexOf('ERR:')===0?res:'Tersimpan: '+res;
+  }
 }
 function copyReport(){navigator.clipboard.writeText(buildReportText());repInfo.innerText='Ringkasan laporan disalin ke clipboard!'}
 function placePin(net,latlng){
@@ -589,32 +463,34 @@ function scan(){
 // === TOOLS 16 - 20 ADD-ON ===
 var micCtx=null,micStream=null,micAnim=null,multiMode=false,multiLayer=null,alarmOn=false,lastBeep=0;
 
-var micNativeTimer=null;
 async function toggleMicFft(){
-  if(micNativeTimer){
-    clearInterval(micNativeTimer);micNativeTimer=null;
+  if(micAnim){
+    cancelAnimationFrame(micAnim);micAnim=null;
+    if(micStream)micStream.getTracks().forEach(t=>t.stop());
     btnMic.classList.remove('rec');btnMic.innerText='● Mulai Spektrum Audio';micHz.innerText='- Hz';
     return;
   }
-  btnMic.classList.add('rec');btnMic.innerText='■ Stop Spektrum Audio';
-  const cv=document.getElementById('fftCv'),c=cv.getContext('2d');
-  micNativeTimer=setInterval(()=>{
-    try{
-      if(typeof AndroidRF==='undefined'||!AndroidRF.getMicSpectrum){micHz.innerText='Bridge N/A';return;}
-      let res=AndroidRF.getMicSpectrum();
-      if(res==='PERM'){micHz.innerText='Izinkan Mic...';return;}
-      if(res==='ERR'){micHz.innerText='Mic Sibuk';return;}
-      let parts=res.split('|'),hz=parts[0],arr=parts[1].split(',').map(Number);
-      micHz.innerText=hz+' Hz';
-      c.clearRect(0,0,cv.width,cv.height);
-      let bw=cv.width/arr.length;
-      for(let i=0;i!=arr.length;i++){
-        let v=arr[i],h=(v/255)*cv.height;
-        c.fillStyle=v>180?'#ef4444':(v>90?'#eab308':'#22c55e');
+  try{
+    micStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    micCtx=new (window.AudioContext||window.webkitAudioContext)();
+    const src=micCtx.createMediaStreamSource(micStream),an=micCtx.createAnalyser();
+    an.fftSize=256;src.connect(an);
+    const data=new Uint8Array(an.frequencyBinCount),cv=document.getElementById('fftCv'),c=cv.getContext('2d');
+    btnMic.classList.add('rec');btnMic.innerText='■ Stop Spektrum Audio';
+    const loop=()=>{
+      an.getByteFrequencyData(data);c.clearRect(0,0,cv.width,cv.height);
+      let maxV=0,maxI=0,bw=cv.width/48;
+      for(let i=0;i!=48;i++){
+        let v=data[i],h=(v/255)*cv.height;
+        if(v>maxV){maxV=v;maxI=i;}
+        c.fillStyle=v>180?'#ef4444':(v>100?'#eab308':'#22c55e');
         c.fillRect(i*bw,cv.height-h,bw-1,h);
       }
-    }catch(e){}
-  },180);
+      micHz.innerText=Math.round(maxI*(micCtx.sampleRate/an.fftSize))+' Hz';
+      micAnim=requestAnimationFrame(loop);
+    };
+    loop();
+  }catch(e){micHz.innerText='Izin Mic Ditolak';}
 }
 
 function toggleMultiCov(){
@@ -698,128 +574,6 @@ function setMapQuality(){
   if(gStreet)map.removeLayer(gStreet);
   let newLayer=L.tileLayer(gb,{maxZoom:21,maxNativeZoom:maxNz,detectRetina:(q==='high'||q==='hd')}).addTo(map);
   if(m==='gmap')gStreet=newLayer; else gSat=newLayer;
-}
-
-
-// === TOOLS 21 - 25 ADD-ON ===
-var cachedTiles=0,lastActivePci='',hoCount=0,measMode=false,measPts=[],measLayer=null,batSaver=false;
-
-async function cacheMapArea(){
-  if(!map)return;
-  btnCache.innerText='Menyimpan...';
-  let b=map.getBounds(),z=map.getZoom(),urls=[];
-  let m=document.getElementById('mode').value,lyrs=(m==='gmap')?'m':'y';
-  let gb='https://mt1.google'+'.com/vt/lyrs='+lyrs+'&scale=2&x=';
-  let latStep=(b.getNorth()-b.getSouth())/4,lonStep=(b.getEast()-b.getWest())/4;
-  for(let i=0;i!=5;i++){
-    for(let j=0;j!=5;j++){
-      let lat=b.getSouth()+i*latStep,lon=b.getWest()+j*lonStep;
-      let n=Math.pow(2,z),xt=Math.floor((lon+180)/360*n);
-      let yt=Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n);
-      urls.push(gb+xt+'&y='+yt+'&z='+z);
-    }
-  }
-  let ok=0;
-  for(let u of urls){
-    try{await fetch(u,{mode:'no-cors'});ok++;}catch(e){}
-  }
-  cachedTiles+=ok;
-  cacheCnt.innerText=cachedTiles+' Ubin';
-  cacheInfo.innerText='Area peta zoom '+z+' tersimpan di cache.';
-  btnCache.innerText='Simpan Area Peta';
-}
-function clearMapCache(){cachedTiles=0;cacheCnt.innerText='0 Ubin';cacheInfo.innerText='Cache peta dibersihkan.'}
-
-async function checkElevation(){
-  let pinLoc=activeNet?savedPins[activeNet.key]:null;
-  if(!pinLoc){elevInfo.innerText='Pasang pin pemancar dulu di peta.';return;}
-  elevInfo.innerText='Mengambil data elevasi tanah...';
-  let lats=[],lons=[];
-  for(let i=0;i!=10;i++){
-    let f=i/9;
-    lats.push((myPos[0]+(pinLoc[0]-myPos[0])*f).toFixed(5));
-    lons.push((myPos[1]+(pinLoc[1]-myPos[1])*f).toFixed(5));
-  }
-  try{
-    let url='https://api.open-meteo'+'.com/v1/elevation?latitude='+lats.join(',')+'&longitude='+lons.join(',');
-    let res=await fetch(url);
-    let js=await res.json(),els=js.elevation;
-    const cv=document.getElementById('elevCv'),c=cv.getContext('2d');
-    c.clearRect(0,0,cv.width,cv.height);
-    let mn=Math.min(...els)-4,mx=Math.max(...els)+8,rng=Math.max(1,mx-mn);
-    c.fillStyle='rgba(34,197,94,0.38)';c.beginPath();c.moveTo(0,cv.height);
-    els.forEach((v,i)=>{let x=(i/9)*cv.width,y=cv.height-((v-mn)/rng)*cv.height;c.lineTo(x,y);});
-    c.lineTo(cv.width,cv.height);c.closePath();c.fill();
-    c.strokeStyle='#38bdf8';c.setLineDash([3,3]);c.beginPath();
-    c.moveTo(0,cv.height-((els[0]+3-mn)/rng)*cv.height);
-    c.lineTo(cv.width,cv.height-((els[9]+25-mn)/rng)*cv.height);
-    c.stroke();c.setLineDash([]);
-    elevInfo.innerHTML=`HP: <b>${Math.round(els[0])}m</b> → Pin: <b>${Math.round(els[9])}m</b> | Puncak: <b>${Math.round(Math.max(...els))}m</b>`;
-  }catch(e){elevInfo.innerText='Gagal memuat data elevasi (cek internet).'}
-}
-
-setInterval(()=>{
-  if(!lastScanData||!lastScanData.cell)return;
-  let act=lastScanData.cell.find(c=>c.connected);
-  if(act){
-    let cur=act.type+' PCI '+act.id;
-    if(lastActivePci && lastActivePci!==cur){
-      hoCount++;hoCnt.innerText=hoCount+'x';
-      let t=new Date().toLocaleTimeString();
-      hoLog.innerHTML=`<div>[${t}] ${lastActivePci} → <b style="color:#4ade80">${cur}</b></div>`+hoLog.innerHTML;
-    }
-    lastActivePci=cur;
-  }
-},3500);
-
-function toggleMeasure(){
-  measMode=!measMode;
-  btnMeas.classList.toggle('active',measMode);
-  btnMeas.innerText=measMode?'Selesai Ukur':'Mulai Ukur';
-  if(measMode)measInfo.innerText='Ketuk beberapa titik pada peta...';
-}
-function resetMeasure(){
-  measPts=[];if(measLayer)measLayer.clearLayers();
-  areaVal.innerText='0 m';measInfo.innerText='Pengukuran jalur & luas direset.';
-}
-setTimeout(()=>{
-  if(map){
-    measLayer=L.layerGroup().addTo(map);
-    map.on('click',e=>{
-      if(!measMode)return;
-      measPts.push([e.latlng.lat,e.latlng.lng]);
-      measLayer.clearLayers();
-      measPts.forEach(pt=>L.circleMarker(pt,{radius:4,color:'#38bdf8',fillColor:'#fff',fillOpacity:1}).addTo(measLayer));
-      if(measPts.length>=2){
-        let dist=0;
-        for(let i=1;i!=measPts.length;i++)dist+=map.distance(measPts[i-1],measPts[i]);
-        if(measPts.length>=3){
-          L.polygon(measPts,{color:'#38bdf8',fillColor:'#38bdf8',fillOpacity:0.2}).addTo(measLayer);
-          let areaM2=0,R=6378137;
-          for(let i=0;i!=measPts.length;i++){
-            let p1=measPts[i],p2=measPts[(i+1)%measPts.length];
-            areaM2+=(p2[1]-p1[1])*Math.PI/180*(2+Math.sin(p1[0]*Math.PI/180)+Math.sin(p2[0]*Math.PI/180));
-          }
-          areaM2=Math.abs(areaM2*R*R/2);
-          areaVal.innerText=(areaM2/10000).toFixed(2)+' Ha';
-          measInfo.innerHTML=`Panjang: <b>${dist.toFixed(0)}m</b> | Luas: <b>${areaM2.toFixed(0)} m² (${(areaM2/10000).toFixed(2)} Ha)</b>`;
-        }else{
-          L.polyline(measPts,{color:'#38bdf8',weight:2}).addTo(measLayer);
-          areaVal.innerText=dist.toFixed(0)+' m';
-          measInfo.innerHTML=`Panjang Jalur: <b>${dist.toFixed(1)} m</b> (Tambah titik ke-3 untuk luas)`;
-        }
-      }
-    });
-  }
-},1500);
-
-function toggleBatterySaver(){
-  batSaver=!batSaver;
-  document.body.style.filter=batSaver?'brightness(0.68) contrast(1.1)':'none';
-  batState.innerText=batSaver?'ON':'OFF';
-  batState.style.color=batSaver?'#4ade80':'#94a3b8';
-  btnBat.classList.toggle('active',batSaver);
-  btnBat.innerText='Mode Hemat Baterai: '+(batSaver?'ON':'OFF');
 }
 
 </script>
