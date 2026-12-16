@@ -463,34 +463,32 @@ function scan(){
 // === TOOLS 16 - 20 ADD-ON ===
 var micCtx=null,micStream=null,micAnim=null,multiMode=false,multiLayer=null,alarmOn=false,lastBeep=0;
 
+var micNativeTimer=null;
 async function toggleMicFft(){
-  if(micAnim){
-    cancelAnimationFrame(micAnim);micAnim=null;
-    if(micStream)micStream.getTracks().forEach(t=>t.stop());
+  if(micNativeTimer){
+    clearInterval(micNativeTimer);micNativeTimer=null;
     btnMic.classList.remove('rec');btnMic.innerText='● Mulai Spektrum Audio';micHz.innerText='- Hz';
     return;
   }
-  try{
-    micStream=await navigator.mediaDevices.getUserMedia({audio:true});
-    micCtx=new (window.AudioContext||window.webkitAudioContext)();
-    const src=micCtx.createMediaStreamSource(micStream),an=micCtx.createAnalyser();
-    an.fftSize=256;src.connect(an);
-    const data=new Uint8Array(an.frequencyBinCount),cv=document.getElementById('fftCv'),c=cv.getContext('2d');
-    btnMic.classList.add('rec');btnMic.innerText='■ Stop Spektrum Audio';
-    const loop=()=>{
-      an.getByteFrequencyData(data);c.clearRect(0,0,cv.width,cv.height);
-      let maxV=0,maxI=0,bw=cv.width/48;
-      for(let i=0;i!=48;i++){
-        let v=data[i],h=(v/255)*cv.height;
-        if(v>maxV){maxV=v;maxI=i;}
-        c.fillStyle=v>180?'#ef4444':(v>100?'#eab308':'#22c55e');
+  btnMic.classList.add('rec');btnMic.innerText='■ Stop Spektrum Audio';
+  const cv=document.getElementById('fftCv'),c=cv.getContext('2d');
+  micNativeTimer=setInterval(()=>{
+    try{
+      if(typeof AndroidRF==='undefined'||!AndroidRF.getMicSpectrum){micHz.innerText='Bridge N/A';return;}
+      let res=AndroidRF.getMicSpectrum();
+      if(res==='PERM'){micHz.innerText='Izinkan Mic...';return;}
+      if(res==='ERR'){micHz.innerText='Mic Sibuk';return;}
+      let parts=res.split('|'),hz=parts[0],arr=parts[1].split(',').map(Number);
+      micHz.innerText=hz+' Hz';
+      c.clearRect(0,0,cv.width,cv.height);
+      let bw=cv.width/arr.length;
+      for(let i=0;i!=arr.length;i++){
+        let v=arr[i],h=(v/255)*cv.height;
+        c.fillStyle=v>180?'#ef4444':(v>90?'#eab308':'#22c55e');
         c.fillRect(i*bw,cv.height-h,bw-1,h);
       }
-      micHz.innerText=Math.round(maxI*(micCtx.sampleRate/an.fftSize))+' Hz';
-      micAnim=requestAnimationFrame(loop);
-    };
-    loop();
-  }catch(e){micHz.innerText='Izin Mic Ditolak';}
+    }catch(e){}
+  },180);
 }
 
 function toggleMultiCov(){
