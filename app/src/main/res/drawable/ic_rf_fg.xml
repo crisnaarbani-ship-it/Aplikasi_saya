@@ -1,21 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://android.com"
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Lingkaran Radar Luar -->
     <path android:strokeColor="#1E293B" android:strokeWidth="2"
         android:pathData="M54,14 A40,40 0 1,1 53.9,14 Z"/>
     <path android:strokeColor="#0284C7" android:strokeWidth="2.5" android:strokeLineCap="round"
         android:pathData="M30,36 A32,32 0 0,1 78,36"/>
     <path android:strokeColor="#38BDF8" android:strokeWidth="3" android:strokeLineCap="round"
         android:pathData="M38,44 A20,20 0 0,1 70,44"/>
-    <!-- Menara Pemancar RF -->
     <path android:strokeColor="#E2E8F0" android:strokeWidth="3.5" android:strokeLineCap="round" android:strokeLineJoin="round"
         android:pathData="M54,48 L42,84 M54,48 L66,84 M45,72 L63,72 M48,60 L60,60"/>
-    <!-- Inti Sinyal -->
     <path android:fillColor="#22C55E"
         android:pathData="M54,42 A5,5 0 1,1 53.9,42 Z"/>
-    <!-- Simbol H+ Neon -->
     <path android:strokeColor="#4ADE80" android:strokeWidth="3.5" android:strokeLineCap="round"
         android:pathData="M72,62 L72,78 M80,62 L80,78 M72,70 L80,70 M87,66 L87,74 M83,70 L91,70"/>
 </vector>
