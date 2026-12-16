@@ -125,6 +125,44 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         @SuppressLint("MissingPermission")
+        public String getMicSpectrum() {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 2));
+                return "PERM";
+            }
+            try {
+                int rate = 8000;
+                int minBuf = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                AudioRecord rec = new AudioRecord(MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(minBuf, 1024));
+                short[] buf = new short[512];
+                rec.startRecording();
+                int read = rec.read(buf, 0, buf.length);
+                rec.stop();
+                rec.release();
+                if (read <= 0) return "ERR";
+                int zc = 0;
+                int[] bands = new int[32];
+                for (int i = 1; i != read; i++) {
+                    if ((buf[i - 1] >= 0 && buf[i] < 0) || (buf[i - 1] < 0 && buf[i] >= 0)) zc++;
+                    int bIdx = (i * 32) / read;
+                    int amp = Math.abs((int) buf[i]) / 120;
+                    if (amp > bands[bIdx]) bands[bIdx] = Math.min(255, amp);
+                }
+                int domHz = Math.round((zc * rate) / (2.0f * read));
+                StringBuilder sb = new StringBuilder();
+                sb.append(domHz).append("|");
+                for (int i = 0; i != 32; i++) {
+                    if (i != 0) sb.append(",");
+                    sb.append(bands[i]);
+                }
+                return sb.toString();
+            } catch (Exception e) {
+                return "ERR";
+            }
+        }
+
+        @JavascriptInterface
+        @SuppressLint("MissingPermission")
         public String scanAll() {
             JSONObject out = new JSONObject();
             JSONArray wArr = new JSONArray();
