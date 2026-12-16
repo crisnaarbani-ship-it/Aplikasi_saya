@@ -7,56 +7,67 @@
 <style>
   *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
   body{background:#0b1120;color:#fff;display:flex;height:100vh;width:100vw;overflow:hidden}
-  .side{width:245px;height:100vh;background:#1e293b;border-right:1px solid #334155;padding:7px;display:flex;flex-direction:column;gap:6px;z-index:1000}
-  .box{background:#0f172a;border:1px solid #334155;border-radius:6px;padding:6px;font-size:10px;flex-shrink:0}
-  summary{color:#38bdf8;font-size:10px;font-weight:700;text-transform:uppercase;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
-  summary::-webkit-details-marker{display:none}
-  label{display:flex;justify-content:space-between;margin-top:4px;color:#cbd5e1;font-size:10px}
+  .side{width:255px;height:100vh;background:#1e293b;border-right:1px solid #334155;padding:6px;display:flex;flex-direction:column;gap:6px;z-index:1000}
+  
+  /* Pembagian 50% Atas Setting (Bisa Scroll) & 50% Bawah Jaringan Terdekat (Bisa Scroll) */
+  .set-wrap{flex:1;min-height:0;background:#0f172a;border:1px solid #334155;border-radius:6px;display:flex;flex-direction:column;overflow:hidden}
+  .set-head{padding:5px 7px;background:#162032;border-bottom:1px solid #334155;color:#38bdf8;font-size:10px;font-weight:700;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+  .set-body{flex:1;overflow-y:auto;padding:6px;font-size:10px}
+  
+  .scan-box{flex:1;min-height:0;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:6px;font-size:10px;display:flex;flex-direction:column}
+  #list{flex:1;overflow-y:auto;padding-right:2px;margin-top:3px}
+
+  .tool-card{background:#162032;border:1px solid #283548;border-radius:4px;padding:5px;margin-top:6px}
+  .tool-title{color:#38bdf8;font-size:9.5px;font-weight:700;margin-bottom:4px;text-transform:uppercase;display:flex;justify-content:space-between}
+  label{display:flex;justify-content:space-between;margin-top:4px;color:#cbd5e1;font-size:9.5px}
   input,select{width:100%;margin-top:2px;font-size:10px}
-  input[type=range]{height:14px}
+  input[type=range]{height:13px}
   select{background:#1e293b;color:#fff;border:1px solid #475569;padding:3px 5px;border-radius:4px}
-  .scan-box{background:#0f172a;border:1px solid #334155;border-radius:6px;padding:6px;font-size:10px;flex:1;min-height:0;display:flex;flex-direction:column}
-  #list{flex:1;overflow-y:auto;padding-right:2px;margin-top:4px}
-  .item{background:#1e293b;padding:5px 6px;border-radius:4px;margin-bottom:5px;border-left:3px solid #22c55e;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:4px}
+
+  .item{background:#1e293b;padding:5px 6px;border-radius:4px;margin-bottom:4px;border-left:3px solid #22c55e;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:4px}
   .item.sel{background:#1e3a5f;outline:1px solid #38bdf8}
   .med{border-left-color:#eab308}.weak{border-left-color:#ef4444}
   .badge{background:#16a34a;color:#fff;font-size:8px;padding:1px 4px;border-radius:3px;font-weight:700;margin-left:3px}
-  .pin-tag{background:#0284c7;color:#fff;font-size:8px;padding:1px 4px;border-radius:3px;margin-left:3px;display:inline-flex;align-items:center;gap:2px}
-  .bars{display:flex;align-items:flex-end;gap:1.5px;height:15px;flex-shrink:0}
-  .bars span{width:3px;background:#334155;border-radius:1px}
-  .bars span:nth-child(1){height:3px}.bars span:nth-child(2){height:6px}.bars span:nth-child(3){height:9px}.bars span:nth-child(4){height:12px}.bars span:nth-child(5){height:15px}
+  .pin-tag{background:#0284c7;color:#fff;font-size:8px;padding:1px 4px;border-radius:3px;margin-left:3px}
+  .bars{display:flex;align-items:flex-end;gap:1.5px;height:14px;flex-shrink:0}
+  .bars span{width:2.8px;background:#334155;border-radius:1px}
+  .bars span:nth-child(1){height:3px}.bars span:nth-child(2){height:6px}.bars span:nth-child(3){height:9px}.bars span:nth-child(4){height:11px}.bars span:nth-child(5){height:14px}
   .bars.good span.on{background:#22c55e}.bars.med span.on{background:#eab308}.bars.weak span.on{background:#ef4444}
+
   .main{flex:1;position:relative}
   #map,#cv{position:absolute;inset:0;width:100%;height:100%}
   #cv{display:none;touch-action:none;background:#020617}
   .hud{position:absolute;right:8px;top:8px;background:rgba(15,23,42,.92);padding:4px 8px;border-radius:5px;font-size:9.5px;z-index:1000;border:1px solid #334155;display:flex;align-items:center;gap:6px}
   .bottom-bar{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(15,23,42,.94);border:1px solid #38bdf8;padding:4px 8px;border-radius:6px;font-size:10px;z-index:1000;display:flex;justify-content:space-between;align-items:center;gap:6px}
-  .btn-m{display:inline-flex;align-items:center;gap:4px;background:#0284c7;color:#fff;border:none;padding:4px 8px;border-radius:4px;font-size:9.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .btn-m{display:inline-flex;align-items:center;justify-content:center;gap:4px;background:#0284c7;color:#fff;border:none;padding:4px 7px;border-radius:4px;font-size:9.5px;font-weight:700;cursor:pointer;white-space:nowrap}
   .btn-m.dark{background:#0f172a;color:#38bdf8;border:1px solid #38bdf8}
   .btn-m.active{background:#16a34a;border-color:#16a34a;color:#fff}
+  .btn-m.rec{background:#dc2626;color:#fff}
 </style>
 </head>
 <body>
 <div class="side">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
     <div style="display:flex;align-items:center;gap:5px">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
-      <b style="color:#38bdf8;font-size:11.5px">RF ANALYZER PRO</b>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>
+      <b style="color:#38bdf8;font-size:11px">RF ANALYZER PRO</b>
     </div>
-    <button class="btn-m" style="padding:3px 7px" onclick="scan()">
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+    <button class="btn-m" style="padding:2px 6px" onclick="scan()">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
       <span>Scan</span>
     </button>
   </div>
-  <details class="box">
-    <summary>
-      <span style="display:inline-flex;align-items:center;gap:5px">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>PENGATURAN</span>
+
+  <!-- 50% ATAS: MENU SETTING BISA DI-SCROLL -->
+  <div class="set-wrap">
+    <div class="set-head">
+      <span style="display:inline-flex;align-items:center;gap:4px">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>PENGATURAN & TOOLS RF</span>
       </span>
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-    </summary>
-    <div style="margin-top:4px">
+      <span style="font-size:8.5px;color:#94a3b8">Gulir ↓</span>
+    </div>
+    <div class="set-body">
       <select id="mode" onchange="swMode()">
         <option value="gsat">Google Maps (Satelit)</option>
         <option value="gmap">Google Maps (Jalan)</option>
@@ -70,61 +81,51 @@
       <input type="range" id="azM" min="0" max="360" step="5" value="45" oninput="upd()">
       <label><span>Sector Beam:</span><b id="vBw">90°</b></label>
       <input type="range" id="bwM" min="30" max="360" step="10" value="90" oninput="upd()">
-      <label>Denah Lokal:</label>
+      <label>Unggah Denah Lokal:</label>
       <input type="file" accept="image/*" onchange="upImg(event)">
-    </div>
-  </details>
-  <div class="scan-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
-      <b style="color:#4ade80;font-size:10px">● JARINGAN TERDEKAT</b>
-      <span style="color:#38bdf8;font-size:9px">Live</span>
-    </div>
-    <div id="gps" style="color:#94a3b8;font-size:9.5px;margin:2px 0;flex-shrink:0">GPS: Mencari...</div>
-    <div id="list">Memindai sensor HP...</div>
-  </div>
-</div>
 
-<div class="main">
-  <div id="map"></div>
-  <canvas id="cv"></canvas>
-  <div class="hud">
-    <span style="display:inline-flex;align-items:center;gap:4px">
-      <i style="width:7px;height:7px;border-radius:50%;background:#3b82f6;display:inline-block"></i>HP
-      <i style="width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block;margin-left:3px"></i>Kuat
-      <i style="width:7px;height:7px;border-radius:50%;background:#eab308;display:inline-block;margin-left:3px"></i>Sedang
-      <i style="width:7px;height:7px;border-radius:50%;background:#ef4444;display:inline-block;margin-left:3px"></i>Jauh
-    </span>
-    <select id="waveStyle" onchange="upd()" style="width:auto;margin:0;padding:2px 5px;font-size:9.5px;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;border-radius:4px;font-weight:700">
-      <option value="netspot">Mode NetSpot</option>
-      <option value="circle">Mode Lingkaran</option>
-    </select>
-  </div>
-  <div id="bottomBar" class="bottom-bar">
-    <div id="selInfo" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Pilih jaringan di kiri untuk pasang pin</div>
-    <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
-      <div id="pinBtns" style="display:none;gap:4px">
-        <button class="btn-m" onclick="pinAtMyGps()">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          <span>Pin HP</span>
-        </button>
-        <button id="btnTapMap" class="btn-m" onclick="toggleTapMode()">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
-          <span>Ketuk Peta</span>
-        </button>
+      <!-- TOOL 1: DRIVE / WALK TEST LOGGER -->
+      <div class="tool-card">
+        <div class="tool-title"><span>1. Drive / Walk Test Log</span><span id="logCnt" style="color:#4ade80">0 Titik</span></div>
+        <div style="display:flex;gap:4px">
+          <button id="btnRec" class="btn-m" style="flex:1" onclick="toggleRec()">● Rekam Jejak</button>
+          <button class="btn-m dark" onclick="exportCsv()">CSV</button>
+          <button class="btn-m dark" onclick="clearLogs()">Hapus</button>
+        </div>
       </div>
-      <button class="btn-m dark" onclick="refreshGpsNow()">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-        <span>GPS</span>
-      </button>
+
+      <!-- TOOL 2: KOMPAS ANTENNA POINTING -->
+      <div class="tool-card">
+        <div class="tool-title"><span>2. Kompas Arah Pin (Bearing)</span></div>
+        <div id="bearingInfo" style="color:#e2e8f0;font-size:10px">Pasang pin di peta untuk melihat sudut arah antena.</div>
+      </div>
+
+      <!-- TOOL 3: GRAFIK SINYAL REAL-TIME -->
+      <div class="tool-card">
+        <div class="tool-title"><span>3. Grafik Sinyal (60 Detik)</span><span id="sigNow" style="color:#4ade80">- dBm</span></div>
+        <canvas id="sigChart" width="215" height="46" style="width:100%;height:46px;background:#0b1120;border-radius:3px;display:block"></canvas>
+      </div>
+
+      <!-- TOOL 4: ANALISIS KANAL WI-FI -->
+      <div class="tool-card">
+        <div class="tool-title"><span>4. Kanal Wi-Fi (2.4 GHz)</span><span id="bestCh" style="color:#4ade80">Ch: -</span></div>
+        <div id="chBars" style="display:flex;align-items:flex-end;gap:2px;height:32px;padding-top:4px"></div>
+      </div>
+
+      <!-- TOOL 5: KALKULATOR FSPL & LINK BUDGET -->
+      <div class="tool-card">
+        <div class="tool-title"><span>5. Path Loss (FSPL) & Link</span></div>
+        <div id="fsplInfo" style="color:#cbd5e1;font-size:9.5px;line-height:1.4">Jarak: - | Redaman: - dB<br>Est. Terima: - dBm</div>
+      </div>
     </div>
   </div>
-</div>
 <script>
 const cdn='https://unpkg'+'.com/leaflet@1.9.4/dist/';
 const lk=document.createElement('link');lk.rel='stylesheet';lk.href=cdn+'leaflet.css';document.head.appendChild(lk);
 const sc=document.createElement('script');sc.src=cdn+'leaflet.js';sc.onload=initApp;document.head.appendChild(sc);
 
-var map,gStreet,gSat,myMarker,waveLayer,pinnedMarkers={},savedPins={},myPos=[-2.43045,112.30669],firstGps=true,activeNet=null,tapMode=false;
+var map,gStreet,gSat,myMarker,waveLayer,driveLayer,pinnedMarkers={},savedPins={},myPos=[-2.43045,112.30669],firstGps=true,activeNet=null,tapMode=false;
+var isRec=false,driveLogs=[],sigHistory=[];
 const svgTap='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>';
 
 function initApp(){
@@ -135,12 +136,13 @@ function initApp(){
   const gpsIcon=L.divIcon({html:'<div style="width:14px;height:14px;background:#3b82f6;border:2.5px solid #fff;border-radius:50%;box-shadow:0 0 10px #3b82f6"></div>',className:'',iconSize:[14,14],iconAnchor:[7,7]});
   myMarker=L.marker(myPos,{icon:gpsIcon}).addTo(map).bindPopup('Posisi HP Anda');
   waveLayer=L.layerGroup().addTo(map);
+  driveLayer=L.layerGroup().addTo(map);
   map.on('click',e=>{
     if(!tapMode||!activeNet)return;
     placePin(activeNet,[e.latlng.lat,e.latlng.lng]);
     tapMode=false;btnTapMap.classList.remove('active');btnTapMap.innerHTML=svgTap+'<span>Ketuk Peta</span>';
   });
-  drawWaveOnMap(myPos,3);scan();setInterval(scan,3500);
+  drawWaveOnMap(myPos,3);scan();setInterval(scan,3000);
 }
 
 function getBarLevel(dbm,isCell){
@@ -183,16 +185,78 @@ function drawWaveOnMap(origin,barLvl=3){
     if(bw<300)L.polygon(buildSectorPoly(origin,maxR*0.25,(az+180)%360,60,16),{stroke:false,fillColor:coreColor,fillOpacity:0.16}).addTo(waveLayer);
   }
 }
+
+function calcBearing(p1,p2){
+  let lat1=p1[0]*Math.PI/180,lat2=p2[0]*Math.PI/180,dLon=(p2[1]-p1[1])*Math.PI/180;
+  let y=Math.sin(dLon)*Math.cos(lat2),x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dLon);
+  return Math.round((Math.atan2(y,x)*180/Math.PI+360)%360);
+}
+function dirName(deg){const d=['Utara','Timur Laut','Timur','Tenggara','Selatan','Barat Daya','Barat','Barat Laut'];return d[Math.round(deg/45)%8]}
+
+function updateTools(net){
+  let pinLoc=net?savedPins[net.key]:null;
+  if(pinLoc && map){
+    let distM=Math.max(1,map.distance(myPos,pinLoc));
+    let deg=calcBearing(myPos,pinLoc);
+    bearingInfo.innerHTML=`Arah dari HP ke Pin: <b style="color:#4ade80">${deg}° (${dirName(deg)})</b><br>Jarak Garis Lurus: <b>${distM.toFixed(1)} m</b>`;
+    let f=+frM.value,tx=+txP.value;
+    let fspl=(20*Math.log10(distM/1000)+20*Math.log10(f)+32.44).toFixed(1);
+    let rxEst=(tx-fspl+6).toFixed(1);
+    let status=rxEst>=-85?'<b style="color:#4ade80">LAYAK / KUAT</b>':(rxEst>=-105?'<b style="color:#eab308">SEDANG</b>':'<b style="color:#ef4444">LEMAH</b>');
+    fsplInfo.innerHTML=`Jarak: <b>${distM.toFixed(0)}m</b> | Redaman: <b>${fspl} dB</b><br>Est. Rx: <b>${rxEst} dBm</b> (${status})`;
+  }
+}
+function toggleRec(){
+  isRec=!isRec;
+  btnRec.classList.toggle('rec',isRec);
+  btnRec.innerText=isRec?'■ Stop Rekam':'● Rekam Jejak';
+}
+function clearLogs(){driveLogs=[];if(driveLayer)driveLayer.clearLayers();logCnt.innerText='0 Titik'}
+function exportCsv(){
+  if(!driveLogs.length)return;
+  let csv='Waktu,Lat,Lon,Jaringan,dBm\n'+driveLogs.map(r=>`${r.t},${r.lat},${r.lon},"${r.n}",${r.dbm}`).join('\n');
+  let a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='rf_drive_test.csv';a.click();
+}
+
+function drawSigChart(){
+  const c=document.getElementById('sigChart'),x=c.getContext('2d');
+  x.clearRect(0,0,c.width,c.height);
+  if(sigHistory.length<2)return;
+  x.strokeStyle='#38bdf8';x.lineWidth=1.5;x.beginPath();
+  sigHistory.forEach((v,i)=>{
+    let px=(i/29)*c.width,py=c.height-((Math.min(Math.max(v,-120),-40)+120)/80)*c.height;
+    i===0?x.moveTo(px,py):x.lineTo(px,py);
+  });
+  x.stroke();
+}
+
+function updateWifiChannels(wifiList){
+  let counts=Array(14).fill(0);
+  wifiList.forEach(w=>{
+    if(w.freq>=2412&&w.freq<=2484){
+      let ch=w.freq===2484?14:Math.round((w.freq-2412)/5)+1;
+      if(ch>=1&&ch<=14)counts[ch-1]++;
+    }
+  });
+  let html='',best=1,minVal=99;
+  for(let i=0;i<13;i++){
+    let h=Math.min(26,4+counts[i]*7),col=counts[i]===0?'#22c55e':(counts[i]===1?'#eab308':'#ef4444');
+    if(counts[i]<minVal){minVal=counts[i];best=i+1}
+    html+=`<div style="flex:1;display:flex;flex-direction:column;align-items:center"><div style="width:100%;height:${h}px;background:${col};border-radius:1px"></div><span style="font-size:7px;color:#94a3b8">${i+1}</span></div>`;
+  }
+  chBars.innerHTML=html;bestCh.innerText='Saran Ch: '+best;
+}
+
 function placePin(net,latlng){
   savedPins[net.key]=latlng;
   if(pinnedMarkers[net.key]){pinnedMarkers[net.key].marker.setLatLng(latlng);pinnedMarkers[net.key].line.setLatLngs([myPos,latlng])}
   else{
     let mk=L.marker(latlng,{draggable:true}).addTo(map),ln=L.polyline([myPos,latlng],{color:'#38bdf8',weight:2,dashArray:'5,5'}).addTo(map);
-    mk.on('drag',e=>{let p=[e.latlng.lat,e.latlng.lng];savedPins[net.key]=p;ln.setLatLngs([myPos,p]);drawWaveOnMap(p,net.bars);updateBottomStatus(net)});
+    mk.on('drag',e=>{let p=[e.latlng.lat,e.latlng.lng];savedPins[net.key]=p;ln.setLatLngs([myPos,p]);drawWaveOnMap(p,net.bars);updateBottomStatus(net);updateTools(net)});
     pinnedMarkers[net.key]={marker:mk,line:ln};
   }
-  pinnedMarkers[net.key].marker.bindPopup(`<b>${net.title}</b> (${net.bars}/5 Bar)<br>Jarak ke HP: ${map.distance(myPos,latlng).toFixed(1)} m`).openPopup();
-  drawWaveOnMap(latlng,net.bars);updateBottomStatus(net);scan();
+  pinnedMarkers[net.key].marker.bindPopup(`<b>${net.title}</b> (${net.bars}/5 Bar)<br>Jarak: ${map.distance(myPos,latlng).toFixed(1)} m`).openPopup();
+  drawWaveOnMap(latlng,net.bars);updateBottomStatus(net);updateTools(net);scan();
 }
 
 function pinAtMyGps(){if(activeNet)placePin(activeNet,myPos)}
@@ -200,14 +264,62 @@ function toggleTapMode(){tapMode=!tapMode;btnTapMap.classList.toggle('active',ta
 function refreshGpsNow(){
   gps.innerText='GPS: Mengunci satelit...';
   if(typeof AndroidRF!=='undefined'){
-    if(AndroidRF.forceGps){
-      let r=AndroidRF.forceGps().split(',');
-      if(r[3]==='true'){myPos=[parseFloat(r[0]),parseFloat(r[1])];gps.innerText=`GPS: ${myPos[0].toFixed(5)}, ${myPos[1].toFixed(5)} (${r[2]}m)`;}
-    }
+    if(AndroidRF.forceGps){let r=AndroidRF.forceGps().split(',');if(r[3]==='true')myPos=[parseFloat(r[0]),parseFloat(r[1])]}
     AndroidRF.requestGpsNow();
   }
-  scan();
-  if(map){map.setView(myPos,17);if(myMarker)myMarker.setLatLng(myPos);drawWaveOnMap(myPos,activeNet?activeNet.bars:3);}
+  scan();if(map){map.setView(myPos,17);if(myMarker)myMarker.setLatLng(myPos);drawWaveOnMap(myPos,activeNet?activeNet.bars:3)}
+}
+function updateBottomStatus(net){let pinLoc=savedPins[net.key];let gpsDist=pinLoc?` | Jarak: <b>${map.distance(myPos,pinLoc).toFixed(1)}m</b>`:'';selInfo.innerHTML=`<b style="color:#38bdf8">${net.title}</b> [${net.bars}/5 Bar · ${net.dbm}dBm]${gpsDist}`;pinBtns.style.display='flex';updateTools(net)}
+function selectTx(key,title,freq,dbm,isCell){let b=getBarLevel(dbm,isCell);activeNet={key,title,freq,dbm,isCell,bars:b};sigHistory=[dbm];frM.value=freq;upd();drawWaveOnMap(savedPins[key]||myPos,b);updateBottomStatus(activeNet);scan()}
+
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let tx={x:220,y:160},rx={x:380,y:220},img=null,drag=null;
+function swMode(){let m=mode.value,isIn=m==='in';document.getElementById('map').style.display=isIn?'none':'block';cv.style.display=isIn?'block':'none';if(isIn){cv.width=cv.parentElement.clientWidth;cv.height=cv.parentElement.clientHeight;draw()}else if(map){map.removeLayer(gStreet);map.removeLayer(gSat);(m==='gsat'?gSat:gStreet).addTo(map);map.invalidateSize()}}
+function upd(){vTx.innerText=txP.value+' dBm';vFr.innerText=frM.value+' MHz';vAz.innerText=azM.value+'°';vBw.innerText=bwM.value+'°';if(mode.value==='in')draw();else{drawWaveOnMap(activeNet&&savedPins[activeNet.key]?savedPins[activeNet.key]:myPos,activeNet?activeNet.bars:3);updateTools(activeNet)}}
+function upImg(e){let r=new FileReader();r.onload=v=>{img=new Image();img.onload=()=>{mode.value='in';swMode()};img.src=v.target.result};if(e.target.files[0])r.readAsDataURL(e.target.files[0])}
+function draw(){let w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);if(img)ctx.drawImage(img,0,0,w,h);let p=+txP.value,f=+frM.value,b=activeNet?activeNet.bars:3,az=(+azM.value-90)*Math.PI/180,bw=(+bwM.value)*Math.PI/180,rad=Math.min(Math.max((p*7)*(2400/Math.max(f,200))*(0.5+b*0.2),60),400),g=ctx.createRadialGradient(tx.x,tx.y,5,tx.x,tx.y,rad);g.addColorStop(0,'rgba(34,197,94,.75)');g.addColorStop(.5,'rgba(234,179,8,.5)');g.addColorStop(.85,'rgba(239,68,68,.35)');g.addColorStop(1,'rgba(239,68,68,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(tx.x,tx.y);ctx.arc(tx.x,tx.y,rad,az-bw/2,az+bw/2);ctx.closePath();ctx.fill();ctx.strokeStyle='#38bdf8';ctx.beginPath();ctx.moveTo(tx.x,tx.y);ctx.lineTo(rx.x,rx.y);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(tx.x,tx.y,5,0,6.28);ctx.fill();ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(rx.x,rx.y,5,0,6.28);ctx.fill()}
+cv.onpointerdown=e=>{let b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;drag=Math.hypot(x-rx.x,y-rx.y)<30?'rx':'tx';if(drag==='tx')tx={x,y};draw()};
+cv.onpointermove=e=>{if(!drag)return;let b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;if(drag==='rx')rx={x,y};else tx={x,y};draw()};
+window.onpointerup=()=>drag=null;
+
+function barsHtml(lvl){let c=lvl>=4?'good':(lvl>=2?'med':'weak'),s='';for(let i=1;i<=5;i++)s+=`<span class="${i<=lvl?'on':''}"></span>`;return `<div class="bars ${c}">${s}</div>`}
+function scan(){
+  try{
+    if(typeof AndroidRF==='undefined')return;
+    let d=JSON.parse(AndroidRF.scanAll());
+    myPos=[d.gps.lat,d.gps.lon];
+    gps.innerText=`GPS: ${myPos[0].toFixed(5)}, ${myPos[1].toFixed(5)} (${d.gps.alt}m)`;
+    if(myMarker)myMarker.setLatLng(myPos);
+    if(firstGps&&map){map.setView(myPos,16);drawWaveOnMap(myPos,3);firstGps=false}
+    Object.keys(pinnedMarkers).forEach(k=>pinnedMarkers[k].line.setLatLngs([myPos,savedPins[k]]));
+    updateWifiChannels(d.wifi||[]);
+
+    let h='',selK=activeNet?activeNet.key:'';
+    d.cell.forEach((c,idx)=>{
+      let k='c_'+(c.uid||idx),b=getBarLevel(c.dbm,true),cl=b>=4?'':(b>=2?'med':'weak'),bg=c.connected?'<span class="badge">● AKTIF</span>':'';
+      let pt=savedPins[k]?`<span class="pin-tag">${map.distance(myPos,savedPins[k]).toFixed(0)}m</span>`:'';
+      if(selK===k){activeNet.dbm=c.dbm;activeNet.bars=b;drawWaveOnMap(savedPins[k]||myPos,b);updateBottomStatus(activeNet)}
+      h+=`<div class="item ${cl} ${selK===k?'sel':''}" onclick="selectTx('${k}','[BTS ${c.type}] ${c.id}',1800,${c.dbm},true)"><div style="flex:1;min-width:0"><b>[BTS ${c.type}] ${c.id}</b>${bg}${pt}<br><span style="color:#cbd5e1">${c.dbm} dBm · ~${c.dist}m</span></div>${barsHtml(b)}</div>`;
+    });
+    d.wifi.forEach((w,idx)=>{
+      let k='w_'+(w.bssid||w.ssid+'_'+idx),b=getBarLevel(w.rssi,false),cl=b>=4?'':(b>=2?'med':'weak'),bg=w.connected?`<span class="badge">● ${w.speed}M</span>`:'';
+      let pt=savedPins[k]?`<span class="pin-tag">${map.distance(myPos,savedPins[k]).toFixed(0)}m</span>`:'';
+      if(selK===k){activeNet.dbm=w.rssi;activeNet.bars=b;drawWaveOnMap(savedPins[k]||myPos,b);updateBottomStatus(activeNet)}
+      h+=`<div class="item ${cl} ${selK===k?'sel':''}" onclick="selectTx('${k}','[WiFi] ${w.ssid}',${w.freq},${w.rssi},false)"><div style="flex:1;min-width:0"><b>[WiFi] ${w.ssid}</b>${bg}${pt}<br><span style="color:#cbd5e1">${w.rssi} dBm · ${w.freq}MHz</span></div>${barsHtml(b)}</div>`;
+    });
+    list.innerHTML=h||d.msg||'Aktifkan GPS HP & ketuk tombol GPS';
+
+    if(activeNet){
+      sigNow.innerText=activeNet.dbm+' dBm';
+      sigHistory.push(activeNet.dbm);if(sigHistory.length>30)sigHistory.shift();drawSigChart();
+      if(isRec&&driveLayer){
+        let col=activeNet.bars>=4?'#22c55e':(activeNet.bars>=2?'#eab308':'#ef4444');
+        L.circleMarker(myPos,{radius:5,color:'#fff',weight:1,fillColor:col,fillOpacity:0.9}).addTo(driveLayer);
+        driveLogs.push({t:new Date().toLocaleTimeString(),lat:myPos[0].toFixed(6),lon:myPos[1].toFixed(6),n:activeNet.title,dbm:activeNet.dbm});
+        logCnt.innerText=driveLogs.length+' Titik';
+      }
+    }
+  }catch(e){}
 }
 </script>
 </body>
