@@ -53,8 +53,14 @@
   </div>
 
   <div class="tabs">
-    <button id="tNet" class="tab-btn active" onclick="openTab('net')">● Jaringan Live</button>
-    <button id="tSet" class="tab-btn" onclick="openTab('set')">◈ Setting & Tools</button>
+    <button id="tNet" class="tab-btn active" onclick="openTab('net')">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+      <span>Jaringan Live</span>
+    </button>
+    <button id="tSet" class="tab-btn" onclick="openTab('set')">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+      <span>Setting & Tools</span>
+    </button>
   </div>
 
   <div id="paneNet" class="pane active">
@@ -82,9 +88,9 @@
     <div class="tool-card">
       <div class="tool-title"><span>1. Drive / Walk Test</span><span id="logCnt" style="color:#4ade80">0 Titik</span></div>
       <div style="display:flex;gap:4px">
-        <button id="btnRec" class="btn-m" style="flex:1" onclick="toggleRec()">● Rekam</button>
+        <button id="btnRec" class="btn-m" style="flex:1" onclick="toggleRec()"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg><span>Rekam</span></button>
         <button class="btn-m dark" onclick="exportCsv()">CSV</button>
-        <button class="btn-m dark" onclick="clearLogs()">Hapus</button>
+        <button class="btn-m dark" onclick="clearLogs()">Reset</button>
       </div>
     </div>
     <div class="tool-card">
@@ -117,12 +123,8 @@
     </div>
     <div class="tool-card">
       <div class="tool-title"><span>9. Dinding Denah Lokal</span></div>
-      <div style="display:flex;gap:3px;margin-bottom:4px">
-        <select id="wallMat" style="flex:1;margin:0">
-          <option value="15">Beton (-15 dB)</option>
-          <option value="8">Bata (-8 dB)</option>
-          <option value="3">Kaca/Kayu (-3 dB)</option>
-        </select>
+      <div style="display:flex;gap:3px">
+        <select id="wallMat" style="flex:1;margin:0"><option value="15">Beton (-15 dB)</option><option value="8">Bata (-8 dB)</option><option value="3">Kaca/Kayu (-3 dB)</option></select>
         <button id="btnWall" class="btn-m" onclick="toggleWallMode()">Gambar</button>
         <button class="btn-m dark" onclick="resetWalls()">Reset</button>
       </div>
@@ -130,51 +132,45 @@
     <div class="tool-card">
       <div class="tool-title"><span>10. Triangulasi Tower</span><span id="triCnt" style="color:#4ade80">0/3 Titik</span></div>
       <div style="display:flex;gap:4px">
-        <button class="btn-m" style="flex:1" onclick="addTriSample()">+ Ambil Titik</button>
+        <button class="btn-m" style="flex:1" onclick="addTriSample()">+ Titik</button>
         <button class="btn-m dark" onclick="calcTri()">Hitung</button>
         <button class="btn-m dark" onclick="resetTri()">Reset</button>
       </div>
       <div id="triInfo" style="color:#94a3b8;font-size:9px;margin-top:3px">Ambil 3 titik lokasi berbeda untuk estimasi tower.</div>
     </div>
-
     <div class="tool-card">
       <div class="tool-title"><span>11. Ping, Jitter & Loss</span><span id="pingVal" style="color:#4ade80">- ms</span></div>
       <div style="display:flex;gap:4px">
-        <button id="btnPing" class="btn-m" style="flex:1" onclick="runPingTest()">● Mulai Ping</button>
+        <button id="btnPing" class="btn-m" style="flex:1" onclick="runPingTest()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg><span>Ping</span></button>
         <button class="btn-m dark" onclick="resetPing()">Reset</button>
       </div>
       <div id="pingInfo" style="color:#cbd5e1;font-size:9px;margin-top:3px">Jitter: - ms | Loss: 0%</div>
     </div>
-
     <div class="tool-card">
       <div class="tool-title"><span>12. Tes Kecepatan (Mbps)</span><span id="spdVal" style="color:#4ade80">- Mbps</span></div>
-      <button id="btnSpd" class="btn-m" style="width:100%" onclick="runSpeedTest()">⚡ Uji Kecepatan Unduh</button>
+      <button id="btnSpd" class="btn-m" style="width:100%" onclick="runSpeedTest()"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Uji Kecepatan</span></button>
       <div id="spdInfo" style="color:#94a3b8;font-size:9px;margin-top:3px">Ukur throughput aktual di titik GPS ini.</div>
     </div>
-
     <div class="tool-card">
-      <div class="tool-title"><span>13. Info LAN & Klien Aktif</span><button class="btn-m dark" style="padding:1px 5px;font-size:8.5px" onclick="scanLan()">Cek</button></div>
-      <div id="lanInfo" style="color:#cbd5e1;font-size:9px;line-height:1.35">Tekan Cek untuk melihat IP lokal & koneksi.</div>
+      <div class="tool-title"><span>13. Info LAN & Klien</span><button class="btn-m dark" style="padding:1px 5px;font-size:8.5px" onclick="scanLan()">Cek</button></div>
+      <div id="lanInfo" style="color:#cbd5e1;font-size:9px;line-height:1.35">Tekan Cek untuk melihat koneksi aktif.</div>
     </div>
-
     <div class="tool-card">
       <div class="tool-title"><span>14. Kalkulator PtP & Bumi</span></div>
-      <label><span>Jarak Tembak (km):</span><b id="vPtp">10 km</b></label>
+      <label><span>Jarak Tembak:</span><b id="vPtp">10 km</b></label>
       <input type="range" id="ptpKm" min="1" max="60" value="10" oninput="calcPtp()">
-      <div id="ptpInfo" style="color:#cbd5e1;font-size:9px;margin-top:3px;line-height:1.35">Lengkung Bumi: 1.5 m | Tinggi Min. Tiang: 6.2 m</div>
+      <div id="ptpInfo" style="color:#cbd5e1;font-size:9px;margin-top:3px;line-height:1.35">Lengkung Bumi: 1.5 m | Tiang Min: 6.2 m</div>
     </div>
-
     <div class="tool-card">
       <div class="tool-title"><span>15. Laporan Survei Proyek</span></div>
       <div style="display:flex;gap:4px">
-        <button class="btn-m" style="flex:1" onclick="genReport()">📄 Unduh Laporan</button>
+        <button class="btn-m" style="flex:1" onclick="genReport()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Unduh</span></button>
         <button class="btn-m dark" onclick="copyReport()">Salin</button>
       </div>
       <div id="repInfo" style="color:#94a3b8;font-size:9px;margin-top:3px">Ekspor ringkasan survei GPS, sinyal & jarak.</div>
     </div>
   </div>
 </div>
-
 <div class="main">
   <div id="map"></div>
   <canvas id="cv"></canvas>
@@ -217,17 +213,11 @@ const sc=document.createElement('script');sc.src=cdn+'leaflet.js';sc.onload=init
 
 var map,gStreet,gSat,myMarker,waveLayer,driveLayer,pinnedMarkers={},savedPins={},myPos=[-2.43045,112.30669],firstGps=true,activeNet=null,tapMode=false;
 var isRec=false,driveLogs=[],sigHistory=[],phoneHeading=0,lastScanData={wifi:[],cell:[]},triPts=[];
+var pingTimer=null,pingSamples=[],pingSent=0,pingLost=0,lastSpeedMbps='-';
 const svgTap='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>';
 
-function openTab(t){
-  tNet.classList.toggle('active',t==='net');tSet.classList.toggle('active',t==='set');
-  paneNet.classList.toggle('active',t==='net');paneSet.classList.toggle('active',t==='set');
-}
-
-window.addEventListener('deviceorientation',e=>{
-  let h=e.webkitCompassHeading||(e.alpha!=null?(360-e.alpha)%360:null);
-  if(h!=null){phoneHeading=Math.round(h);devHead.innerText=phoneHeading+'°';if(activeNet)updateTools(activeNet)}
-});
+function openTab(t){tNet.classList.toggle('active',t==='net');tSet.classList.toggle('active',t==='set');paneNet.classList.toggle('active',t==='net');paneSet.classList.toggle('active',t==='set')}
+window.addEventListener('deviceorientation',e=>{let h=e.webkitCompassHeading||(e.alpha!=null?(360-e.alpha)%360:null);if(h!=null){phoneHeading=Math.round(h);devHead.innerText=phoneHeading+'°';if(activeNet)updateTools(activeNet)}});
 
 function initApp(){
   map=L.map('map').setView(myPos,16);
@@ -236,13 +226,8 @@ function initApp(){
   gStreet=L.tileLayer(gb+'m&x={x}&y={y}&z={z}',{maxZoom:20});
   const gpsIcon=L.divIcon({html:'<div style="width:14px;height:14px;background:#3b82f6;border:2.5px solid #fff;border-radius:50%;box-shadow:0 0 10px #3b82f6"></div>',className:'',iconSize:[14,14],iconAnchor:[7,7]});
   myMarker=L.marker(myPos,{icon:gpsIcon}).addTo(map).bindPopup('Posisi HP Anda');
-  waveLayer=L.layerGroup().addTo(map);
-  driveLayer=L.layerGroup().addTo(map);
-  map.on('click',e=>{
-    if(!tapMode||!activeNet)return;
-    placePin(activeNet,[e.latlng.lat,e.latlng.lng]);
-    tapMode=false;btnTapMap.classList.remove('active');btnTapMap.innerHTML=svgTap+'<span>Ketuk Peta</span>';
-  });
+  waveLayer=L.layerGroup().addTo(map);driveLayer=L.layerGroup().addTo(map);
+  map.on('click',e=>{if(!tapMode||!activeNet)return;placePin(activeNet,[e.latlng.lat,e.latlng.lng]);tapMode=false;btnTapMap.classList.remove('active');btnTapMap.innerHTML=svgTap+'<span>Ketuk Peta</span>'});
   drawWaveOnMap(myPos,3);scan();setInterval(scan,3000);
 }
 
@@ -254,9 +239,7 @@ function getBarLevel(dbm,isCell){
 function buildSectorPoly(center,radiusM,azDeg,beamDeg,steps){
   let pts=[center],R=6378137,lat1=center[0]*Math.PI/180,lon1=center[1]*Math.PI/180,start=azDeg-beamDeg/2,end=azDeg+beamDeg/2;
   for(let i=0;i<=steps;i++){
-    let deg=start+(end-start)*(i/steps),rel=(deg-azDeg)/(beamDeg/2);
-    let gain=beamDeg>=350?1:Math.max(0.18,Math.cos(rel*Math.PI*0.48));
-    let d=radiusM*gain,brng=deg*Math.PI/180;
+    let deg=start+(end-start)*(i/steps),rel=(deg-azDeg)/(beamDeg/2),gain=beamDeg>=350?1:Math.max(0.18,Math.cos(rel*Math.PI*0.48)),d=radiusM*gain,brng=deg*Math.PI/180;
     let lat2=Math.asin(Math.sin(lat1)*Math.cos(d/R)+Math.cos(lat1)*Math.sin(d/R)*Math.cos(brng));
     let lon2=lon1+Math.atan2(Math.sin(brng)*Math.sin(d/R)*Math.cos(lat1),Math.cos(d/R)-Math.sin(lat1)*Math.sin(lat2));
     pts.push([lat2*180/Math.PI,lon2*180/Math.PI]);
@@ -267,10 +250,8 @@ function buildSectorPoly(center,radiusM,azDeg,beamDeg,steps){
 function drawWaveOnMap(origin,barLvl=3){
   if(!waveLayer)return;
   waveLayer.clearLayers();
-  let p=+txP.value,f=+frM.value,az=+azM.value,bw=+bwM.value;
-  let wStyle=document.getElementById('waveStyle').value;
-  let maxR=(p*13)*(1800/Math.max(f,150))*(0.45+barLvl*0.22);
-  let coreColor=barLvl>=4?'#22c55e':(barLvl>=2?'#eab308':'#ef4444');
+  let p=+txP.value,f=+frM.value,az=+azM.value,bw=+bwM.value,wStyle=document.getElementById('waveStyle').value;
+  let maxR=(p*13)*(1800/Math.max(f,150))*(0.45+barLvl*0.22),coreColor=barLvl>=4?'#22c55e':(barLvl>=2?'#eab308':'#ef4444');
   if(wStyle==='circle'){
     L.circle(origin,{color:'#ef4444',weight:1.5,fillColor:'#ef4444',fillOpacity:0.14,radius:maxR*1.2}).addTo(waveLayer);
     L.circle(origin,{color:'#eab308',weight:1.5,fillColor:'#eab308',fillOpacity:0.22,radius:maxR*0.75}).addTo(waveLayer);
@@ -286,10 +267,8 @@ function drawWaveOnMap(origin,barLvl=3){
     if(bw!=360)L.polygon(buildSectorPoly(origin,maxR*0.25,(az+180)%360,60,16),{stroke:false,fillColor:coreColor,fillOpacity:0.16}).addTo(waveLayer);
   }
 }
-
 function calcBearing(p1,p2){let lat1=p1[0]*Math.PI/180,lat2=p2[0]*Math.PI/180,dLon=(p2[1]-p1[1])*Math.PI/180;let y=Math.sin(dLon)*Math.cos(lat2),x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dLon);return Math.round((Math.atan2(y,x)*180/Math.PI+360)%360)}
 function dirName(deg){const d=['Utara','Timur Laut','Timur','Tenggara','Selatan','Barat Daya','Barat','Barat Laut'];return d[Math.round(deg/45)%8]}
-
 function updateTools(net){
   if(!net)return;
   let pinLoc=savedPins[net.key],f=+frM.value,tx=+txP.value;
@@ -305,184 +284,27 @@ function updateTools(net){
     fresnelInfo.innerHTML=`Radius Fresnel F1: <b>${f1} m</b><br>Min. Tinggi Bebas Hambatan: <b>${(f1*0.6).toFixed(1)} m</b>`;
   }
   let peers=(net.isCell?lastScanData.cell:lastScanData.wifi).filter(x=>(net.isCell?'c_'+x.uid:'w_'+x.bssid)!==net.key);
-  let noiseMw=peers.reduce((s,p)=>s+Math.pow(10,(p.dbm||p.rssi)/10),1e-11);
-  let sigMw=Math.pow(10,net.dbm/10),sinr=(10*Math.log10(sigMw/noiseMw)).toFixed(1);
+  let noiseMw=peers.reduce((s,p)=>s+Math.pow(10,(p.dbm||p.rssi)/10),1e-11),sigMw=Math.pow(10,net.dbm/10),sinr=(10*Math.log10(sigMw/noiseMw)).toFixed(1);
   sinrVal.innerText=sinr+' dB';
   sinrInfo.innerHTML=`Pemancar Tetangga: <b>${peers.length}</b> | Kualitas: ${sinr>=15?'<b style="color:#4ade80">BERSIH</b>':(sinr>=5?'<b style="color:#eab308">SEDANG</b>':'<b style="color:#ef4444">PADAT/INTERFERENSI</b>')}`;
 }
-function toggleRec(){
-  isRec=!isRec;
-  btnRec.classList.toggle('rec',isRec);
-  btnRec.innerText=isRec?'■ Stop':'● Rekam';
-}
-function clearLogs(){
-  driveLogs=[];
-  if(driveLayer)driveLayer.clearLayers();
-  logCnt.innerText='0 Titik';
-}
-function exportCsv(){
-  if(!driveLogs.length)return;
-  let csv='Waktu,Lat,Lon,Jaringan,dBm\n'+driveLogs.map(r=>`${r.t},${r.lat},${r.lon},"${r.n}",${r.dbm}`).join('\n');
-  let a=document.createElement('a');
-  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
-  a.download='rf_drive_test.csv';
-  a.click();
-}
-function drawSigChart(){
-  const c=document.getElementById('sigChart'),x=c.getContext('2d');
-  x.clearRect(0,0,c.width,c.height);
-  if(sigHistory.length==0||sigHistory.length==1)return;
-  x.strokeStyle='#38bdf8';x.lineWidth=1.5;x.beginPath();
-  sigHistory.forEach((v,i)=>{
-    let px=(i/29)*c.width;
-    let py=c.height-((Math.min(Math.max(v,-120),-40)+120)/80)*c.height;
-    i===0?x.moveTo(px,py):x.lineTo(px,py);
-  });
-  x.stroke();
-}
-function updateWifiChannels(wifiList){
-  let counts=Array(14).fill(0);
-  wifiList.forEach(w=>{
-    if(w.freq>=2412&&w.freq<=2484){
-      let ch=w.freq===2484?14:Math.round((w.freq-2412)/5)+1;
-      if(ch>=1&&ch<=14)counts[ch-1]++;
-    }
-  });
-  let html='',best=1;
-  for(let i=0;i!=13;i++){
-    let h=Math.min(22,4+counts[i]*6);
-    let col=counts[i]===0?'#22c55e':(counts[i]===1?'#eab308':'#ef4444');
-    if(counts[i]===0)best=i+1;
-    html+=`<div style="flex:1;display:flex;flex-direction:column;align-items:center"><div style="width:100%;height:${h}px;background:${col};border-radius:1px"></div><span style="font-size:7px;color:#94a3b8">${i+1}</span></div>`;
-  }
-  chBars.innerHTML=html;
-  bestCh.innerText='Saran Ch: '+best;
-}
-function addTriSample(){
-  if(!activeNet){triInfo.innerText='Pilih jaringan dulu di tab Jaringan Live.';return;}
-  let estD=Math.max(20,Math.round(Math.pow(10,(27.55-20*Math.log10(activeNet.freq)+Math.abs(activeNet.dbm))/20)));
-  triPts.push({lat:myPos[0],lon:myPos[1],w:1/estD});
-  if(triPts.length==4)triPts.shift();
-  triCnt.innerText=triPts.length+'/3 Titik';
-  triInfo.innerText=`Titik ${triPts.length} tersimpan (${activeNet.dbm} dBm)`;
-}
-function calcTri(){
-  if(triPts.length!=3){triInfo.innerText='Butuh tepat 3 titik sampel.';return;}
-  let sw=triPts.reduce((a,b)=>a+b.w,0);
-  let lat=triPts.reduce((a,b)=>a+b.lat*b.w,0)/sw;
-  let lon=triPts.reduce((a,b)=>a+b.lon*b.w,0)/sw;
-  triInfo.innerHTML=`Est. Tower: <b style="color:#4ade80">${lat.toFixed(5)}, ${lon.toFixed(5)}</b>`;
-  if(activeNet)placePin(activeNet,[lat,lon]);
-}
-
-function resetWalls(){
-  walls=[];wStart=null;wallMode=false;
-  btnWall.classList.remove('active');btnWall.innerText='Gambar';
-  draw();
-}
-function resetTri(){
-  triPts=[];
-  triCnt.innerText='0/3 Titik';
-  triInfo.innerText='Data titik triangulasi direset. Ambil 3 titik baru.';
-}
-
-var pingTimer=null,pingSamples=[],pingSent=0,pingLost=0,lastSpeedMbps='-';
-function resetPing(){
-  if(pingTimer){clearInterval(pingTimer);pingTimer=null}
-  btnPing.classList.remove('rec');btnPing.innerText='● Mulai Ping';
-  pingSamples=[];pingSent=0;pingLost=0;
-  pingVal.innerText='- ms';pingInfo.innerText='Jitter: - ms | Loss: 0%';
-}
-function runPingTest(){
-  if(pingTimer){resetPing();return}
-  btnPing.classList.add('rec');btnPing.innerText='■ Stop Ping';
-  const doPing=async()=>{
-    pingSent++;let t0=performance.now();
-    try{
-      await fetch('https://clients3.google'+'.com/generate_204',{mode:'no-cors',cache:'no-store'});
-      let rtt=Math.round(performance.now()-t0);
-      pingSamples.push(rtt);if(pingSamples.length==21)pingSamples.shift();
-      let avg=Math.round(pingSamples.reduce((a,b)=>a+b,0)/pingSamples.length);
-      let jit=pingSamples.length==1?0:Math.round(Math.abs(rtt-pingSamples[pingSamples.length-2]));
-      let loss=Math.round((pingLost/pingSent)*100);
-      pingVal.innerText=rtt+' ms';
-      pingInfo.innerText=`Rata2: ${avg}ms | Jitter: ${jit}ms | Loss: ${loss}%`;
-    }catch(e){
-      pingLost++;
-      let loss=Math.round((pingLost/pingSent)*100);
-      pingVal.innerText='RTO';pingInfo.innerText=`Paket hilang (${pingLost}/${pingSent}) | Loss: ${loss}%`;
-    }
-  };
-  doPing();pingTimer=setInterval(doPing,1500);
-}
-
-async function runSpeedTest(){
-  btnSpd.innerText='⏳ Mengukur...';spdInfo.innerText='Mengunduh paket uji dari server...';
-  try{
-    let t0=performance.now();
-    let res=await fetch('https://speed.cloudflare'+'.com/__down?bytes=1500000',{cache:'no-store'});
-    let blob=await res.blob();
-    let sec=(performance.now()-t0)/1000;
-    let mbps=((blob.size*8)/(sec*1000000)).toFixed(2);
-    lastSpeedMbps=mbps;
-    spdVal.innerText=mbps+' Mbps';
-    spdInfo.innerText=`Selesai (${(blob.size/1024).toFixed(0)} KB dalam ${sec.toFixed(2)}s)`;
-  }catch(e){
-    spdVal.innerText='Gagal';spdInfo.innerText='Periksa koneksi internet HP Anda.';
-  }
-  btnSpd.innerText='⚡ Uji Kecepatan Unduh';
-}
-
-function scanLan(){
-  let connW=(lastScanData.wifi||[]).find(w=>w.connected);
-  let connC=(lastScanData.cell||[]).find(c=>c.connected);
-  let netType=navigator.connection?(navigator.connection.effectiveType||'4G').toUpperCase():'AKTIF';
-  let wTxt=connW?`Wi-Fi: <b>${connW.ssid}</b> (${connW.speed} Mbps · ${connW.rssi}dBm)`:'Wi-Fi: Tidak tersambung';
-  let cTxt=connC?`Seluler: <b>${connC.op} [${connC.type}]</b> (${connC.dbm}dBm)`:'Seluler: Standby';
-  lanInfo.innerHTML=`Status: <b>${navigator.onLine?'ONLINE ('+netType+')':'OFFLINE'}</b><br>${wTxt}<br>${cTxt}`;
-}
-
-function calcPtp(){
-  let d=+ptpKm.value,f=+frM.value;
-  vPtp.innerText=d+' km';
-  let bulge=((d*d)/(8*6371*1.333)*1000).toFixed(1);
-  let f1=(8.656*Math.sqrt(d/(f/1000))).toFixed(1);
-  let minH=(parseFloat(bulge)+parseFloat(f1)*0.6).toFixed(1);
-  ptpInfo.innerHTML=`Lengkung Bumi: <b>${bulge} m</b> | Fresnel: <b>${f1} m</b><br>Tinggi Min. Tiang A & B: <b style="color:#4ade80">${minH} m</b>`;
-}
-
-function buildReportText(){
-  let lines=[
-    '=== LAPORAN SURVEI RF SIGNAL ANALYZER PRO ===',
-    'Waktu Survei : '+new Date().toLocaleString(),
-    `Koordinat HP : ${myPos[0].toFixed(6)}, ${myPos[1].toFixed(6)}`,
-    `Ping / Speed : ${pingVal.innerText} | ${lastSpeedMbps} Mbps`,
-    '--------------------------------------------',
-    'PEMANCAR TERDETEKSI:'
-  ];
-  (lastScanData.cell||[]).forEach(c=>lines.push(`- [BTS ${c.type}] PCI ${c.id} (${c.op}): ${c.dbm} dBm (~${c.dist}m)`));
-  (lastScanData.wifi||[]).forEach(w=>lines.push(`- [Wi-Fi] ${w.ssid} (${w.freq}MHz): ${w.rssi} dBm (~${w.dist}m)`));
-  lines.push('--------------------------------------------');
-  lines.push('PIN TERPASANG DI PETA:');
-  Object.keys(savedPins).forEach(k=>{
-    let p=savedPins[k],d=map?map.distance(myPos,p).toFixed(1):'-';
-    lines.push(`- ${k}: ${p[0].toFixed(6)}, ${p[1].toFixed(6)} (Jarak: ${d} m)`);
-  });
-  return lines.join('
-');
-}
-function genReport(){
-  let txt=buildReportText();
-  let a=document.createElement('a');
-  a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(txt);
-  a.download='Laporan_Survei_RF.txt';a.click();
-  repInfo.innerText='File Laporan_Survei_RF.txt berhasil diunduh.';
-}
-function copyReport(){
-  navigator.clipboard.writeText(buildReportText());
-  repInfo.innerText='Ringkasan laporan disalin ke clipboard!';
-}
-
+function toggleRec(){isRec=!isRec;btnRec.classList.toggle('rec',isRec);btnRec.innerHTML=isRec?'<span>■ Stop</span>':'<span>● Rekam</span>'}
+function clearLogs(){driveLogs=[];if(driveLayer)driveLayer.clearLayers();logCnt.innerText='0 Titik'}
+function exportCsv(){if(!driveLogs.length)return;let csv='Waktu,Lat,Lon,Jaringan,dBm\n'+driveLogs.map(r=>`${r.t},${r.lat},${r.lon},"${r.n}",${r.dbm}`).join('\n');let a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='rf_drive_test.csv';a.click()}
+function drawSigChart(){const c=document.getElementById('sigChart'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(sigHistory.length<=1)return;x.strokeStyle='#38bdf8';x.lineWidth=1.5;x.beginPath();sigHistory.forEach((v,i)=>{let px=(i/29)*c.width,py=c.height-((Math.min(Math.max(v,-120),-40)+120)/80)*c.height;i===0?x.moveTo(px,py):x.lineTo(px,py)});x.stroke()}
+function updateWifiChannels(wifiList){let counts=Array(14).fill(0);wifiList.forEach(w=>{if(w.freq>=2412&&w.freq<=2484){let ch=w.freq===2484?14:Math.round((w.freq-2412)/5)+1;if(ch>=1&&ch<=14)counts[ch-1]++}});let html='',best=1;for(let i=0;i!=13;i++){let h=Math.min(22,4+counts[i]*6),col=counts[i]===0?'#22c55e':(counts[i]===1?'#eab308':'#ef4444');if(counts[i]===0)best=i+1;html+=`<div style="flex:1;display:flex;flex-direction:column;align-items:center"><div style="width:100%;height:${h}px;background:${col};border-radius:1px"></div><span style="font-size:7px;color:#94a3b8">${i+1}</span></div>`}chBars.innerHTML=html;bestCh.innerText='Saran Ch: '+best}
+function resetWalls(){walls=[];wStart=null;wallMode=false;btnWall.classList.remove('active');btnWall.innerText='Gambar';draw()}
+function resetTri(){triPts=[];triCnt.innerText='0/3 Titik';triInfo.innerText='Data titik triangulasi direset. Ambil 3 titik baru.'}
+function addTriSample(){if(!activeNet){triInfo.innerText='Pilih jaringan dulu di tab Jaringan Live.';return}let estD=Math.max(20,Math.round(Math.pow(10,(27.55-20*Math.log10(activeNet.freq)+Math.abs(activeNet.dbm))/20)));triPts.push({lat:myPos[0],lon:myPos[1],w:1/estD});if(triPts.length==4)triPts.shift();triCnt.innerText=triPts.length+'/3 Titik';triInfo.innerText=`Titik ${triPts.length} tersimpan (${activeNet.dbm} dBm)`}
+function calcTri(){if(triPts.length!=3){triInfo.innerText='Butuh tepat 3 titik sampel.';return}let sw=triPts.reduce((a,b)=>a+b.w,0),lat=triPts.reduce((a,b)=>a+b.lat*b.w,0)/sw,lon=triPts.reduce((a,b)=>a+b.lon*b.w,0)/sw;triInfo.innerHTML=`Est. Tower: <b style="color:#4ade80">${lat.toFixed(5)}, ${lon.toFixed(5)}</b>`;if(activeNet)placePin(activeNet,[lat,lon])}
+function resetPing(){if(pingTimer){clearInterval(pingTimer);pingTimer=null}btnPing.classList.remove('rec');btnPing.innerHTML='<span>Ping</span>';pingSamples=[];pingSent=0;pingLost=0;pingVal.innerText='- ms';pingInfo.innerText='Jitter: - ms | Loss: 0%'}
+function runPingTest(){if(pingTimer){resetPing();return}btnPing.classList.add('rec');btnPing.innerHTML='<span>Stop</span>';const doPing=async()=>{pingSent++;let t0=performance.now();try{await fetch('https://clients3.google'+'.com/generate_204',{mode:'no-cors',cache:'no-store'});let rtt=Math.round(performance.now()-t0);pingSamples.push(rtt);if(pingSamples.length==21)pingSamples.shift();let avg=Math.round(pingSamples.reduce((a,b)=>a+b,0)/pingSamples.length),jit=pingSamples.length==1?0:Math.round(Math.abs(rtt-pingSamples[pingSamples.length-2]));pingVal.innerText=rtt+' ms';pingInfo.innerText=`Rata2: ${avg}ms | Jitter: ${jit}ms | Loss: ${Math.round((pingLost/pingSent)*100)}%`}catch(e){pingLost++;pingVal.innerText='RTO';pingInfo.innerText=`Paket hilang (${pingLost}/${pingSent}) | Loss: ${Math.round((pingLost/pingSent)*100)}%`}};doPing();pingTimer=setInterval(doPing,1500)}
+async function runSpeedTest(){btnSpd.innerHTML='<span>Mengukur...</span>';spdInfo.innerText='Mengunduh paket uji dari server...';try{let t0=performance.now(),res=await fetch('https://speed.cloudflare'+'.com/__down?bytes=1500000',{cache:'no-store'}),blob=await res.blob(),sec=(performance.now()-t0)/1000;lastSpeedMbps=((blob.size*8)/(sec*1000000)).toFixed(2);spdVal.innerText=lastSpeedMbps+' Mbps';spdInfo.innerText=`Selesai (${(blob.size/1024).toFixed(0)} KB / ${sec.toFixed(2)}s)`}catch(e){spdVal.innerText='Gagal';spdInfo.innerText='Periksa koneksi internet HP Anda.'}btnSpd.innerHTML='<span>Uji Kecepatan</span>'}
+function scanLan(){let connW=(lastScanData.wifi||[]).find(w=>w.connected),connC=(lastScanData.cell||[]).find(c=>c.connected),netType=navigator.connection?(navigator.connection.effectiveType||'4G').toUpperCase():'AKTIF';lanInfo.innerHTML=`Status: <b>${navigator.onLine?'ONLINE ('+netType+')':'OFFLINE'}</b><br>${connW?'Wi-Fi: <b>'+connW.ssid+'</b> ('+connW.speed+'M · '+connW.rssi+'dBm)':'Wi-Fi: Tidak tersambung'}<br>${connC?'Seluler: <b>'+connC.op+' ['+connC.type+']</b> ('+connC.dbm+'dBm)':'Seluler: Standby'}`}
+function calcPtp(){let d=+ptpKm.value,f=+frM.value;vPtp.innerText=d+' km';let bulge=((d*d)/(8*6371*1.333)*1000).toFixed(1),f1=(8.656*Math.sqrt(d/(f/1000))).toFixed(1),minH=(parseFloat(bulge)+parseFloat(f1)*0.6).toFixed(1);ptpInfo.innerHTML=`Lengkung Bumi: <b>${bulge} m</b> | Fresnel: <b>${f1} m</b><br>Tiang Min. A & B: <b style="color:#4ade80">${minH} m</b>`}
+function buildReportText(){let lines=['=== LAPORAN SURVEI RF SIGNAL ANALYZER PRO ===','Waktu Survei : '+new Date().toLocaleString(),`Koordinat HP : ${myPos[0].toFixed(6)}, ${myPos[1].toFixed(6)}`,`Ping / Speed : ${pingVal.innerText} | ${lastSpeedMbps} Mbps`,'--------------------------------------------','PEMANCAR TERDETEKSI:'];(lastScanData.cell||[]).forEach(c=>lines.push(`- [BTS ${c.type}] PCI ${c.id} (${c.op}): ${c.dbm} dBm (~${c.dist}m)`));(lastScanData.wifi||[]).forEach(w=>lines.push(`- [Wi-Fi] ${w.ssid} (${w.freq}MHz): ${w.rssi} dBm (~${w.dist}m)`));lines.push('--------------------------------------------','PIN TERPASANG DI PETA:');Object.keys(savedPins).forEach(k=>{let p=savedPins[k],d=map?map.distance(myPos,p).toFixed(1):'-';lines.push(`- ${k}: ${p[0].toFixed(6)}, ${p[1].toFixed(6)} (Jarak: ${d} m)`)});return lines.join('\n')}
+function genReport(){let a=document.createElement('a');a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(buildReportText());a.download='Laporan_Survei_RF.txt';a.click();repInfo.innerText='File Laporan_Survei_RF.txt diunduh.'}
+function copyReport(){navigator.clipboard.writeText(buildReportText());repInfo.innerText='Ringkasan laporan disalin ke clipboard!'}
 function placePin(net,latlng){
   savedPins[net.key]=latlng;
   if(pinnedMarkers[net.key]){pinnedMarkers[net.key].marker.setLatLng(latlng);pinnedMarkers[net.key].line.setLatLngs([myPos,latlng])}
