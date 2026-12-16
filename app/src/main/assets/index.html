@@ -169,6 +169,41 @@
       </div>
       <div id="repInfo" style="color:#94a3b8;font-size:9px;margin-top:3px">Ekspor ringkasan survei GPS, sinyal & jarak.</div>
     </div>
+
+    <div class="tool-card">
+      <div class="tool-title"><span>16. Audio Spectrum FFT (Mic)</span><span id="micHz" style="color:#4ade80">- Hz</span></div>
+      <button id="btnMic" class="btn-m" style="width:100%" onclick="toggleMicFft()">● Mulai Spektrum Audio</button>
+      <canvas id="fftCv" width="215" height="38" style="width:100%;height:38px;background:#0b1120;border-radius:3px;margin-top:4px;display:block"></canvas>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-title"><span>17. Multi-Pin Coverage</span><span id="multiCnt" style="color:#4ade80">Off</span></div>
+      <button id="btnMulti" class="btn-m" style="width:100%" onclick="toggleMultiCov()">Tampilkan Semua Pin Sekaligus</button>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-title"><span>18. Alarm Sinyal Lemah</span><b id="vAlm">-105 dBm</b></div>
+      <input type="range" id="almThr" min="-120" max="-65" value="-105" oninput="vAlm.innerText=this.value+' dBm'">
+      <button id="btnAlm" class="btn-m" style="width:100%;margin-top:3px" onclick="toggleAlarm()">● Aktifkan Alarm Beep/Getar</button>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-title"><span>19. Konverter RF & Antena</span></div>
+      <div style="display:flex;gap:4px">
+        <input type="number" id="inDbm" value="30" placeholder="dBm" oninput="calcRfConv()" style="background:#1e293b;color:#fff;border:1px solid #475569;padding:3px;border-radius:4px">
+        <input type="number" id="inCab" value="10" placeholder="Kabel (m)" oninput="calcRfConv()" style="background:#1e293b;color:#fff;border:1px solid #475569;padding:3px;border-radius:4px">
+      </div>
+      <div id="convInfo" style="color:#cbd5e1;font-size:9px;margin-top:3px;line-height:1.35">Daya: 1000 mW (1.00 W) | Rugi Kabel: 2.2 dB<br>1/4 Lambda: 4.2 cm | 1/2 Lambda: 8.3 cm</div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-title"><span>20. Lompat / Pin Koordinat</span></div>
+      <input type="text" id="inCoord" placeholder="-2.4310, 112.3060" style="background:#1e293b;color:#fff;border:1px solid #475569;padding:4px;border-radius:4px">
+      <div style="display:flex;gap:4px;margin-top:4px">
+        <button class="btn-m dark" style="flex:1" onclick="gotoManualCoord(false)">Lihat Peta</button>
+        <button class="btn-m" style="flex:1" onclick="gotoManualCoord(true)">Pasang Pin</button>
+      </div>
+    </div>
   </div>
 </div>
 <div class="main">
@@ -368,6 +403,108 @@ function scan(){
     if(activeNet){sigNow.innerText=activeNet.dbm+' dBm';sigHistory.push(activeNet.dbm);if(sigHistory.length>30)sigHistory.shift();drawSigChart();if(isRec&&driveLayer){let col=activeNet.bars>=4?'#22c55e':(activeNet.bars>=2?'#eab308':'#ef4444');L.circleMarker(myPos,{radius:5,color:'#fff',weight:1,fillColor:col,fillOpacity:0.9}).addTo(driveLayer);driveLogs.push({t:new Date().toLocaleTimeString(),lat:myPos[0].toFixed(6),lon:myPos[1].toFixed(6),n:activeNet.title,dbm:activeNet.dbm});logCnt.innerText=driveLogs.length+' Titik'}}
   }catch(e){}
 }
+
+// === TOOLS 16 - 20 ADD-ON ===
+var micCtx=null,micStream=null,micAnim=null,multiMode=false,multiLayer=null,alarmOn=false,lastBeep=0;
+
+async function toggleMicFft(){
+  if(micAnim){
+    cancelAnimationFrame(micAnim);micAnim=null;
+    if(micStream)micStream.getTracks().forEach(t=>t.stop());
+    btnMic.classList.remove('rec');btnMic.innerText='● Mulai Spektrum Audio';micHz.innerText='- Hz';
+    return;
+  }
+  try{
+    micStream=await navigator.mediaDevices.getUserMedia({audio:true});
+    micCtx=new (window.AudioContext||window.webkitAudioContext)();
+    const src=micCtx.createMediaStreamSource(micStream),an=micCtx.createAnalyser();
+    an.fftSize=256;src.connect(an);
+    const data=new Uint8Array(an.frequencyBinCount),cv=document.getElementById('fftCv'),c=cv.getContext('2d');
+    btnMic.classList.add('rec');btnMic.innerText='■ Stop Spektrum Audio';
+    const loop=()=>{
+      an.getByteFrequencyData(data);c.clearRect(0,0,cv.width,cv.height);
+      let maxV=0,maxI=0,bw=cv.width/48;
+      for(let i=0;i!=48;i++){
+        let v=data[i],h=(v/255)*cv.height;
+        if(v>maxV){maxV=v;maxI=i;}
+        c.fillStyle=v>180?'#ef4444':(v>100?'#eab308':'#22c55e');
+        c.fillRect(i*bw,cv.height-h,bw-1,h);
+      }
+      micHz.innerText=Math.round(maxI*(micCtx.sampleRate/an.fftSize))+' Hz';
+      micAnim=requestAnimationFrame(loop);
+    };
+    loop();
+  }catch(e){micHz.innerText='Izin Mic Ditolak';}
+}
+
+function toggleMultiCov(){
+  multiMode=!multiMode;
+  btnMulti.classList.toggle('active',multiMode);
+  btnMulti.innerText=multiMode?'Sembunyikan Multi-Pin':'Tampilkan Semua Pin Sekaligus';
+  multiCnt.innerText=multiMode?'Aktif':'Off';
+  renderMultiPins();
+}
+
+function renderMultiPins(){
+  if(!map)return;
+  if(!multiLayer)multiLayer=L.layerGroup().addTo(map);
+  multiLayer.clearLayers();
+  if(!multiMode)return;
+  Object.keys(savedPins).forEach(k=>{
+    let orig=savedPins[k];
+    L.circle(orig,{color:'#ef4444',weight:1,fillColor:'#ef4444',fillOpacity:0.12,radius:450}).addTo(multiLayer);
+    L.circle(orig,{color:'#eab308',weight:1,fillColor:'#eab308',fillOpacity:0.18,radius:260}).addTo(multiLayer);
+    L.circle(orig,{color:'#22c55e',weight:1.5,fillColor:'#22c55e',fillOpacity:0.25,radius:120}).addTo(multiLayer);
+  });
+}
+
+function toggleAlarm(){
+  alarmOn=!alarmOn;
+  btnAlm.classList.toggle('rec',alarmOn);
+  btnAlm.innerText=alarmOn?'■ Alarm Aktif (Siaga)':'● Aktifkan Alarm Beep/Getar';
+}
+
+function playLowSignalBeep(){
+  try{
+    if(navigator.vibrate)navigator.vibrate([200,100,200]);
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const osc=ctx.createOscillator(),g=ctx.createGain();
+    osc.type='sine';osc.frequency.value=880;g.gain.value=0.2;
+    osc.connect(g);g.connect(ctx.destination);osc.start();
+    setTimeout(()=>{osc.stop();ctx.close();},220);
+  }catch(e){}
+}
+
+setInterval(()=>{
+  if(!alarmOn||!activeNet)return;
+  let thr=+document.getElementById('almThr').value;
+  if(activeNet.dbm<=thr && Date.now()-lastBeep>4000){
+    lastBeep=Date.now();playLowSignalBeep();
+  }
+  if(multiMode)renderMultiPins();
+},2000);
+
+function calcRfConv(){
+  let dbm=parseFloat(document.getElementById('inDbm').value)||0;
+  let cab=parseFloat(document.getElementById('inCab').value)||0;
+  let f=Math.max(100,+frM.value);
+  let mw=Math.pow(10,dbm/10);
+  let w=mw/1000;
+  let cabLoss=(cab*0.22*(Math.sqrt(f/1000))).toFixed(1);
+  let lambdaCm=(29979.2458/f);
+  convInfo.innerHTML=`Daya: <b>${mw>=1000?mw.toFixed(0):mw.toFixed(2)} mW</b> (${w.toFixed(3)} W) | Rugi Kabel: <b>${cabLoss} dB</b><br>1/4 Lambda: <b>${(lambdaCm*0.25).toFixed(1)} cm</b> | 1/2 Lambda: <b>${(lambdaCm*0.5).toFixed(1)} cm</b>`;
+}
+calcRfConv();
+
+function gotoManualCoord(pinIt){
+  let raw=document.getElementById('inCoord').value.split(',');
+  if(raw.length!=2)return;
+  let lat=parseFloat(raw[0].trim()),lon=parseFloat(raw[1].trim());
+  if(isNaN(lat)||isNaN(lon))return;
+  if(map)map.flyTo([lat,lon],17);
+  if(pinIt && activeNet)placePin(activeNet,[lat,lon]);
+}
+
 </script>
 </body>
 </html>
