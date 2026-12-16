@@ -78,6 +78,35 @@ public class MainActivity extends Activity {
 
     public class RFBridge {
         @JavascriptInterface
+        public String saveFile(String fileName, String content) {
+            try {
+                byte[] data = content.getBytes("UTF-8");
+                if (Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentValues cv = new android.content.ContentValues();
+                    cv.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName);
+                    cv.put(android.provider.MediaStore.Downloads.MIME_TYPE, fileName.endsWith(".csv") ? "text/csv" : "application/msword");
+                    cv.put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/RF_Analyzer");
+                    android.net.Uri uri = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    if (uri != null) {
+                        java.io.OutputStream os = getContentResolver().openOutputStream(uri);
+                        os.write(data);
+                        os.close();
+                        return "Download/RF_Analyzer/" + fileName;
+                    }
+                }
+                java.io.File dir = new java.io.File(getExternalFilesDir(null), "RF_Analyzer");
+                if (!dir.exists()) dir.mkdirs();
+                java.io.File file = new java.io.File(dir, fileName);
+                java.io.FileOutputStream fos = new java.io.FileOutputStream(file);
+                fos.write(data);
+                fos.close();
+                return file.getAbsolutePath();
+            } catch (Exception e) {
+                return "ERR:" + e.getMessage();
+            }
+        }
+
+        @JavascriptInterface
         @SuppressLint("MissingPermission")
         public String scanAll() {
             JSONObject out = new JSONObject();
