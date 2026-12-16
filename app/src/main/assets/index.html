@@ -489,7 +489,7 @@ function genReport(){
   let blob=new Blob(['﻿',docHtml],{type:'application/msword'});
   let a=document.createElement('a');
   a.href=URL.createObjectURL(blob);
-  a.download='Laporan_Survei_RF_Pro.docx';
+  a.download='Laporan_Survei_RF_Pro.doc';
   a.click();
   repInfo.innerText='Laporan resmi Laporan_Survei_RF_Pro.docx berhasil diunduh.';
 }
