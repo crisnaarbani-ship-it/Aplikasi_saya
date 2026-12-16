@@ -394,7 +394,105 @@ async function runSpeedTest(){btnSpd.innerHTML='<span>Mengukur...</span>';spdInf
 function scanLan(){let connW=(lastScanData.wifi||[]).find(w=>w.connected),connC=(lastScanData.cell||[]).find(c=>c.connected),netType=navigator.connection?(navigator.connection.effectiveType||'4G').toUpperCase():'AKTIF';lanInfo.innerHTML=`Status: <b>${navigator.onLine?'ONLINE ('+netType+')':'OFFLINE'}</b><br>${connW?'Wi-Fi: <b>'+connW.ssid+'</b> ('+connW.speed+'M · '+connW.rssi+'dBm)':'Wi-Fi: Tidak tersambung'}<br>${connC?'Seluler: <b>'+connC.op+' ['+connC.type+']</b> ('+connC.dbm+'dBm)':'Seluler: Standby'}`}
 function calcPtp(){let d=+ptpKm.value,f=+frM.value;vPtp.innerText=d+' km';let bulge=((d*d)/(8*6371*1.333)*1000).toFixed(1),f1=(8.656*Math.sqrt(d/(f/1000))).toFixed(1),minH=(parseFloat(bulge)+parseFloat(f1)*0.6).toFixed(1);ptpInfo.innerHTML=`Lengkung Bumi: <b>${bulge} m</b> | Fresnel: <b>${f1} m</b><br>Tiang Min. A & B: <b style="color:#4ade80">${minH} m</b>`}
 function buildReportText(){let lines=['=== LAPORAN SURVEI RF SIGNAL ANALYZER PRO ===','Waktu Survei : '+new Date().toLocaleString(),`Koordinat HP : ${myPos[0].toFixed(6)}, ${myPos[1].toFixed(6)}`,`Ping / Speed : ${pingVal.innerText} | ${lastSpeedMbps} Mbps`,'--------------------------------------------','PEMANCAR TERDETEKSI:'];(lastScanData.cell||[]).forEach(c=>lines.push(`- [BTS ${c.type}] PCI ${c.id} (${c.op}): ${c.dbm} dBm (~${c.dist}m)`));(lastScanData.wifi||[]).forEach(w=>lines.push(`- [Wi-Fi] ${w.ssid} (${w.freq}MHz): ${w.rssi} dBm (~${w.dist}m)`));lines.push('--------------------------------------------','PIN TERPASANG DI PETA:');Object.keys(savedPins).forEach(k=>{let p=savedPins[k],d=map?map.distance(myPos,p).toFixed(1):'-';lines.push(`- ${k}: ${p[0].toFixed(6)}, ${p[1].toFixed(6)} (Jarak: ${d} m)`)});return lines.join('\n')}
-function genReport(){let a=document.createElement('a');a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(buildReportText());a.download='Laporan_Survei_RF.txt';a.click();repInfo.innerText='File Laporan_Survei_RF.txt diunduh.'}
+function escXml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function genReport(){
+  let tgl=new Date().toLocaleString('id-ID');
+  let gpsTxt=`${myPos[0].toFixed(6)}, ${myPos[1].toFixed(6)}`;
+  let pingTxt=document.getElementById('pingVal')?pingVal.innerText:'-';
+  let spdTxt=lastSpeedMbps+' Mbps';
+
+  let cellRows=(lastScanData.cell||[]).map((c,i)=>`
+    <tr>
+      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${i+1}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px">BTS ${escXml(c.type)} (PCI ${escXml(c.id)})</td>
+      <td style="border:1px solid #cbd5e1;padding:6px">${escXml(c.op)}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center"><b>${c.dbm} dBm</b></td>
+      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">~${c.dist} m</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${c.connected?'TERHUBUNG':'Terdeteksi'}</td>
+    </tr>`).join('') || '<tr><td colspan="6" style="border:1px solid #cbd5e1;padding:6px;text-align:center">Tidak ada data seluler</td></tr>';
+
+  let wifiRows=(lastScanData.wifi||[]).map((w,i)=>`
+    <tr>
+      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${i+1}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px">${escXml(w.ssid)}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${escXml(w.bssid)}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${w.freq} MHz</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center"><b>${w.rssi} dBm</b></td>
+      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">~${w.dist} m</td>
+    </tr>`).join('') || '<tr><td colspan="6" style="border:1px solid #cbd5e1;padding:6px;text-align:center">Tidak ada data Wi-Fi</td></tr>';
+
+  let pinKeys=Object.keys(savedPins);
+  let pinRows=pinKeys.map((k,i)=>{
+    let pt=savedPins[k],d=map?map.distance(myPos,pt).toFixed(1):'-';
+    return `<tr>
+      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${i+1}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px">${escXml(k)}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${pt[0].toFixed(6)}, ${pt[1].toFixed(6)}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;text-align:center"><b>${d} m</b></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="4" style="border:1px solid #cbd5e1;padding:6px;text-align:center">Belum ada pin dipasang di peta</td></tr>';
+
+  let docHtml=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://w3.org">
+  <head><meta charset="utf-8"><title>Laporan Survei RF</title>
+  <style>
+    body{font-family:Calibri,Arial,sans-serif;color:#1e293b;font-size:11pt;margin:20px}
+    h2{color:#0f172a;border-bottom:2px solid #0284c7;padding-bottom:4px;font-size:13pt;margin-top:18px}
+    table{width:100%;border-collapse:collapse;margin-top:8px;font-size:10pt}
+    th{background:#0f172a;color:#ffffff;border:1px solid #0f172a;padding:7px;text-align:center}
+  </style></head><body>
+  <table style="width:100%;border-bottom:3px solid #0284c7;margin-bottom:16px">
+    <tr>
+      <td style="width:64px;padding:6px;vertical-align:middle">
+        <div style="width:54px;height:54px;background:#0f172a;border-radius:10px;text-align:center;line-height:54px;color:#4ade80;font-weight:bold;font-size:18pt;border:2px solid #38bdf8">H+</div>
+      </td>
+      <td style="padding:6px;vertical-align:middle">
+        <div style="font-size:16pt;font-weight:bold;color:#0f172a">LAPORAN SURVEI TEKNIS JARINGAN &amp; SINYAL RF</div>
+        <div style="font-size:10pt;color:#0284c7;font-weight:bold">RF SIGNAL ANALYZER PRO — FIELD ENGINEERING REPORT</div>
+        <div style="font-size:9pt;color:#64748b">Dicetak otomatis pada: ${escXml(tgl)}</div>
+      </td>
+    </tr>
+  </table>
+
+  <h2>I. RINGKASAN LOKASI &amp; KUALITAS KONEKSI</h2>
+  <table>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px;width:35%;background:#f1f5f9"><b>Koordinat GPS Perangkat</b></td><td style="border:1px solid #cbd5e1;padding:6px">${gpsTxt}</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px;background:#f1f5f9"><b>Latensi (Ping) / Throughput</b></td><td style="border:1px solid #cbd5e1;padding:6px">${escXml(pingTxt)} &nbsp;|&nbsp; ${escXml(spdTxt)}</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px;background:#f1f5f9"><b>Parameter Antena Simulasi</b></td><td style="border:1px solid #cbd5e1;padding:6px">Tx Power: ${txP.value} dBm | Frekuensi: ${frM.value} MHz | Azimuth: ${azM.value}&deg;</td></tr>
+  </table>
+
+  <h2>II. HASIL PEMINDAIAN BTS SELULER</h2>
+  <table>
+    <tr><th>No</th><th>Jenis &amp; PCI BTS</th><th>Operator</th><th>Kekuatan Sinyal</th><th>Est. Jarak</th><th>Status</th></tr>
+    ${cellRows}
+  </table>
+
+  <h2>III. HASIL PEMINDAIAN JARINGAN WI-FI LOKAL</h2>
+  <table>
+    <tr><th>No</th><th>Nama SSID</th><th>MAC / BSSID</th><th>Frekuensi</th><th>RSSI</th><th>Est. Jarak</th></tr>
+    ${wifiRows}
+  </table>
+
+  <h2>IV. DATA KOORDINAT PIN PEMANCAR DI PETA</h2>
+  <table>
+    <tr><th>No</th><th>Identitas Pemancar</th><th>Koordinat Pin (Lat, Lon)</th><th>Jarak dari HP</th></tr>
+    ${pinRows}
+  </table>
+
+  <div style="margin-top:28px;text-align:right;font-size:10pt">
+    <div>Mengetahui / Teknisi Lapangan,</div>
+    <br><br><br>
+    <div><b>( ________________________ )</b></div>
+  </div>
+  </body></html>`;
+
+  let blob=new Blob(['﻿',docHtml],{type:'application/msword'});
+  let a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='Laporan_Survei_RF_Pro.docx';
+  a.click();
+  repInfo.innerText='Laporan resmi Laporan_Survei_RF_Pro.docx berhasil diunduh.';
+}
 function copyReport(){navigator.clipboard.writeText(buildReportText());repInfo.innerText='Ringkasan laporan disalin ke clipboard!'}
 function placePin(net,latlng){
   savedPins[net.key]=latlng;
