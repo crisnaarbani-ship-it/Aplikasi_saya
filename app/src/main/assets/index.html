@@ -491,30 +491,46 @@ async function runSpeedTest(){btnSpd.innerHTML='<span>Mengukur...</span>';spdInf
 function scanLan(){let connW=(lastScanData.wifi||[]).find(w=>w.connected),connC=(lastScanData.cell||[]).find(c=>c.connected),netType=navigator.connection?(navigator.connection.effectiveType||'4G').toUpperCase():'AKTIF';lanInfo.innerHTML=`Status: <b>${navigator.onLine?'ONLINE ('+netType+')':'OFFLINE'}</b><br>${connW?'Wi-Fi: <b>'+connW.ssid+'</b> ('+connW.speed+'M · '+connW.rssi+'dBm)':'Wi-Fi: Tidak tersambung'}<br>${connC?'Seluler: <b>'+connC.op+' ['+connC.type+']</b> ('+connC.dbm+'dBm)':'Seluler: Standby'}`}
 function calcPtp(){let d=+ptpKm.value,f=+frM.value;vPtp.innerText=d+' km';let bulge=((d*d)/(8*6371*1.333)*1000).toFixed(1),f1=(8.656*Math.sqrt(d/(f/1000))).toFixed(1),minH=(parseFloat(bulge)+parseFloat(f1)*0.6).toFixed(1);ptpInfo.innerHTML=`Lengkung Bumi: <b>${bulge} m</b> | Fresnel: <b>${f1} m</b><br>Tiang Min. A & B: <b style="color:#4ade80">${minH} m</b>`}
 function buildReportText(){let lines=['=== LAPORAN SURVEI RF SIGNAL ANALYZER PRO ===','Waktu Survei : '+new Date().toLocaleString(),`Koordinat HP : ${myPos[0].toFixed(6)}, ${myPos[1].toFixed(6)}`,`Ping / Speed : ${pingVal.innerText} | ${lastSpeedMbps} Mbps`,'--------------------------------------------','PEMANCAR TERDETEKSI:'];(lastScanData.cell||[]).forEach(c=>lines.push(`- [BTS ${c.type}] PCI ${c.id} (${c.op}): ${c.dbm} dBm (~${c.dist}m)`));(lastScanData.wifi||[]).forEach(w=>lines.push(`- [Wi-Fi] ${w.ssid} (${w.freq}MHz): ${w.rssi} dBm (~${w.dist}m)`));lines.push('--------------------------------------------','PIN TERPASANG DI PETA:');Object.keys(savedPins).forEach(k=>{let p=savedPins[k],d=map?map.distance(myPos,p).toFixed(1):'-';lines.push(`- ${k}: ${p[0].toFixed(6)}, ${p[1].toFixed(6)} (Jarak: ${d} m)`)});return lines.join('\n')}
+function escX(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function wCell(txt,bold,bg){
+  var b=bold?'<w:b/>':'',sh=bg?'<w:shd w:val="clear" w:color="auto" w:fill="'+bg+'"/>':'',cl=bg?'<w:color w:val="FFFFFF"/>':'';
+  return '<w:tc><w:tcPr><w:tcBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/><w:left w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/><w:right w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/></w:tcBorders>'+sh+'</w:tcPr><w:p><w:r><w:rPr>'+b+cl+'</w:rPr><w:t>'+escX(txt)+'</w:t></w:r></w:p></w:tc>';
+}
+function wRow(arr,hdr){return '<w:tr>'+arr.map(function(t){return wCell(t,hdr,hdr?'0F172A':null);}).join('')+'</w:tr>';}
+function wPara(txt,sz,bold,col){
+  var b=bold?'<w:b/>':'',c=col?'<w:color w:val="'+col+'"/>':'',s=sz?'<w:sz w:val="'+(sz*2)+'"/>':'';
+  return '<w:p><w:r><w:rPr>'+b+c+s+'</w:rPr><w:t>'+escX(txt)+'</w:t></w:r></w:p>';
+}
 function genReport(){
   var tgl=new Date().toLocaleString('id-ID');
-  var h='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt}table{width:100%;border-collapse:collapse;margin-top:8px}th{background:#0f172a;color:#fff;padding:6px;border:1px solid #0f172a}td{padding:6px;border:1px solid #cbd5e1}</style></head><body>';
-  h+='<table style="border-bottom:3px solid #0284c7"><tr><td style="width:56px;border:none"><div style="width:48px;height:48px;background:#0f172a;color:#4ade80;font-weight:bold;font-size:16pt;text-align:center;line-height:48px;border-radius:8px">H+</div></td>';
-  h+='<td style="border:none"><b style="font-size:15pt">LAPORAN SURVEI TEKNIS JARINGAN &amp; SINYAL RF</b><br><span style="color:#0284c7;font-size:10pt">RF SIGNAL ANALYZER PRO &bull; '+tgl+'</span></td></tr></table>';
-  h+='<h3>I. LOKASI &amp; KUALITAS KONEKSI</h3><table><tr><td><b>Koordinat GPS HP</b></td><td>'+myPos[0].toFixed(6)+', '+myPos[1].toFixed(6)+'</td></tr>';
-  h+='<tr><td><b>Ping / Throughput</b></td><td>'+pingVal.innerText+' | '+lastSpeedMbps+' Mbps</td></tr>';
-  h+='<tr><td><b>Parameter Antena</b></td><td>Tx: '+txP.value+' dBm | Freq: '+frM.value+' MHz | Azimuth: '+azM.value+'&deg;</td></tr></table>';
-  h+='<h3>II. PEMINDAIAN BTS SELULER</h3><table><tr><th>Jenis &amp; PCI</th><th>Operator</th><th>Sinyal</th><th>Est. Jarak</th><th>Status</th></tr>';
+  var body='';
+  body+='<w:tbl>'+wRow(['[ H+ ]  RF SIGNAL ANALYZER PRO — LAPORAN SURVEI TEKNIS JARINGAN'],true)+'</w:tbl>';
+  body+=wPara('Dicetak pada: '+tgl+' | Koordinat GPS: '+myPos[0].toFixed(6)+', '+myPos[1].toFixed(6),9,false,'475569');
+  body+=wPara('I. RINGKASAN KUALITAS KONEKSI & PARAMETER ANTENA',12,true,'0284C7');
+  body+='<w:tbl>'+wRow(['Parameter','Hasil Pengukuran'],true);
+  body+=wRow(['Koordinat GPS Perangkat',myPos[0].toFixed(6)+', '+myPos[1].toFixed(6)],false);
+  body+=wRow(['Latensi (Ping) & Kecepatan',pingVal.innerText+'  |  '+lastSpeedMbps+' Mbps'],false);
+  body+=wRow(['Parameter Antena Simulasi','Tx: '+txP.value+' dBm | Freq: '+frM.value+' MHz | Azimuth: '+azM.value+' deg'],false)+'</w:tbl>';
+  body+=wPara('II. HASIL PEMINDAIAN BTS SELULER',12,true,'0284C7');
+  body+='<w:tbl>'+wRow(['Jenis & PCI','Operator','Kekuatan Sinyal','Est. Jarak','Status'],true);
   var cells=lastScanData.cell||[];
-  if(cells.length===0)h+='<tr><td colspan="5">Tidak ada data</td></tr>';
-  else cells.forEach(function(c){h+='<tr><td>BTS '+c.type+' ('+c.id+')</td><td>'+c.op+'</td><td>'+c.dbm+' dBm</td><td>~'+c.dist+' m</td><td>'+(c.connected?'TERHUBUNG':'Terdeteksi')+'</td></tr>';});
-  h+='</table><h3>III. PEMINDAIAN WI-FI LOKAL</h3><table><tr><th>SSID</th><th>BSSID</th><th>Frekuensi</th><th>RSSI</th><th>Est. Jarak</th></tr>';
+  if(cells.length===0)body+=wRow(['Tidak ada data BTS','-','-','-','-'],false);
+  else cells.forEach(function(c){body+=wRow(['BTS '+c.type+' ('+c.id+')',c.op,c.dbm+' dBm','~'+c.dist+' m',c.connected?'TERHUBUNG':'Terdeteksi'],false);});
+  body+='</w:tbl>'+wPara('III. HASIL PEMINDAIAN WI-FI LOKAL',12,true,'0284C7');
+  body+='<w:tbl>'+wRow(['Nama SSID','MAC / BSSID','Frekuensi','RSSI','Est. Jarak'],true);
   var wifis=lastScanData.wifi||[];
-  if(wifis.length===0)h+='<tr><td colspan="5">Tidak ada data</td></tr>';
-  else wifis.forEach(function(w){h+='<tr><td>'+w.ssid+'</td><td>'+w.bssid+'</td><td>'+w.freq+' MHz</td><td>'+w.rssi+' dBm</td><td>~'+w.dist+' m</td></tr>';});
-  h+='</table><h3>IV. PIN PEMANCAR DI PETA</h3><table><tr><th>Pemancar</th><th>Koordinat Pin</th><th>Jarak dari HP</th></tr>';
+  if(wifis.length===0)body+=wRow(['Tidak ada data Wi-Fi','-','-','-','-'],false);
+  else wifis.forEach(function(w){body+=wRow([w.ssid,w.bssid,w.freq+' MHz',w.rssi+' dBm','~'+w.dist+' m'],false);});
+  body+='</w:tbl>'+wPara('IV. KOORDINAT PIN PEMANCAR DI PETA',12,true,'0284C7');
+  body+='<w:tbl>'+wRow(['Identitas Pemancar','Koordinat Pin','Jarak dari HP'],true);
   var pks=Object.keys(savedPins);
-  if(pks.length===0)h+='<tr><td colspan="3">Belum ada pin</td></tr>';
-  else pks.forEach(function(k){var dist=map?map.distance(myPos,savedPins[k]).toFixed(1):'-';h+='<tr><td>'+k+'</td><td>'+savedPins[k][0].toFixed(6)+', '+savedPins[k][1].toFixed(6)+'</td><td>'+dist+' m</td></tr>';});
-  h+='</table></body></html>';
-  var fname='Laporan_Survei_RF_'+Date.now()+'.doc';
+  if(pks.length===0)body+=wRow(['Belum ada pin dipasang','-','-'],false);
+  else pks.forEach(function(k){var d=map?map.distance(myPos,savedPins[k]).toFixed(1):'-';body+=wRow([k,savedPins[k][0].toFixed(6)+', '+savedPins[k][1].toFixed(6),d+' m'],false);});
+  body+='</w:tbl>'+wPara('Teknisi Lapangan: ______________________________',10,true,'0F172A');
+  var xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'</w:body></w:document>';
+  var fname='Laporan_Survei_RF_'+Date.now()+'.docx';
   if(typeof AndroidRF!=='undefined'&&AndroidRF.saveFile){
-    var res=AndroidRF.saveFile(fname,'\ufeff'+h);
+    var res=AndroidRF.saveFile(fname,xml);
     repInfo.innerText=res.indexOf('ERR:')===0?res:'Tersimpan: '+res;
   }
 }

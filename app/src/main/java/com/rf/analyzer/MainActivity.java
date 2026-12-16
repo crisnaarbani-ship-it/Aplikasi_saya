@@ -80,17 +80,35 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String saveFile(String fileName, String content) {
             try {
-                byte[] data = content.getBytes("UTF-8");
+                byte[] outBytes;
+                String mime;
+                if (fileName.endsWith(".docx")) {
+                    mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                    java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                    java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(baos);
+                    String ct = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/></Types>";
+                    String rels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>";
+                    zos.putNextEntry(new java.util.zip.ZipEntry("[Content_Types].xml"));
+                    zos.write(ct.getBytes("UTF-8")); zos.closeEntry();
+                    zos.putNextEntry(new java.util.zip.ZipEntry("_rels/.rels"));
+                    zos.write(rels.getBytes("UTF-8")); zos.closeEntry();
+                    zos.putNextEntry(new java.util.zip.ZipEntry("word/document.xml"));
+                    zos.write(content.getBytes("UTF-8")); zos.closeEntry();
+                    zos.close();
+                    outBytes = baos.toByteArray();
+                } else {
+                    mime = "text/csv";
+                    outBytes = content.getBytes("UTF-8");
+                }
                 if (Build.VERSION.SDK_INT >= 29) {
                     android.content.ContentValues cv = new android.content.ContentValues();
                     cv.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName);
-                    cv.put(android.provider.MediaStore.Downloads.MIME_TYPE, fileName.endsWith(".csv") ? "text/csv" : "application/msword");
+                    cv.put(android.provider.MediaStore.Downloads.MIME_TYPE, mime);
                     cv.put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/RF_Analyzer");
                     android.net.Uri uri = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
                     if (uri != null) {
                         java.io.OutputStream os = getContentResolver().openOutputStream(uri);
-                        os.write(data);
-                        os.close();
+                        os.write(outBytes); os.close();
                         return "Download/RF_Analyzer/" + fileName;
                     }
                 }
@@ -98,8 +116,7 @@ public class MainActivity extends Activity {
                 if (!dir.exists()) dir.mkdirs();
                 java.io.File file = new java.io.File(dir, fileName);
                 java.io.FileOutputStream fos = new java.io.FileOutputStream(file);
-                fos.write(data);
-                fos.close();
+                fos.write(outBytes); fos.close();
                 return file.getAbsolutePath();
             } catch (Exception e) {
                 return "ERR:" + e.getMessage();
