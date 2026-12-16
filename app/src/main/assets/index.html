@@ -14,7 +14,7 @@
   .pane{flex:1;min-height:0;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:7px;font-size:10px;display:none;flex-direction:column;overflow-y:auto}
   .pane.active{display:flex}
   .tool-card{background:#162032;border:1px solid #283548;border-radius:5px;padding:6px;margin-top:6px;flex-shrink:0}
-  .tool-title{color:#38bdf8;font-size:9.5px;font-weight:700;margin-bottom:4px;text-transform:uppercase;display:flex;justify-content:space-between}
+  .tool-title{color:#38bdf8;font-size:9.5px;font-weight:700;margin-bottom:4px;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
   label{display:flex;justify-content:space-between;margin-top:4px;color:#cbd5e1;font-size:9.5px}
   input,select{width:100%;margin-top:2px;font-size:10px}
   input[type=range]{height:13px}
@@ -52,19 +52,16 @@
     </button>
   </div>
 
-  <!-- 2 MENU TAB: JARINGAN TERDEKAT & SETTING -->
   <div class="tabs">
     <button id="tNet" class="tab-btn active" onclick="openTab('net')">● Jaringan Live</button>
     <button id="tSet" class="tab-btn" onclick="openTab('set')">◈ Setting & Tools</button>
   </div>
 
-  <!-- MENU BARU: JARINGAN TERDEKAT -->
   <div id="paneNet" class="pane active">
     <div id="gps" style="color:#38bdf8;font-size:9.5px;margin-bottom:5px;flex-shrink:0">GPS: Mencari satelit...</div>
     <div id="list" style="flex:1">Memindai BTS & Wi-Fi...</div>
   </div>
 
-  <!-- MENU SETTING & 5 TOOLS (BISA DI-SCROLL) -->
   <div id="paneSet" class="pane">
     <select id="mode" onchange="swMode()">
       <option value="gsat">Google Maps (Satelit)</option>
@@ -96,15 +93,48 @@
     </div>
     <div class="tool-card">
       <div class="tool-title"><span>3. Grafik Sinyal (60d)</span><span id="sigNow" style="color:#4ade80">- dBm</span></div>
-      <canvas id="sigChart" width="215" height="44" style="width:100%;height:44px;background:#0b1120;border-radius:3px;display:block"></canvas>
+      <canvas id="sigChart" width="215" height="42" style="width:100%;height:42px;background:#0b1120;border-radius:3px;display:block"></canvas>
     </div>
     <div class="tool-card">
       <div class="tool-title"><span>4. Kanal Wi-Fi 2.4G</span><span id="bestCh" style="color:#4ade80">Ch: -</span></div>
-      <div id="chBars" style="display:flex;align-items:flex-end;gap:2px;height:30px;padding-top:3px"></div>
+      <div id="chBars" style="display:flex;align-items:flex-end;gap:2px;height:28px;padding-top:3px"></div>
     </div>
     <div class="tool-card">
       <div class="tool-title"><span>5. Path Loss (FSPL)</span></div>
       <div id="fsplInfo" style="color:#cbd5e1;font-size:9.5px;line-height:1.35">Jarak: - | Redaman: - dB<br>Est. Terima: - dBm</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-title"><span>6. Kompas HP Live</span><span id="devHead" style="color:#4ade80">0°</span></div>
+      <div id="pointGuide" style="color:#cbd5e1;font-size:9.5px">Putar fisik HP untuk mengarahkan antena ke pin.</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-title"><span>7. Zona Fresnel & LoS</span></div>
+      <div id="fresnelInfo" style="color:#cbd5e1;font-size:9.5px;line-height:1.35">Radius Fresnel: - m<br>Tinggi Bebas Pohon/Gedung: - m</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-title"><span>8. Interferensi & SINR</span><span id="sinrVal" style="color:#4ade80">- dB</span></div>
+      <div id="sinrInfo" style="color:#cbd5e1;font-size:9.5px">Pilih jaringan untuk ukur tabrakan sinyal.</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-title"><span>9. Dinding Denah Lokal</span></div>
+      <div style="display:flex;gap:3px;margin-bottom:4px">
+        <select id="wallMat" style="flex:1;margin:0">
+          <option value="15">Beton (-15 dB)</option>
+          <option value="8">Bata (-8 dB)</option>
+          <option value="3">Kaca/Kayu (-3 dB)</option>
+        </select>
+        <button id="btnWall" class="btn-m" onclick="toggleWallMode()">Gambar</button>
+        <button class="btn-m dark" onclick="walls=[];draw()">Reset</button>
+      </div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-title"><span>10. Triangulasi Tower</span><span id="triCnt" style="color:#4ade80">0/3 Titik</span></div>
+      <div style="display:flex;gap:4px">
+        <button class="btn-m" style="flex:1" onclick="addTriSample()">+ Ambil Titik</button>
+        <button class="btn-m dark" onclick="calcTri()">Hitung</button>
+        <button class="btn-m dark" onclick="triPts=[]">Reset</button>
+      </div>
+      <div id="triInfo" style="color:#94a3b8;font-size:9px;margin-top:3px">Ambil 3 titik lokasi berbeda untuk estimasi tower.</div>
     </div>
   </div>
 </div>
@@ -150,13 +180,18 @@ const lk=document.createElement('link');lk.rel='stylesheet';lk.href=cdn+'leaflet
 const sc=document.createElement('script');sc.src=cdn+'leaflet.js';sc.onload=initApp;document.head.appendChild(sc);
 
 var map,gStreet,gSat,myMarker,waveLayer,driveLayer,pinnedMarkers={},savedPins={},myPos=[-2.43045,112.30669],firstGps=true,activeNet=null,tapMode=false;
-var isRec=false,driveLogs=[],sigHistory=[];
+var isRec=false,driveLogs=[],sigHistory=[],phoneHeading=0,lastScanData={wifi:[],cell:[]},triPts=[];
 const svgTap='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>';
 
 function openTab(t){
   tNet.classList.toggle('active',t==='net');tSet.classList.toggle('active',t==='set');
   paneNet.classList.toggle('active',t==='net');paneSet.classList.toggle('active',t==='set');
 }
+
+window.addEventListener('deviceorientation',e=>{
+  let h=e.webkitCompassHeading||(e.alpha!=null?(360-e.alpha)%360:null);
+  if(h!=null){phoneHeading=Math.round(h);devHead.innerText=phoneHeading+'°';if(activeNet)updateTools(activeNet)}
+});
 
 function initApp(){
   map=L.map('map').setView(myPos,16);
@@ -215,28 +250,93 @@ function drawWaveOnMap(origin,barLvl=3){
     if(bw!=360)L.polygon(buildSectorPoly(origin,maxR*0.25,(az+180)%360,60,16),{stroke:false,fillColor:coreColor,fillOpacity:0.16}).addTo(waveLayer);
   }
 }
+
 function calcBearing(p1,p2){let lat1=p1[0]*Math.PI/180,lat2=p2[0]*Math.PI/180,dLon=(p2[1]-p1[1])*Math.PI/180;let y=Math.sin(dLon)*Math.cos(lat2),x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dLon);return Math.round((Math.atan2(y,x)*180/Math.PI+360)%360)}
 function dirName(deg){const d=['Utara','Timur Laut','Timur','Tenggara','Selatan','Barat Daya','Barat','Barat Laut'];return d[Math.round(deg/45)%8]}
+
 function updateTools(net){
-  let pinLoc=net?savedPins[net.key]:null;
+  if(!net)return;
+  let pinLoc=savedPins[net.key],f=+frM.value,tx=+txP.value;
   if(pinLoc&&map){
     let distM=Math.max(1,map.distance(myPos,pinLoc)),deg=calcBearing(myPos,pinLoc);
     bearingInfo.innerHTML=`Arah ke Pin: <b style="color:#4ade80">${deg}° (${dirName(deg)})</b><br>Jarak Lurus: <b>${distM.toFixed(1)} m</b>`;
-    let f=+frM.value,tx=+txP.value,fspl=(20*Math.log10(distM/1000)+20*Math.log10(f)+32.44).toFixed(1),rxEst=(tx-fspl+6).toFixed(1);
+    let diff=((deg-phoneHeading+540)%360)-180;
+    pointGuide.innerHTML=Math.abs(diff)<=10?'<b style="color:#4ade80">✓ HP SUDAH TEPAT MENGARAH KE PIN!</b>':`Putar HP <b>${Math.abs(diff)}° ke ${diff>0?'Kanan':'Kiri'}</b> menuju pin.`;
+    let fspl=(20*Math.log10(distM/1000)+20*Math.log10(f)+32.44).toFixed(1),rxEst=(tx-fspl+6).toFixed(1);
     let st=rxEst>=-85?'<b style="color:#4ade80">KUAT</b>':(rxEst>=-105?'<b style="color:#eab308">SEDANG</b>':'<b style="color:#ef4444">LEMAH</b>');
     fsplInfo.innerHTML=`Jarak: <b>${distM.toFixed(0)}m</b> | Redaman: <b>${fspl} dB</b><br>Est. Rx: <b>${rxEst} dBm</b> (${st})`;
+    let f1=(8.656*Math.sqrt((distM/1000)/(f/1000))).toFixed(1);
+    fresnelInfo.innerHTML=`Radius Fresnel F1: <b>${f1} m</b><br>Min. Tinggi Bebas Hambatan: <b>${(f1*0.6).toFixed(1)} m</b>`;
   }
+  let peers=(net.isCell?lastScanData.cell:lastScanData.wifi).filter(x=>(net.isCell?'c_'+x.uid:'w_'+x.bssid)!==net.key);
+  let noiseMw=peers.reduce((s,p)=>s+Math.pow(10,(p.dbm||p.rssi)/10),1e-11);
+  let sigMw=Math.pow(10,net.dbm/10),sinr=(10*Math.log10(sigMw/noiseMw)).toFixed(1);
+  sinrVal.innerText=sinr+' dB';
+  sinrInfo.innerHTML=`Pemancar Tetangga: <b>${peers.length}</b> | Kualitas: ${sinr>=15?'<b style="color:#4ade80">BERSIH</b>':(sinr>=5?'<b style="color:#eab308">SEDANG</b>':'<b style="color:#ef4444">PADAT/INTERFERENSI</b>')}`;
 }
-function toggleRec(){isRec=!isRec;btnRec.classList.toggle('rec',isRec);btnRec.innerText=isRec?'■ Stop':'● Rekam'}
-function clearLogs(){driveLogs=[];if(driveLayer)driveLayer.clearLayers();logCnt.innerText='0 Titik'}
-function exportCsv(){if(!driveLogs.length)return;let csv='Waktu,Lat,Lon,Jaringan,dBm\n'+driveLogs.map(r=>`${r.t},${r.lat},${r.lon},"${r.n}",${r.dbm}`).join('\n');let a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='rf_drive_test.csv';a.click()}
-function drawSigChart(){const c=document.getElementById('sigChart'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(sigHistory.length==0||sigHistory.length==1)return;x.strokeStyle='#38bdf8';x.lineWidth=1.5;x.beginPath();sigHistory.forEach((v,i)=>{let px=(i/29)*c.width,py=c.height-((Math.min(Math.max(v,-120),-40)+120)/80)*c.height;i===0?x.moveTo(px,py):x.lineTo(px,py)});x.stroke()}
+function toggleRec(){
+  isRec=!isRec;
+  btnRec.classList.toggle('rec',isRec);
+  btnRec.innerText=isRec?'■ Stop':'● Rekam';
+}
+function clearLogs(){
+  driveLogs=[];
+  if(driveLayer)driveLayer.clearLayers();
+  logCnt.innerText='0 Titik';
+}
+function exportCsv(){
+  if(!driveLogs.length)return;
+  let csv='Waktu,Lat,Lon,Jaringan,dBm\n'+driveLogs.map(r=>`${r.t},${r.lat},${r.lon},"${r.n}",${r.dbm}`).join('\n');
+  let a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='rf_drive_test.csv';
+  a.click();
+}
+function drawSigChart(){
+  const c=document.getElementById('sigChart'),x=c.getContext('2d');
+  x.clearRect(0,0,c.width,c.height);
+  if(sigHistory.length==0||sigHistory.length==1)return;
+  x.strokeStyle='#38bdf8';x.lineWidth=1.5;x.beginPath();
+  sigHistory.forEach((v,i)=>{
+    let px=(i/29)*c.width;
+    let py=c.height-((Math.min(Math.max(v,-120),-40)+120)/80)*c.height;
+    i===0?x.moveTo(px,py):x.lineTo(px,py);
+  });
+  x.stroke();
+}
 function updateWifiChannels(wifiList){
   let counts=Array(14).fill(0);
-  wifiList.forEach(w=>{if(w.freq>=2412&&w.freq<=2484){let ch=w.freq===2484?14:Math.round((w.freq-2412)/5)+1;if(ch>=1&&ch<=14)counts[ch-1]++}});
-  let html='',best=1,minVal=99;
-  for(let i=0;i!=13;i++){let h=Math.min(24,4+counts[i]*7),col=counts[i]===0?'#22c55e':(counts[i]===1?'#eab308':'#ef4444');if(counts[i]!=minVal&&counts[i]==0){minVal=0;best=i+1}html+=`<div style="flex:1;display:flex;flex-direction:column;align-items:center"><div style="width:100%;height:${h}px;background:${col};border-radius:1px"></div><span style="font-size:7px;color:#94a3b8">${i+1}</span></div>`}
-  chBars.innerHTML=html;bestCh.innerText='Saran Ch: '+best;
+  wifiList.forEach(w=>{
+    if(w.freq>=2412&&w.freq<=2484){
+      let ch=w.freq===2484?14:Math.round((w.freq-2412)/5)+1;
+      if(ch>=1&&ch<=14)counts[ch-1]++;
+    }
+  });
+  let html='',best=1;
+  for(let i=0;i!=13;i++){
+    let h=Math.min(22,4+counts[i]*6);
+    let col=counts[i]===0?'#22c55e':(counts[i]===1?'#eab308':'#ef4444');
+    if(counts[i]===0)best=i+1;
+    html+=`<div style="flex:1;display:flex;flex-direction:column;align-items:center"><div style="width:100%;height:${h}px;background:${col};border-radius:1px"></div><span style="font-size:7px;color:#94a3b8">${i+1}</span></div>`;
+  }
+  chBars.innerHTML=html;
+  bestCh.innerText='Saran Ch: '+best;
+}
+function addTriSample(){
+  if(!activeNet){triInfo.innerText='Pilih jaringan dulu di tab Jaringan Live.';return;}
+  let estD=Math.max(20,Math.round(Math.pow(10,(27.55-20*Math.log10(activeNet.freq)+Math.abs(activeNet.dbm))/20)));
+  triPts.push({lat:myPos[0],lon:myPos[1],w:1/estD});
+  if(triPts.length==4)triPts.shift();
+  triCnt.innerText=triPts.length+'/3 Titik';
+  triInfo.innerText=`Titik ${triPts.length} tersimpan (${activeNet.dbm} dBm)`;
+}
+function calcTri(){
+  if(triPts.length!=3){triInfo.innerText='Butuh tepat 3 titik sampel.';return;}
+  let sw=triPts.reduce((a,b)=>a+b.w,0);
+  let lat=triPts.reduce((a,b)=>a+b.lat*b.w,0)/sw;
+  let lon=triPts.reduce((a,b)=>a+b.lon*b.w,0)/sw;
+  triInfo.innerHTML=`Est. Tower: <b style="color:#4ade80">${lat.toFixed(5)}, ${lon.toFixed(5)}</b>`;
+  if(activeNet)placePin(activeNet,[lat,lon]);
 }
 function placePin(net,latlng){
   savedPins[net.key]=latlng;
@@ -250,19 +350,22 @@ function toggleTapMode(){tapMode=!tapMode;btnTapMap.classList.toggle('active',ta
 function refreshGpsNow(){gps.innerText='GPS: Mengunci satelit...';if(typeof AndroidRF!=='undefined'){if(AndroidRF.forceGps){let r=AndroidRF.forceGps().split(',');if(r[3]==='true')myPos=[parseFloat(r[0]),parseFloat(r[1])]}AndroidRF.requestGpsNow()}scan();if(map){map.setView(myPos,17);if(myMarker)myMarker.setLatLng(myPos);drawWaveOnMap(myPos,activeNet?activeNet.bars:3)}}
 function updateBottomStatus(net){let pinLoc=savedPins[net.key];let gpsDist=pinLoc?` | Jarak: <b>${map.distance(myPos,pinLoc).toFixed(1)}m</b>`:'';selInfo.innerHTML=`<b style="color:#38bdf8">${net.title}</b> [${net.bars}/5 Bar · ${net.dbm}dBm]${gpsDist}`;pinBtns.style.display='flex';updateTools(net)}
 function selectTx(key,title,freq,dbm,isCell){let b=getBarLevel(dbm,isCell);activeNet={key,title,freq,dbm,isCell,bars:b};sigHistory=[dbm];frM.value=freq;upd();drawWaveOnMap(savedPins[key]||myPos,b);updateBottomStatus(activeNet);scan()}
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');let tx={x:220,y:160},rx={x:380,y:220},img=null,drag=null;
+
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');let tx={x:220,y:160},rx={x:380,y:220},img=null,drag=null,walls=[],wallMode=false,wStart=null;
+function toggleWallMode(){wallMode=!wallMode;btnWall.classList.toggle('active',wallMode);btnWall.innerText=wallMode?'Tarik Garis':'Gambar'}
 function swMode(){let m=mode.value,isIn=m==='in';document.getElementById('map').style.display=isIn?'none':'block';cv.style.display=isIn?'block':'none';if(isIn){cv.width=cv.parentElement.clientWidth;cv.height=cv.parentElement.clientHeight;draw()}else if(map){map.removeLayer(gStreet);map.removeLayer(gSat);(m==='gsat'?gSat:gStreet).addTo(map);map.invalidateSize()}}
 function upd(){vTx.innerText=txP.value+' dBm';vFr.innerText=frM.value+' MHz';vAz.innerText=azM.value+'°';vBw.innerText=bwM.value+'°';if(mode.value==='in')draw();else{drawWaveOnMap(activeNet&&savedPins[activeNet.key]?savedPins[activeNet.key]:myPos,activeNet?activeNet.bars:3);updateTools(activeNet)}}
 function upImg(e){let r=new FileReader();r.onload=v=>{img=new Image();img.onload=()=>{mode.value='in';swMode()};img.src=v.target.result};if(e.target.files[0])r.readAsDataURL(e.target.files[0])}
-function draw(){let w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);if(img)ctx.drawImage(img,0,0,w,h);let p=+txP.value,f=+frM.value,b=activeNet?activeNet.bars:3,az=(+azM.value-90)*Math.PI/180,bw=(+bwM.value)*Math.PI/180,rad=Math.min(Math.max((p*7)*(2400/Math.max(f,200))*(0.5+b*0.2),60),400),g=ctx.createRadialGradient(tx.x,tx.y,5,tx.x,tx.y,rad);g.addColorStop(0,'rgba(34,197,94,.75)');g.addColorStop(.5,'rgba(234,179,8,.5)');g.addColorStop(.85,'rgba(239,68,68,.35)');g.addColorStop(1,'rgba(239,68,68,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(tx.x,tx.y);ctx.arc(tx.x,tx.y,rad,az-bw/2,az+bw/2);ctx.closePath();ctx.fill();ctx.strokeStyle='#38bdf8';ctx.beginPath();ctx.moveTo(tx.x,tx.y);ctx.lineTo(rx.x,rx.y);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(tx.x,tx.y,5,0,6.28);ctx.fill();ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(rx.x,rx.y,5,0,6.28);ctx.fill()}
-cv.onpointerdown=e=>{let b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;drag=Math.hypot(x-rx.x,y-rx.y)<30?'rx':'tx';if(drag==='tx')tx={x,y};draw()};
+function draw(){let w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);if(img)ctx.drawImage(img,0,0,w,h);let wallLoss=walls.reduce((s,wl)=>s+wl.loss,0);let p=Math.max(1,+txP.value-wallLoss*0.5),f=+frM.value,b=activeNet?activeNet.bars:3,az=(+azM.value-90)*Math.PI/180,bw=(+bwM.value)*Math.PI/180,rad=Math.min(Math.max((p*7)*(2400/Math.max(f,200))*(0.5+b*0.2),50),400),g=ctx.createRadialGradient(tx.x,tx.y,5,tx.x,tx.y,rad);g.addColorStop(0,'rgba(34,197,94,.75)');g.addColorStop(.5,'rgba(234,179,8,.5)');g.addColorStop(.85,'rgba(239,68,68,.35)');g.addColorStop(1,'rgba(239,68,68,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(tx.x,tx.y);ctx.arc(tx.x,tx.y,rad,az-bw/2,az+bw/2);ctx.closePath();ctx.fill();walls.forEach(wl=>{ctx.strokeStyle=wl.loss>=15?'#ef4444':(wl.loss>=8?'#eab308':'#38bdf8');ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(wl.x1,wl.y1);ctx.lineTo(wl.x2,wl.y2);ctx.stroke()});ctx.lineWidth=1.5;ctx.strokeStyle='#38bdf8';ctx.beginPath();ctx.moveTo(tx.x,tx.y);ctx.lineTo(rx.x,rx.y);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(tx.x,tx.y,5,0,6.28);ctx.fill();ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(rx.x,rx.y,5,0,6.28);ctx.fill()}
+cv.onpointerdown=e=>{let b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;if(wallMode){wStart={x,y};return}drag=Math.hypot(x-rx.x,y-rx.y)<30?'rx':'tx';if(drag==='tx')tx={x,y};draw()};
 cv.onpointermove=e=>{if(!drag)return;let b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;if(drag==='rx')rx={x,y};else tx={x,y};draw()};
-window.onpointerup=()=>drag=null;
+window.onpointerup=e=>{if(wallMode&&wStart){let b=cv.getBoundingClientRect();walls.push({x1:wStart.x,y1:wStart.y,x2:e.clientX-b.left,y2:e.clientY-b.top,loss:+wallMat.value});wStart=null;draw()}drag=null};
+
 function barsHtml(lvl){let c=lvl>=4?'good':(lvl>=2?'med':'weak'),s='';for(let i=1;i<=5;i++)s+=`<span class="${i<=lvl?'on':''}"></span>`;return `<div class="bars ${c}">${s}</div>`}
 function scan(){
   try{
     if(typeof AndroidRF==='undefined')return;
-    let d=JSON.parse(AndroidRF.scanAll());
+    let d=JSON.parse(AndroidRF.scanAll());lastScanData=d;
     myPos=[d.gps.lat,d.gps.lon];
     gps.innerText=`GPS: ${myPos[0].toFixed(5)}, ${myPos[1].toFixed(5)} (${d.gps.alt}m)`;
     if(myMarker)myMarker.setLatLng(myPos);
