@@ -294,7 +294,19 @@ function exportCsv(){if(!driveLogs.length)return;let csv='Waktu,Lat,Lon,Jaringan
 function drawSigChart(){const c=document.getElementById('sigChart'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(sigHistory.length<=1)return;x.strokeStyle='#38bdf8';x.lineWidth=1.5;x.beginPath();sigHistory.forEach((v,i)=>{let px=(i/29)*c.width,py=c.height-((Math.min(Math.max(v,-120),-40)+120)/80)*c.height;i===0?x.moveTo(px,py):x.lineTo(px,py)});x.stroke()}
 function updateWifiChannels(wifiList){let counts=Array(14).fill(0);wifiList.forEach(w=>{if(w.freq>=2412&&w.freq<=2484){let ch=w.freq===2484?14:Math.round((w.freq-2412)/5)+1;if(ch>=1&&ch<=14)counts[ch-1]++}});let html='',best=1;for(let i=0;i!=13;i++){let h=Math.min(22,4+counts[i]*6),col=counts[i]===0?'#22c55e':(counts[i]===1?'#eab308':'#ef4444');if(counts[i]===0)best=i+1;html+=`<div style="flex:1;display:flex;flex-direction:column;align-items:center"><div style="width:100%;height:${h}px;background:${col};border-radius:1px"></div><span style="font-size:7px;color:#94a3b8">${i+1}</span></div>`}chBars.innerHTML=html;bestCh.innerText='Saran Ch: '+best}
 function resetWalls(){walls=[];wStart=null;wallMode=false;btnWall.classList.remove('active');btnWall.innerText='Gambar';draw()}
-function resetTri(){triPts=[];triCnt.innerText='0/3 Titik';triInfo.innerText='Data titik triangulasi direset. Ambil 3 titik baru.'}
+function resetTri(){
+  triPts=[];
+  document.getElementById('triCnt').innerText='0/3 Titik';
+  document.getElementById('triInfo').innerText='Titik triangulasi direset (0/3). Ambil 3 titik baru.';
+  if(activeNet && pinnedMarkers[activeNet.key]){
+    map.removeLayer(pinnedMarkers[activeNet.key].marker);
+    map.removeLayer(pinnedMarkers[activeNet.key].line);
+    delete pinnedMarkers[activeNet.key];
+    delete savedPins[activeNet.key];
+    updateBottomStatus(activeNet);
+    scan();
+  }
+}
 function addTriSample(){if(!activeNet){triInfo.innerText='Pilih jaringan dulu di tab Jaringan Live.';return}let estD=Math.max(20,Math.round(Math.pow(10,(27.55-20*Math.log10(activeNet.freq)+Math.abs(activeNet.dbm))/20)));triPts.push({lat:myPos[0],lon:myPos[1],w:1/estD});if(triPts.length==4)triPts.shift();triCnt.innerText=triPts.length+'/3 Titik';triInfo.innerText=`Titik ${triPts.length} tersimpan (${activeNet.dbm} dBm)`}
 function calcTri(){if(triPts.length!=3){triInfo.innerText='Butuh tepat 3 titik sampel.';return}let sw=triPts.reduce((a,b)=>a+b.w,0),lat=triPts.reduce((a,b)=>a+b.lat*b.w,0)/sw,lon=triPts.reduce((a,b)=>a+b.lon*b.w,0)/sw;triInfo.innerHTML=`Est. Tower: <b style="color:#4ade80">${lat.toFixed(5)}, ${lon.toFixed(5)}</b>`;if(activeNet)placePin(activeNet,[lat,lon])}
 function resetPing(){if(pingTimer){clearInterval(pingTimer);pingTimer=null}btnPing.classList.remove('rec');btnPing.innerHTML='<span>Ping</span>';pingSamples=[];pingSent=0;pingLost=0;pingVal.innerText='- ms';pingInfo.innerText='Jitter: - ms | Loss: 0%'}
