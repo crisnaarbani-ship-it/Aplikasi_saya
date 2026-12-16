@@ -130,33 +130,6 @@ function toggleMeasure(){
 }
 function resetMeasure(){measPts=[];if(measLayer)measLayer.clearLayers();areaVal.innerText='0 m';measInfo.innerText='Pengukuran direset.'}
 
-setTimeout(()=>{
-  if(map){
-    measLayer=L.layerGroup().addTo(map);
-    map.on('click',e=>{
-      if(!measMode)return;
-      measPts.push([e.latlng.lat,e.latlng.lng]);measLayer.clearLayers();
-      measPts.forEach(pt=>L.circleMarker(pt,{radius:4,color:'#38bdf8',fillColor:'#fff',fillOpacity:1}).addTo(measLayer));
-      if(measPts.length>=2){
-        let dist=0;for(let i=1;i!=measPts.length;i++)dist+=map.distance(measPts[i-1],measPts[i]);
-        if(measPts.length>=3){
-          L.polygon(measPts,{color:'#38bdf8',fillColor:'#38bdf8',fillOpacity:0.2}).addTo(measLayer);
-          let areaM2=0,R=6378137;
-          for(let i=0;i!=measPts.length;i++){
-            let p1=measPts[i],p2=measPts[(i+1)%measPts.length];
-            areaM2+=(p2[1]-p1[1])*Math.PI/180*(2+Math.sin(p1[0]*Math.PI/180)+Math.sin(p2[0]*Math.PI/180));
-          }
-          areaM2=Math.abs(areaM2*R*R/2);areaVal.innerText=(areaM2/10000).toFixed(2)+' Ha';
-          measInfo.innerHTML=`Panjang: <b>${dist.toFixed(0)}m</b> | Luas: <b>${areaM2.toFixed(0)} m² (${(areaM2/10000).toFixed(2)} Ha)</b>`;
-        }else{
-          L.polyline(measPts,{color:'#38bdf8',weight:2}).addTo(measLayer);
-          areaVal.innerText=dist.toFixed(0)+' m';measInfo.innerHTML=`Panjang Jalur: <b>${dist.toFixed(1)} m</b>`;
-        }
-      }
-    });
-  }
-},1500);
-
 function toggleBatterySaver(){
   batSaver=!batSaver;document.body.style.filter=batSaver?'brightness(0.68) contrast(1.1)':'none';
   batState.innerText=batSaver?'ON':'OFF';batState.style.color=batSaver?'#4ade80':'#94a3b8';
