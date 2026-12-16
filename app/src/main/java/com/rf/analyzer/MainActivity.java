@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
         requestPermissions(new String[]{
             Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.ACCESS_COARSE_LOCATION,
-            Manifest.permission.READ_PHONE_STATE
+            Manifest.permission.READ_PHONE_STATE, Manifest.permission.RECORD_AUDIO
         }, 1);
 
         webView = new WebView(this);
@@ -45,6 +45,15 @@ public class MainActivity extends Activity {
         ws.setAllowFileAccess(true);
         webView.addJavascriptInterface(new RFBridge(), "AndroidRF");
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(() -> {
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 2);
+                    }
+                    request.grant(request.getResources());
+                });
+            }
             @Override
             public boolean onShowFileChooser(WebView wv, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 fileCallback = cb;
