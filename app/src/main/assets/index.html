@@ -124,7 +124,7 @@
           <option value="3">Kaca/Kayu (-3 dB)</option>
         </select>
         <button id="btnWall" class="btn-m" onclick="toggleWallMode()">Gambar</button>
-        <button class="btn-m dark" onclick="walls=[];draw()">Reset</button>
+        <button class="btn-m dark" onclick="resetWalls()">Reset</button>
       </div>
     </div>
     <div class="tool-card">
@@ -132,9 +132,45 @@
       <div style="display:flex;gap:4px">
         <button class="btn-m" style="flex:1" onclick="addTriSample()">+ Ambil Titik</button>
         <button class="btn-m dark" onclick="calcTri()">Hitung</button>
-        <button class="btn-m dark" onclick="triPts=[]">Reset</button>
+        <button class="btn-m dark" onclick="resetTri()">Reset</button>
       </div>
       <div id="triInfo" style="color:#94a3b8;font-size:9px;margin-top:3px">Ambil 3 titik lokasi berbeda untuk estimasi tower.</div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-title"><span>11. Ping, Jitter & Loss</span><span id="pingVal" style="color:#4ade80">- ms</span></div>
+      <div style="display:flex;gap:4px">
+        <button id="btnPing" class="btn-m" style="flex:1" onclick="runPingTest()">● Mulai Ping</button>
+        <button class="btn-m dark" onclick="resetPing()">Reset</button>
+      </div>
+      <div id="pingInfo" style="color:#cbd5e1;font-size:9px;margin-top:3px">Jitter: - ms | Loss: 0%</div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-title"><span>12. Tes Kecepatan (Mbps)</span><span id="spdVal" style="color:#4ade80">- Mbps</span></div>
+      <button id="btnSpd" class="btn-m" style="width:100%" onclick="runSpeedTest()">⚡ Uji Kecepatan Unduh</button>
+      <div id="spdInfo" style="color:#94a3b8;font-size:9px;margin-top:3px">Ukur throughput aktual di titik GPS ini.</div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-title"><span>13. Info LAN & Klien Aktif</span><button class="btn-m dark" style="padding:1px 5px;font-size:8.5px" onclick="scanLan()">Cek</button></div>
+      <div id="lanInfo" style="color:#cbd5e1;font-size:9px;line-height:1.35">Tekan Cek untuk melihat IP lokal & koneksi.</div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-title"><span>14. Kalkulator PtP & Bumi</span></div>
+      <label><span>Jarak Tembak (km):</span><b id="vPtp">10 km</b></label>
+      <input type="range" id="ptpKm" min="1" max="60" value="10" oninput="calcPtp()">
+      <div id="ptpInfo" style="color:#cbd5e1;font-size:9px;margin-top:3px;line-height:1.35">Lengkung Bumi: 1.5 m | Tinggi Min. Tiang: 6.2 m</div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-title"><span>15. Laporan Survei Proyek</span></div>
+      <div style="display:flex;gap:4px">
+        <button class="btn-m" style="flex:1" onclick="genReport()">📄 Unduh Laporan</button>
+        <button class="btn-m dark" onclick="copyReport()">Salin</button>
+      </div>
+      <div id="repInfo" style="color:#94a3b8;font-size:9px;margin-top:3px">Ekspor ringkasan survei GPS, sinyal & jarak.</div>
     </div>
   </div>
 </div>
@@ -338,6 +374,115 @@ function calcTri(){
   triInfo.innerHTML=`Est. Tower: <b style="color:#4ade80">${lat.toFixed(5)}, ${lon.toFixed(5)}</b>`;
   if(activeNet)placePin(activeNet,[lat,lon]);
 }
+
+function resetWalls(){
+  walls=[];wStart=null;wallMode=false;
+  btnWall.classList.remove('active');btnWall.innerText='Gambar';
+  draw();
+}
+function resetTri(){
+  triPts=[];
+  triCnt.innerText='0/3 Titik';
+  triInfo.innerText='Data titik triangulasi direset. Ambil 3 titik baru.';
+}
+
+var pingTimer=null,pingSamples=[],pingSent=0,pingLost=0,lastSpeedMbps='-';
+function resetPing(){
+  if(pingTimer){clearInterval(pingTimer);pingTimer=null}
+  btnPing.classList.remove('rec');btnPing.innerText='● Mulai Ping';
+  pingSamples=[];pingSent=0;pingLost=0;
+  pingVal.innerText='- ms';pingInfo.innerText='Jitter: - ms | Loss: 0%';
+}
+function runPingTest(){
+  if(pingTimer){resetPing();return}
+  btnPing.classList.add('rec');btnPing.innerText='■ Stop Ping';
+  const doPing=async()=>{
+    pingSent++;let t0=performance.now();
+    try{
+      await fetch('https://clients3.google'+'.com/generate_204',{mode:'no-cors',cache:'no-store'});
+      let rtt=Math.round(performance.now()-t0);
+      pingSamples.push(rtt);if(pingSamples.length==21)pingSamples.shift();
+      let avg=Math.round(pingSamples.reduce((a,b)=>a+b,0)/pingSamples.length);
+      let jit=pingSamples.length==1?0:Math.round(Math.abs(rtt-pingSamples[pingSamples.length-2]));
+      let loss=Math.round((pingLost/pingSent)*100);
+      pingVal.innerText=rtt+' ms';
+      pingInfo.innerText=`Rata2: ${avg}ms | Jitter: ${jit}ms | Loss: ${loss}%`;
+    }catch(e){
+      pingLost++;
+      let loss=Math.round((pingLost/pingSent)*100);
+      pingVal.innerText='RTO';pingInfo.innerText=`Paket hilang (${pingLost}/${pingSent}) | Loss: ${loss}%`;
+    }
+  };
+  doPing();pingTimer=setInterval(doPing,1500);
+}
+
+async function runSpeedTest(){
+  btnSpd.innerText='⏳ Mengukur...';spdInfo.innerText='Mengunduh paket uji dari server...';
+  try{
+    let t0=performance.now();
+    let res=await fetch('https://speed.cloudflare'+'.com/__down?bytes=1500000',{cache:'no-store'});
+    let blob=await res.blob();
+    let sec=(performance.now()-t0)/1000;
+    let mbps=((blob.size*8)/(sec*1000000)).toFixed(2);
+    lastSpeedMbps=mbps;
+    spdVal.innerText=mbps+' Mbps';
+    spdInfo.innerText=`Selesai (${(blob.size/1024).toFixed(0)} KB dalam ${sec.toFixed(2)}s)`;
+  }catch(e){
+    spdVal.innerText='Gagal';spdInfo.innerText='Periksa koneksi internet HP Anda.';
+  }
+  btnSpd.innerText='⚡ Uji Kecepatan Unduh';
+}
+
+function scanLan(){
+  let connW=(lastScanData.wifi||[]).find(w=>w.connected);
+  let connC=(lastScanData.cell||[]).find(c=>c.connected);
+  let netType=navigator.connection?(navigator.connection.effectiveType||'4G').toUpperCase():'AKTIF';
+  let wTxt=connW?`Wi-Fi: <b>${connW.ssid}</b> (${connW.speed} Mbps · ${connW.rssi}dBm)`:'Wi-Fi: Tidak tersambung';
+  let cTxt=connC?`Seluler: <b>${connC.op} [${connC.type}]</b> (${connC.dbm}dBm)`:'Seluler: Standby';
+  lanInfo.innerHTML=`Status: <b>${navigator.onLine?'ONLINE ('+netType+')':'OFFLINE'}</b><br>${wTxt}<br>${cTxt}`;
+}
+
+function calcPtp(){
+  let d=+ptpKm.value,f=+frM.value;
+  vPtp.innerText=d+' km';
+  let bulge=((d*d)/(8*6371*1.333)*1000).toFixed(1);
+  let f1=(8.656*Math.sqrt(d/(f/1000))).toFixed(1);
+  let minH=(parseFloat(bulge)+parseFloat(f1)*0.6).toFixed(1);
+  ptpInfo.innerHTML=`Lengkung Bumi: <b>${bulge} m</b> | Fresnel: <b>${f1} m</b><br>Tinggi Min. Tiang A & B: <b style="color:#4ade80">${minH} m</b>`;
+}
+
+function buildReportText(){
+  let lines=[
+    '=== LAPORAN SURVEI RF SIGNAL ANALYZER PRO ===',
+    'Waktu Survei : '+new Date().toLocaleString(),
+    `Koordinat HP : ${myPos[0].toFixed(6)}, ${myPos[1].toFixed(6)}`,
+    `Ping / Speed : ${pingVal.innerText} | ${lastSpeedMbps} Mbps`,
+    '--------------------------------------------',
+    'PEMANCAR TERDETEKSI:'
+  ];
+  (lastScanData.cell||[]).forEach(c=>lines.push(`- [BTS ${c.type}] PCI ${c.id} (${c.op}): ${c.dbm} dBm (~${c.dist}m)`));
+  (lastScanData.wifi||[]).forEach(w=>lines.push(`- [Wi-Fi] ${w.ssid} (${w.freq}MHz): ${w.rssi} dBm (~${w.dist}m)`));
+  lines.push('--------------------------------------------');
+  lines.push('PIN TERPASANG DI PETA:');
+  Object.keys(savedPins).forEach(k=>{
+    let p=savedPins[k],d=map?map.distance(myPos,p).toFixed(1):'-';
+    lines.push(`- ${k}: ${p[0].toFixed(6)}, ${p[1].toFixed(6)} (Jarak: ${d} m)`);
+  });
+  return lines.join('
+');
+}
+function genReport(){
+  let txt=buildReportText();
+  let a=document.createElement('a');
+  a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(txt);
+  a.download='Laporan_Survei_RF.txt';a.click();
+  repInfo.innerText='File Laporan_Survei_RF.txt berhasil diunduh.';
+}
+function copyReport(){
+  navigator.clipboard.writeText(buildReportText());
+  repInfo.innerText='Ringkasan laporan disalin ke clipboard!';
+}
+
 function placePin(net,latlng){
   savedPins[net.key]=latlng;
   if(pinnedMarkers[net.key]){pinnedMarkers[net.key].marker.setLatLng(latlng);pinnedMarkers[net.key].line.setLatLngs([myPos,latlng])}
