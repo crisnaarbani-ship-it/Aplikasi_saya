@@ -404,7 +404,7 @@ function initApp(){
   gStreet=L.tileLayer(gb+'m&x={x}&y={y}&z={z}',{maxZoom:20});
   const gpsIcon=L.divIcon({html:'<div style="width:14px;height:14px;background:#3b82f6;border:2.5px solid #fff;border-radius:50%;box-shadow:0 0 10px #3b82f6"></div>',className:'',iconSize:[14,14],iconAnchor:[7,7]});
   myMarker=L.marker(myPos,{icon:gpsIcon}).addTo(map).bindPopup('Posisi HP Anda');
-  waveLayer=L.layerGroup().addTo(map);driveLayer=L.layerGroup().addTo(map);
+  waveLayer=L.layerGroup().addTo(map);map.on('dragstart',()=>{followGps=false;});driveLayer=L.layerGroup().addTo(map);
   map.on('click',e=>{if(!tapMode||!activeNet)return;placePin(activeNet,[e.latlng.lat,e.latlng.lng]);tapMode=false;btnTapMap.classList.remove('active');btnTapMap.innerHTML=svgTap+'<span>Ketuk Peta</span>'});
   scan();setInterval(scan,3000);
 }
@@ -581,7 +581,30 @@ function placePin(net,latlng){
 }
 function pinAtMyGps(){if(activeNet)placePin(activeNet,myPos)}
 function toggleTapMode(){tapMode=!tapMode;btnTapMap.classList.toggle('active',tapMode);btnTapMap.innerHTML=tapMode?svgTap+'<span>Klik Peta...</span>':svgTap+'<span>Ketuk Peta</span>'}
-function refreshGpsNow(){gps.innerText='GPS: Mengunci satelit...';if(typeof AndroidRF!=='undefined'){if(AndroidRF.forceGps){let r=AndroidRF.forceGps().split(',');if(r[3]==='true')myPos=[parseFloat(r[0]),parseFloat(r[1])]}AndroidRF.requestGpsNow()}scan();if(map){map.setView(myPos,17);if(myMarker)myMarker.setLatLng(myPos);if(activeNet)drawWaveOnMap(savedPins[activeNet.key]||myPos,activeNet.bars);}}
+var followGps=true;
+function onLiveGps(lat,lon,alt,acc){
+  myPos=[lat,lon];
+  if(document.getElementById('gps'))gps.innerText=`GPS: ${lat.toFixed(6)}, ${lon.toFixed(6)} (±${acc}m · ${alt}m)`;
+  if(myMarker)myMarker.setLatLng(myPos);
+  if(map&&followGps)map.panTo(myPos,{animate:true,duration:0.35});
+  Object.keys(pinnedMarkers).forEach(k=>pinnedMarkers[k].line.setLatLngs([myPos,savedPins[k]]));
+  if(activeNet){
+    updateBottomStatus(activeNet);
+    if(isRec&&driveLayer){
+      let lastPt=driveLogs.length>0?[parseFloat(driveLogs[driveLogs.length-1].lat),parseFloat(driveLogs[driveLogs.length-1].lon)]:null;
+      let movedM=(!lastPt||!map)?999:map.distance(lastPt,myPos);
+      if(!lastPt||movedM>=1.5){
+        let col=activeNet.bars>=4?'#22c55e':(activeNet.bars>=2?'#eab308':'#ef4444');
+        if(lastPt)L.polyline([lastPt,myPos],{color:col,weight:4.5,opacity:0.9}).addTo(driveLayer);
+        L.circleMarker(myPos,{radius:4.5,color:'#fff',weight:1.5,fillColor:col,fillOpacity:1}).addTo(driveLayer);
+        driveLogs.push({t:new Date().toLocaleTimeString(),lat:lat.toFixed(6),lon:lon.toFixed(6),n:activeNet.title,dbm:activeNet.dbm,bar:activeNet.bars});
+        logCnt.innerText=driveLogs.length+' Titik';updateDriveStats();
+      }
+    }
+  }
+}
+
+function refreshGpsNow(){followGps=true;gps.innerText='GPS: Mengunci satelit...';if(typeof AndroidRF!=='undefined'){if(AndroidRF.forceGps){let r=AndroidRF.forceGps().split(',');if(r[3]==='true')myPos=[parseFloat(r[0]),parseFloat(r[1])]}AndroidRF.requestGpsNow()}scan();if(map){map.setView(myPos,17);if(myMarker)myMarker.setLatLng(myPos);if(activeNet)drawWaveOnMap(savedPins[activeNet.key]||myPos,activeNet.bars);}}
 function updateBottomStatus(net){let pinLoc=savedPins[net.key];let gpsDist=pinLoc?` | Jarak: <b>${map.distance(myPos,pinLoc).toFixed(1)}m</b>`:'';selInfo.innerHTML=`<b style="color:#38bdf8">${net.title}</b> [${net.bars}/5 Bar · ${net.dbm}dBm]${gpsDist}`;pinBtns.style.display='flex';updateTools(net)}
 function selectTx(key,title,freq,dbm,isCell){let b=getBarLevel(dbm,isCell);activeNet={key,title,freq,dbm,isCell,bars:b};sigHistory=[dbm];frM.value=freq;upd();drawWaveOnMap(savedPins[key]||myPos,b);updateBottomStatus(activeNet);scan()}
 
