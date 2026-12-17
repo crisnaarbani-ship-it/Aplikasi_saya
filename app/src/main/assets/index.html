@@ -185,13 +185,13 @@ function toggleBatterySaver(){
 
     <div class="tool-card">
       <div class="tool-title"><span>1. Drive / Walk Test</span><span id="logCnt" style="color:#4ade80">0 Titik</span></div>
-      <div style="display:flex;gap:3px">
-        <button id="btnRec" class="btn-m" style="flex:1" onclick="toggleRec()"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg><span>Rekam</span></button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+        <button id="btnRec" class="btn-m" onclick="toggleRec()"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg><span>Rekam</span></button>
         <button id="btnShowDrive" class="btn-m active" onclick="toggleDriveMap()">Map: ON</button>
-        <button class="btn-m dark" onclick="exportCsv()">CSV</button>
-        <button class="btn-m dark" onclick="clearLogs()">Reset</button>
+        <button class="btn-m dark" onclick="exportCsv()">Ekspor CSV</button>
+        <button class="btn-m dark" onclick="clearLogs()">Reset Log</button>
       </div>
-      <div id="driveStats" style="color:#cbd5e1;font-size:9px;margin-top:4px;line-height:1.35">Tekan Rekam lalu berjalan untuk mencatat rute sinyal.</div>
+      <div id="driveStats" style="color:#cbd5e1;font-size:9px;margin-top:4px;line-height:1.35">Tekan Rekam untuk mencatat rute sinyal.</div>
     </div>
     <div class="tool-card">
       <div class="tool-title"><span>2. Kompas Arah Pin</span></div>
@@ -471,7 +471,10 @@ function toggleRec(){
   isRec=!isRec;
   btnRec.classList.toggle('rec',isRec);
   btnRec.innerHTML=isRec?'<span>■ Stop</span>':'<span>● Rekam</span>';
-  if(isRec&&!activeNet)driveStats.innerText='Pilih jaringan dulu di tab Jaringan Live.';
+  if(isRec){
+    if(!activeNet){driveStats.innerText='Pilih jaringan dulu di tab Jaringan Live.';}
+    else{driveStats.innerText='Merekam titik rute GPS...';scan();}
+  }
 }
 function toggleDriveMap(){
   if(!map||!driveLayer)return;
@@ -620,10 +623,10 @@ function scan(){
     if(activeNet){sigNow.innerText=activeNet.dbm+' dBm';sigHistory.push(activeNet.dbm);if(sigHistory.length>30)sigHistory.shift();drawSigChart();if(isRec&&driveLayer){
       let lastPt=driveLogs.length>0?[parseFloat(driveLogs[driveLogs.length-1].lat),parseFloat(driveLogs[driveLogs.length-1].lon)]:null;
       let movedM=(!lastPt||!map)?999:map.distance(lastPt,myPos);
-      if(movedM>=2 && movedM<=120){
+      if(!lastPt || movedM>=1){
         let col=activeNet.bars>=4?'#22c55e':(activeNet.bars>=2?'#eab308':'#ef4444');
-        if(lastPt)L.polyline([lastPt,myPos],{color:col,weight:4,opacity:0.88}).addTo(driveLayer);
-        L.circleMarker(myPos,{radius:4.5,color:'#0f172a',weight:1.5,fillColor:col,fillOpacity:1}).bindPopup(activeNet.title+'<br><b>'+activeNet.dbm+' dBm</b> ('+new Date().toLocaleTimeString()+')').addTo(driveLayer);
+        if(lastPt)L.polyline([lastPt,myPos],{color:col,weight:4.5,opacity:0.9}).addTo(driveLayer);
+        L.circleMarker(myPos,{radius:5,color:'#ffffff',weight:1.5,fillColor:col,fillOpacity:1}).bindPopup(activeNet.title+'<br><b>'+activeNet.dbm+' dBm</b> ('+new Date().toLocaleTimeString()+')').addTo(driveLayer);
         driveLogs.push({t:new Date().toLocaleTimeString(),lat:myPos[0].toFixed(6),lon:myPos[1].toFixed(6),n:activeNet.title,dbm:activeNet.dbm,bar:activeNet.bars});
         logCnt.innerText=driveLogs.length+' Titik';updateDriveStats();
       }
