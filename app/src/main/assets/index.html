@@ -406,7 +406,7 @@ function initApp(){
   myMarker=L.marker(myPos,{icon:gpsIcon}).addTo(map).bindPopup('Posisi HP Anda');
   waveLayer=L.layerGroup().addTo(map);driveLayer=L.layerGroup().addTo(map);
   map.on('click',e=>{if(!tapMode||!activeNet)return;placePin(activeNet,[e.latlng.lat,e.latlng.lng]);tapMode=false;btnTapMap.classList.remove('active');btnTapMap.innerHTML=svgTap+'<span>Ketuk Peta</span>'});
-  drawWaveOnMap(myPos,3);scan();setInterval(scan,3000);
+  scan();setInterval(scan,3000);
 }
 
 function getBarLevel(dbm,isCell){
@@ -578,14 +578,14 @@ function placePin(net,latlng){
 }
 function pinAtMyGps(){if(activeNet)placePin(activeNet,myPos)}
 function toggleTapMode(){tapMode=!tapMode;btnTapMap.classList.toggle('active',tapMode);btnTapMap.innerHTML=tapMode?svgTap+'<span>Klik Peta...</span>':svgTap+'<span>Ketuk Peta</span>'}
-function refreshGpsNow(){gps.innerText='GPS: Mengunci satelit...';if(typeof AndroidRF!=='undefined'){if(AndroidRF.forceGps){let r=AndroidRF.forceGps().split(',');if(r[3]==='true')myPos=[parseFloat(r[0]),parseFloat(r[1])]}AndroidRF.requestGpsNow()}scan();if(map){map.setView(myPos,17);if(myMarker)myMarker.setLatLng(myPos);drawWaveOnMap(myPos,activeNet?activeNet.bars:3)}}
+function refreshGpsNow(){gps.innerText='GPS: Mengunci satelit...';if(typeof AndroidRF!=='undefined'){if(AndroidRF.forceGps){let r=AndroidRF.forceGps().split(',');if(r[3]==='true')myPos=[parseFloat(r[0]),parseFloat(r[1])]}AndroidRF.requestGpsNow()}scan();if(map){map.setView(myPos,17);if(myMarker)myMarker.setLatLng(myPos);if(activeNet)drawWaveOnMap(savedPins[activeNet.key]||myPos,activeNet.bars);}}
 function updateBottomStatus(net){let pinLoc=savedPins[net.key];let gpsDist=pinLoc?` | Jarak: <b>${map.distance(myPos,pinLoc).toFixed(1)}m</b>`:'';selInfo.innerHTML=`<b style="color:#38bdf8">${net.title}</b> [${net.bars}/5 Bar · ${net.dbm}dBm]${gpsDist}`;pinBtns.style.display='flex';updateTools(net)}
 function selectTx(key,title,freq,dbm,isCell){let b=getBarLevel(dbm,isCell);activeNet={key,title,freq,dbm,isCell,bars:b};sigHistory=[dbm];frM.value=freq;upd();drawWaveOnMap(savedPins[key]||myPos,b);updateBottomStatus(activeNet);scan()}
 
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');let tx={x:220,y:160},rx={x:380,y:220},img=null,drag=null,walls=[],wallMode=false,wStart=null;
 function toggleWallMode(){wallMode=!wallMode;btnWall.classList.toggle('active',wallMode);btnWall.innerText=wallMode?'Tarik Garis':'Gambar'}
 function swMode(){let m=mode.value,isIn=m==='in';document.getElementById('map').style.display=isIn?'none':'block';cv.style.display=isIn?'block':'none';if(isIn){cv.width=cv.parentElement.clientWidth;cv.height=cv.parentElement.clientHeight;draw()}else if(map){map.removeLayer(gStreet);map.removeLayer(gSat);(m==='gsat'?gSat:gStreet).addTo(map);map.invalidateSize()}}
-function upd(){vTx.innerText=txP.value+' dBm';vFr.innerText=frM.value+' MHz';vAz.innerText=azM.value+'°';vBw.innerText=bwM.value+'°';if(mode.value==='in')draw();else{drawWaveOnMap(activeNet&&savedPins[activeNet.key]?savedPins[activeNet.key]:myPos,activeNet?activeNet.bars:3);updateTools(activeNet)}}
+function upd(){vTx.innerText=txP.value+' dBm';vFr.innerText=frM.value+' MHz';vAz.innerText=azM.value+'°';vBw.innerText=bwM.value+'°';if(mode.value==='in')draw();else{if(activeNet)drawWaveOnMap(savedPins[activeNet.key]||myPos,activeNet.bars);updateTools(activeNet)}}
 function upImg(e){let r=new FileReader();r.onload=v=>{img=new Image();img.onload=()=>{mode.value='in';swMode()};img.src=v.target.result};if(e.target.files[0])r.readAsDataURL(e.target.files[0])}
 function draw(){let w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);if(img)ctx.drawImage(img,0,0,w,h);let wallLoss=walls.reduce((s,wl)=>s+wl.loss,0);let p=Math.max(1,+txP.value-wallLoss*0.5),f=+frM.value,b=activeNet?activeNet.bars:3,az=(+azM.value-90)*Math.PI/180,bw=(+bwM.value)*Math.PI/180,rad=Math.min(Math.max((p*7)*(2400/Math.max(f,200))*(0.5+b*0.2),50),400),g=ctx.createRadialGradient(tx.x,tx.y,5,tx.x,tx.y,rad);g.addColorStop(0,'rgba(34,197,94,.75)');g.addColorStop(.5,'rgba(234,179,8,.5)');g.addColorStop(.85,'rgba(239,68,68,.35)');g.addColorStop(1,'rgba(239,68,68,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(tx.x,tx.y);ctx.arc(tx.x,tx.y,rad,az-bw/2,az+bw/2);ctx.closePath();ctx.fill();walls.forEach(wl=>{ctx.strokeStyle=wl.loss>=15?'#ef4444':(wl.loss>=8?'#eab308':'#38bdf8');ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(wl.x1,wl.y1);ctx.lineTo(wl.x2,wl.y2);ctx.stroke()});ctx.lineWidth=1.5;ctx.strokeStyle='#38bdf8';ctx.beginPath();ctx.moveTo(tx.x,tx.y);ctx.lineTo(rx.x,rx.y);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(tx.x,tx.y,5,0,6.28);ctx.fill();ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(rx.x,rx.y,5,0,6.28);ctx.fill()}
 cv.onpointerdown=e=>{let b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;if(wallMode){wStart={x,y};return}drag=Math.hypot(x-rx.x,y-rx.y)<30?'rx':'tx';if(drag==='tx')tx={x,y};draw()};
@@ -600,7 +600,7 @@ function scan(){
     myPos=[d.gps.lat,d.gps.lon];
     gps.innerText=`GPS: ${myPos[0].toFixed(5)}, ${myPos[1].toFixed(5)} (${d.gps.alt}m)`;
     if(myMarker)myMarker.setLatLng(myPos);
-    if(firstGps&&map){map.setView(myPos,16);drawWaveOnMap(myPos,3);firstGps=false}
+    if(firstGps&&map){map.setView(myPos,17);firstGps=false}
     Object.keys(pinnedMarkers).forEach(k=>pinnedMarkers[k].line.setLatLngs([myPos,savedPins[k]]));
     updateWifiChannels(d.wifi||[]);
     let h='',selK=activeNet?activeNet.key:'';
@@ -617,7 +617,17 @@ function scan(){
       h+=`<div class="item ${cl} ${selK===k?'sel':''}" onclick="selectTx('${k}','[WiFi] ${w.ssid}',${w.freq},${w.rssi},false)"><div style="flex:1;min-width:0"><b>[WiFi] ${w.ssid}</b>${bg}${pt}<br><span style="color:#cbd5e1">${w.rssi} dBm · ${w.freq}MHz</span></div>${barsHtml(b)}</div>`;
     });
     list.innerHTML=h||d.msg||'Aktifkan GPS HP & ketuk tombol GPS';
-    if(activeNet){sigNow.innerText=activeNet.dbm+' dBm';sigHistory.push(activeNet.dbm);if(sigHistory.length>30)sigHistory.shift();drawSigChart();if(isRec&&driveLayer){let col=activeNet.bars>=4?'#22c55e':(activeNet.bars>=2?'#eab308':'#ef4444');L.circleMarker(myPos,{radius:5,color:'#fff',weight:1,fillColor:col,fillOpacity:0.9}).addTo(driveLayer);driveLogs.push({t:new Date().toLocaleTimeString(),lat:myPos[0].toFixed(6),lon:myPos[1].toFixed(6),n:activeNet.title,dbm:activeNet.dbm,bar:activeNet.bars});logCnt.innerText=driveLogs.length+' Titik';updateDriveStats()}}
+    if(activeNet){sigNow.innerText=activeNet.dbm+' dBm';sigHistory.push(activeNet.dbm);if(sigHistory.length>30)sigHistory.shift();drawSigChart();if(isRec&&driveLayer){
+      let lastPt=driveLogs.length>0?[parseFloat(driveLogs[driveLogs.length-1].lat),parseFloat(driveLogs[driveLogs.length-1].lon)]:null;
+      let movedM=(!lastPt||!map)?999:map.distance(lastPt,myPos);
+      if(movedM>=2 && movedM<=120){
+        let col=activeNet.bars>=4?'#22c55e':(activeNet.bars>=2?'#eab308':'#ef4444');
+        if(lastPt)L.polyline([lastPt,myPos],{color:col,weight:4,opacity:0.88}).addTo(driveLayer);
+        L.circleMarker(myPos,{radius:4.5,color:'#0f172a',weight:1.5,fillColor:col,fillOpacity:1}).bindPopup(activeNet.title+'<br><b>'+activeNet.dbm+' dBm</b> ('+new Date().toLocaleTimeString()+')').addTo(driveLayer);
+        driveLogs.push({t:new Date().toLocaleTimeString(),lat:myPos[0].toFixed(6),lon:myPos[1].toFixed(6),n:activeNet.title,dbm:activeNet.dbm,bar:activeNet.bars});
+        logCnt.innerText=driveLogs.length+' Titik';updateDriveStats();
+      }
+    }}
   }catch(e){}
 }
 
