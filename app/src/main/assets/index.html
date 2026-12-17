@@ -185,11 +185,13 @@ function toggleBatterySaver(){
 
     <div class="tool-card">
       <div class="tool-title"><span>1. Drive / Walk Test</span><span id="logCnt" style="color:#4ade80">0 Titik</span></div>
-      <div style="display:flex;gap:4px">
-        <button id="btnRec" class="btn-m" style="flex:1" onclick="toggleRec()"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg><span>Rekam</span></button>
+      <div style="display:flex;gap:3px">
+        <button id="btnRec" class="btn-m" style="flex:1" onclick="toggleRec()"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg><span>Rekam</span></button>
+        <button id="btnShowDrive" class="btn-m active" onclick="toggleDriveMap()">Map: ON</button>
         <button class="btn-m dark" onclick="exportCsv()">CSV</button>
         <button class="btn-m dark" onclick="clearLogs()">Reset</button>
       </div>
+      <div id="driveStats" style="color:#cbd5e1;font-size:9px;margin-top:4px;line-height:1.35">Tekan Rekam lalu berjalan untuk mencatat rute sinyal.</div>
     </div>
     <div class="tool-card">
       <div class="tool-title"><span>2. Kompas Arah Pin</span></div>
@@ -464,9 +466,52 @@ function updateTools(net){
   sinrVal.innerText=sinr+' dB';
   sinrInfo.innerHTML=`Pemancar Tetangga: <b>${peers.length}</b> | Kualitas: ${sinr>=15?'<b style="color:#4ade80">BERSIH</b>':(sinr>=5?'<b style="color:#eab308">SEDANG</b>':'<b style="color:#ef4444">PADAT/INTERFERENSI</b>')}`;
 }
-function toggleRec(){isRec=!isRec;btnRec.classList.toggle('rec',isRec);btnRec.innerHTML=isRec?'<span>■ Stop</span>':'<span>● Rekam</span>'}
-function clearLogs(){driveLogs=[];if(driveLayer)driveLayer.clearLayers();logCnt.innerText='0 Titik'}
-function exportCsv(){if(!driveLogs.length)return;let csv='Waktu,Lat,Lon,Jaringan,dBm\n'+driveLogs.map(r=>`${r.t},${r.lat},${r.lon},"${r.n}",${r.dbm}`).join('\n');let a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='rf_drive_test.csv';a.click()}
+var showDriveOnMap=true;
+function toggleRec(){
+  isRec=!isRec;
+  btnRec.classList.toggle('rec',isRec);
+  btnRec.innerHTML=isRec?'<span>■ Stop</span>':'<span>● Rekam</span>';
+  if(isRec&&!activeNet)driveStats.innerText='Pilih jaringan dulu di tab Jaringan Live.';
+}
+function toggleDriveMap(){
+  if(!map||!driveLayer)return;
+  showDriveOnMap=!showDriveOnMap;
+  btnShowDrive.classList.toggle('active',showDriveOnMap);
+  btnShowDrive.classList.toggle('dark',!showDriveOnMap);
+  btnShowDrive.innerText=showDriveOnMap?'Map: ON':'Map: OFF';
+  if(showDriveOnMap){
+    driveLayer.addTo(map);
+    if(driveLogs.length>0){
+      let bounds=L.latLngBounds(driveLogs.map(r=>[parseFloat(r.lat),parseFloat(r.lon)]));
+      map.fitBounds(bounds,{padding:[35,35],maxZoom:18});
+    }
+  }else{
+    map.removeLayer(driveLayer);
+  }
+}
+function updateDriveStats(){
+  if(!driveLogs.length){driveStats.innerText='Tekan Rekam lalu berjalan untuk mencatat rute sinyal.';return;}
+  let vals=driveLogs.map(r=>r.dbm);
+  let avg=Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
+  let maxV=Math.max(...vals),minV=Math.min(...vals);
+  let good=driveLogs.filter(r=>r.bar>=4).length,med=driveLogs.filter(r=>r.bar===2||r.bar===3).length,weak=driveLogs.filter(r=>r.bar<=1).length;
+  driveStats.innerHTML=`Rata2: <b style="color:#38bdf8">${avg} dBm</b> (Max ${maxV} / Min ${minV})<br>Kuat: <b style="color:#4ade80">${good}</b> · Sedang: <b style="color:#eab308">${med}</b> · Lemah: <b style="color:#ef4444">${weak}</b>`;
+}
+function clearLogs(){
+  driveLogs=[];if(driveLayer)driveLayer.clearLayers();
+  logCnt.innerText='0 Titik';updateDriveStats();
+}
+function exportCsv(){
+  if(!driveLogs.length){driveStats.innerText='Belum ada data titik untuk diekspor.';return;}
+  let csv='Waktu,Lat,Lon,Jaringan,dBm,Bar\n'+driveLogs.map(r=>`${r.t},${r.lat},${r.lon},"${r.n}",${r.dbm},${r.bar}`).join('\n');
+  let fname='RF_Drive_Test_'+Date.now()+'.csv';
+  if(typeof AndroidRF!=='undefined'&&AndroidRF.saveFile){
+    let res=AndroidRF.saveFile(fname,csv);
+    driveStats.innerText='CSV Tersimpan: '+res;
+  }else{
+    let a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download=fname;a.click();
+  }
+}
 function drawSigChart(){const c=document.getElementById('sigChart'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(sigHistory.length<=1)return;x.strokeStyle='#38bdf8';x.lineWidth=1.5;x.beginPath();sigHistory.forEach((v,i)=>{let px=(i/29)*c.width,py=c.height-((Math.min(Math.max(v,-120),-40)+120)/80)*c.height;i===0?x.moveTo(px,py):x.lineTo(px,py)});x.stroke()}
 function updateWifiChannels(wifiList){let counts=Array(14).fill(0);wifiList.forEach(w=>{if(w.freq>=2412&&w.freq<=2484){let ch=w.freq===2484?14:Math.round((w.freq-2412)/5)+1;if(ch>=1&&ch<=14)counts[ch-1]++}});let html='',best=1;for(let i=0;i!=13;i++){let h=Math.min(22,4+counts[i]*6),col=counts[i]===0?'#22c55e':(counts[i]===1?'#eab308':'#ef4444');if(counts[i]===0)best=i+1;html+=`<div style="flex:1;display:flex;flex-direction:column;align-items:center"><div style="width:100%;height:${h}px;background:${col};border-radius:1px"></div><span style="font-size:7px;color:#94a3b8">${i+1}</span></div>`}chBars.innerHTML=html;bestCh.innerText='Saran Ch: '+best}
 function resetWalls(){walls=[];wStart=null;wallMode=false;btnWall.classList.remove('active');btnWall.innerText='Gambar';draw()}
@@ -572,7 +617,7 @@ function scan(){
       h+=`<div class="item ${cl} ${selK===k?'sel':''}" onclick="selectTx('${k}','[WiFi] ${w.ssid}',${w.freq},${w.rssi},false)"><div style="flex:1;min-width:0"><b>[WiFi] ${w.ssid}</b>${bg}${pt}<br><span style="color:#cbd5e1">${w.rssi} dBm · ${w.freq}MHz</span></div>${barsHtml(b)}</div>`;
     });
     list.innerHTML=h||d.msg||'Aktifkan GPS HP & ketuk tombol GPS';
-    if(activeNet){sigNow.innerText=activeNet.dbm+' dBm';sigHistory.push(activeNet.dbm);if(sigHistory.length>30)sigHistory.shift();drawSigChart();if(isRec&&driveLayer){let col=activeNet.bars>=4?'#22c55e':(activeNet.bars>=2?'#eab308':'#ef4444');L.circleMarker(myPos,{radius:5,color:'#fff',weight:1,fillColor:col,fillOpacity:0.9}).addTo(driveLayer);driveLogs.push({t:new Date().toLocaleTimeString(),lat:myPos[0].toFixed(6),lon:myPos[1].toFixed(6),n:activeNet.title,dbm:activeNet.dbm});logCnt.innerText=driveLogs.length+' Titik'}}
+    if(activeNet){sigNow.innerText=activeNet.dbm+' dBm';sigHistory.push(activeNet.dbm);if(sigHistory.length>30)sigHistory.shift();drawSigChart();if(isRec&&driveLayer){let col=activeNet.bars>=4?'#22c55e':(activeNet.bars>=2?'#eab308':'#ef4444');L.circleMarker(myPos,{radius:5,color:'#fff',weight:1,fillColor:col,fillOpacity:0.9}).addTo(driveLayer);driveLogs.push({t:new Date().toLocaleTimeString(),lat:myPos[0].toFixed(6),lon:myPos[1].toFixed(6),n:activeNet.title,dbm:activeNet.dbm,bar:activeNet.bars});logCnt.innerText=driveLogs.length+' Titik';updateDriveStats()}}
   }catch(e){}
 }
 
