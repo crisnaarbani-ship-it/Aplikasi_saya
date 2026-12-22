@@ -6,8 +6,20 @@ android {
         applicationId "com.gps.monitor"
         minSdk 23
         targetSdk 34
-        versionCode 9
-        versionName "1.9"
+        versionCode 10
+        versionName "2.0"
+    }
+    signingConfigs {
+        fixedKey {
+            storeFile file("my-release.keystore")
+            storePassword "123456"
+            keyAlias "gpskey"
+            keyPassword "123456"
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.fixedKey }
+        release { signingConfig signingConfigs.fixedKey }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

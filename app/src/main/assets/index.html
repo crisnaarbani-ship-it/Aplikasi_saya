@@ -5,47 +5,48 @@
 body,html,#map{width:100%;height:100%;background:#090d16;overflow:hidden}
 #map{position:fixed;inset:0;z-index:1}
 .topbar{position:fixed;top:12px;left:12px;right:12px;z-index:9999;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
-.nav{display:flex;gap:6px;background:rgba(15,23,42,0.82);backdrop-filter:blur(12px);padding:5px;border-radius:14px;border:1px solid rgba(255,255,255,0.12);box-shadow:0 8px 24px rgba(0,0,0,0.45);pointer-events:auto}
-.btn{background:rgba(30,41,59,0.85);color:#f1f5f9;border:1px solid rgba(255,255,255,0.08);padding:8px 12px;border-radius:10px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.nav{display:flex;gap:6px;background:rgba(15,23,42,0.85);backdrop-filter:blur(12px);padding:5px;border-radius:14px;border:1px solid rgba(255,255,255,0.12);box-shadow:0 8px 24px rgba(0,0,0,0.45);pointer-events:auto}
+.btn{background:rgba(30,41,59,0.88);color:#f1f5f9;border:1px solid rgba(255,255,255,0.08);padding:8px 11px;border-radius:10px;font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
 .btn:active{transform:scale(0.95)}
-.btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.act{background:linear-gradient(135deg,#0284c7,#2563eb);border-color:#38bdf8;color:#fff;box-shadow:0 2px 10px rgba(2,132,199,0.4)}
+.btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.act{background:linear-gradient(135deg,#0284c7,#2563eb);border-color:#38bdf8;color:#fff}
 .org{background:linear-gradient(135deg,#d97706,#b45309);border-color:#fbbf24;color:#fff}
 .grn{background:linear-gradient(135deg,#16a34a,#15803d);border-color:#4ade80;color:#fff}
-.pnl{position:fixed;top:64px;left:12px;z-index:9999;background:rgba(15,23,42,0.92);backdrop-filter:blur(16px);color:#f8fafc;padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,0.12);width:295px;max-width:92vw;display:none;font-size:12px;max-height:78vh;overflow-y:auto;box-shadow:0 12px 32px rgba(0,0,0,0.6)}
-.pnl h4{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#38bdf8;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.08)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px}
-.row{display:flex;justify-content:space-between;margin-bottom:6px;color:#94a3b8;font-size:11.5px}
+.red{background:linear-gradient(135deg,#dc2626,#991b1b);border-color:#f87171;color:#fff}
+.pnl{position:fixed;top:64px;left:12px;z-index:9999;background:rgba(15,23,42,0.94);backdrop-filter:blur(16px);color:#f8fafc;padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,0.12);width:305px;max-width:92vw;display:none;font-size:11.5px;max-height:76vh;overflow-y:auto;box-shadow:0 12px 32px rgba(0,0,0,0.65)}
+.pnl h4{font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:#38bdf8;margin:8px 0 6px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.pnl h4:first-child{margin-top:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;margin-bottom:5px;color:#94a3b8;font-size:11.5px}
 .row b{color:#f8fafc;font-family:monospace}
-label{display:block;font-size:11px;color:#94a3b8;margin-top:4px}
-input,select{width:100%;padding:8px 10px;margin:4px 0 8px;background:rgba(9,13,22,0.85);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:12px;outline:none}
-input:focus,select:focus{border-color:#38bdf8}
-#hud{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:9999;background:rgba(15,23,42,0.85);backdrop-filter:blur(12px);color:#f8fafc;padding:7px 16px;border-radius:24px;border:1px solid rgba(255,255,255,0.12);font-size:11.5px;display:flex;gap:12px;align-items:center;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,0.5)}
+label{display:block;font-size:10.5px;color:#94a3b8;margin-top:4px}
+input,select{width:100%;padding:7px 9px;margin:3px 0 7px;background:rgba(9,13,22,0.88);border:1px solid rgba(255,255,255,0.15);color:#fff;border-radius:8px;font-size:11.5px;outline:none}
+#hud{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:9999;background:rgba(15,23,42,0.88);backdrop-filter:blur(12px);color:#f8fafc;padding:7px 15px;border-radius:24px;border:1px solid rgba(255,255,255,0.14);font-size:11.5px;display:flex;gap:12px;align-items:center;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,0.55)}
+.hud-item{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.hud-item svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2}
+.dot{width:9px;height:9px;border-radius:50%;background:#ef4444;display:inline-block}
+.dot.on{background:#22c55e;box-shadow:0 0 8px #22c55e}
+.alert-bar{background:rgba(185,28,28,0.95)!important;border-color:#f87171!important;animation:blink .8s infinite}
+@keyframes blink{50%{opacity:.7}}
 .modal-bg{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.65);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center}
-.modal{background:#0f172a;border:1px solid rgba(255,255,255,0.15);border-radius:16px;padding:16px;width:280px;color:#fff;box-shadow:0 16px 40px rgba(0,0,0,0.7)}
-.modal h3{font-size:14px;margin-bottom:8px;color:#38bdf8}
-.leaflet-tooltip{background:rgba(15,23,42,0.92);color:#fbbf24;border:1px solid #f59e0b;border-radius:6px;font-weight:bold;font-size:11px;padding:3px 7px;box-shadow:0 4px 10px rgba(0,0,0,0.4)}
+.modal{background:#0f172a;border:1px solid rgba(255,255,255,0.15);border-radius:16px;padding:16px;width:280px;color:#fff}
+.modal h3{font-size:13.5px;margin-bottom:8px;color:#38bdf8}
+.leaflet-tooltip{background:rgba(15,23,42,0.92);color:#fbbf24;border:1px solid #f59e0b;border-radius:6px;font-weight:bold;font-size:10.5px;padding:2px 6px}
 .pulse-dot{width:16px;height:16px;background:#1a73e8;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 6px rgba(26,115,232,0.35)}
-.target-dot{width:16px;height:16px;background:#ef4444;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 6px rgba(239,68,68,0.35)}
-
 #splash{position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at center,#0f172a 0%,#05080f 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s ease}
-.sp-ring{width:84px;height:84px;border-radius:50%;border:3px solid rgba(56,189,248,0.2);border-top-color:#38bdf8;border-right-color:#f59e0b;animation:spin 1s linear infinite;display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px rgba(2,132,199,0.35)}
-.sp-core{width:28px;height:28px;background:#1a73e8;border:3px solid #fff;border-radius:50%;box-shadow:0 0 15px #38bdf8}
-.sp-title{margin-top:18px;font-size:17px;font-weight:800;letter-spacing:2px;color:#f8fafc;text-transform:uppercase}
-.sp-sub{margin-top:6px;font-size:11px;color:#38bdf8;letter-spacing:1px}
+.sp-ring{width:80px;height:80px;border-radius:50%;border:3px solid rgba(56,189,248,0.2);border-top-color:#38bdf8;border-right-color:#f59e0b;animation:spin 1s linear infinite;display:flex;align-items:center;justify-content:center}
+.sp-core{width:26px;height:26px;background:#1a73e8;border:3px solid #fff;border-radius:50%}
+.sp-title{margin-top:16px;font-size:16px;font-weight:800;letter-spacing:2px;color:#f8fafc}
+.sp-sub{margin-top:5px;font-size:11px;color:#38bdf8}
 @keyframes spin{to{transform:rotate(360deg)}}
 </style></head><body>
-<div id="splash">
-  <div class="sp-ring"><div class="sp-core"></div></div>
-  <div class="sp-title">GPS MONITOR PRO</div>
-  <div class="sp-sub">MEMUAT SATELIT & PETA ULTRA HD+...</div>
-</div>
+<div id='splash'><div class='sp-ring'><div class='sp-core'></div></div><div class='sp-title'>GPS MONITOR PRO</div><div class='sp-sub'>MEMUAT SATELIT & TELEMETRI...</div></div>
 <div id='map'></div>
 
 <div class='topbar'>
   <div class='nav'>
-    <button class='btn act' id='btnTools' onclick='tP("pTools")'><svg viewBox='0 0 24 24'><polygon points='1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6'/><line x1='8' y1='2' x2='8' y2='18'/><line x1='16' y1='6' x2='16' y2='22'/></svg>Tools</button>
-    <button class='btn org' id='btnSet' onclick='tP("pSet")'><svg viewBox='0 0 24 24'><circle cx='12' cy='12' r='3'/><path d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/></svg>Setting</button>
+    <button class='btn act' onclick='tP("pTools")'><svg viewBox='0 0 24 24'><polygon points='1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6'/></svg>Tools</button>
+    <button class='btn org' onclick='tP("pSet")'><svg viewBox='0 0 24 24'><circle cx='12' cy='12' r='3'/><path d='M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'/></svg>Setting</button>
   </div>
   <div class='nav'>
     <button class='btn' onclick='kirimSms()'><svg viewBox='0 0 24 24'><path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/></svg>SMS</button>
@@ -54,31 +55,38 @@ input:focus,select:focus{border-color:#38bdf8}
 </div>
 
 <div class='pnl' id='pTools'>
-  <h4>Kontrol Navigasi</h4>
+  <h4>Pilih Unit Target (Multi-Device)</h4>
+  <select id='selUnit' onchange='gantiUnitAktif(this.value)'></select>
+  <h4>Kontrol Peta & Keamanan</h4>
   <div class='grid2'>
-    <button class='btn act' id='bF' onclick='tFol()'>🎯 Kunci</button>
-    <button class='btn act' id='bT' onclick='tTrl()'>〰️ Rute</button>
+    <button class='btn act' id='bF' onclick='tFol()'>🎯 Kunci Target</button>
+    <button class='btn act' id='bT' onclick='tTrl()'>〰️ Jejak Rute</button>
     <button class='btn' onclick='swL()'>🛰️ Mode Peta</button>
     <button class='btn' onclick='hapusRute()'>🗑️ Hapus Rute</button>
+    <button class='btn' id='bGeo' onclick='tGeo()'>🛡️ Pagar Virtual</button>
+    <button class='btn' id='bPlay' onclick='mulaiPlayback()'>▶️ Putar Riwayat</button>
     <button class='btn act' style='grid-column:span 2;justify-content:center' onclick='keLokasiSaya()'>📍 Lokasi Saya (HP Ini)</button>
   </div>
-  <h4>Telemetri Target</h4>
-  <div class='row'><span>ID Target</span><b id='vId'>unit_01</b></div>
-  <div class='row'><span>Jalur Data</span><b id='vSrc'>-</b></div>
+  <h4>Telemetri Real-Time</h4>
+  <div class='row'><span>Jalur Koneksi</span><b id='vSrc'>-</b></div>
   <div class='row'><span>Koordinat</span><b id='vLL'>-</b></div>
-  <div class='row'><span>Kecepatan</span><b id='vSp'>0 km/j</b></div>
-  <div class='row'><span>Baterai</span><b id='vBt'>-%</b></div>
-  <div class='row'><span>Jarak Target</span><b id='vDst'>-</b></div>
+  <div class='row'><span>Kecepatan / Arah</span><b id='vSp'>0 km/j (0°)</b></div>
+  <div class='row'><span>Baterai Target</span><b id='vBt'>-%</b></div>
+  <div class='row'><span>Jarak Dari Saya</span><b id='vDst'>-</b></div>
+  <div class='row'><span>Status Pagar</span><b id='vGeo'>Nonaktif</b></div>
 </div>
 
 <div class='pnl' id='pSet'>
   <h4 style='color:#fbbf24'>Peta Offline & Kualitas</h4>
   <label>Kualitas Peta & Unduhan</label>
   <select id='iQl'><option value='low'>Rendah (Zoom 11-14)</option><option value='med' selected>Sedang (Zoom 12-16)</option><option value='hd'>HD (Zoom 13-17)</option><option value='uhd'>Ultra HD+ (Zoom 14-18)</option></select>
-  <button class='btn grn' id='bDl' style='width:100%;justify-content:center;margin-bottom:12px' onclick='unduhPeta()'>📥 Unduh Peta Area Ini</button>
-  <h4 style='color:#fbbf24'>Koneksi & Perangkat</h4>
+  <button class='btn grn' id='bDl' style='width:100%;justify-content:center;margin-bottom:8px' onclick='unduhPeta()'>📥 Unduh Peta Area Ini</button>
+  <h4 style='color:#fbbf24'>Multi-Device & Alarm</h4>
+  <label>Daftar ID Unit (pisahkan dengan koma)</label><input id='iId' placeholder='unit_01, unit_02'>
+  <label>Radius Pagar Virtual (Meter)</label><input id='iGeoR' type='number' value='200'>
+  <label>Batas Kecepatan Alert (km/jam)</label><input id='iMaxS' type='number' value='60'>
+  <h4 style='color:#fbbf24'>Server & Koneksi</h4>
   <label>URL Firebase</label><input id='iDb' placeholder='https://firebaseio.com'>
-  <label>ID Target</label><input id='iId' value='unit_01'>
   <label>Mode Koneksi</label><select id='iMd'><option value='hybrid'>Hybrid (Online + Offline)</option><option value='hotspot'>Hotspot Wi-Fi Lokal</option><option value='sms'>Khusus SMS</option></select>
   <label>IP Hotspot Client</label><input id='iIp' value='192.168.43.1'>
   <label>No HP Client (SMS)</label><input id='iPh' placeholder='0812xxxx'>
@@ -86,15 +94,13 @@ input:focus,select:focus{border-color:#38bdf8}
 </div>
 
 <div class='modal-bg' id='pinModal' onclick='if(event.target===this)tutupModal()'>
-  <div class='modal'>
-    <h3 id='mTitle'>Tandai Nama Lokasi</h3>
-    <input id='mInput' placeholder='Masukkan nama tempat...'>
-    <div style='display:flex;gap:8px;margin-top:6px'>
-      <button class='btn' style='flex:1;justify-content:center' onclick='tutupModal()'>Batal</button>
-      <button class='btn act' id='mOkBtn' style='flex:1;justify-content:center' onclick='simpanPin()'>Simpan</button>
-    </div>
-  </div>
+  <div class='modal'><h3 id='mTitle'>Tandai Nama Lokasi</h3><input id='mInput' placeholder='Nama tempat...'><div style='display:flex;gap:8px;margin-top:6px'><button class='btn' style='flex:1;justify-content:center' onclick='tutupModal()'>Batal</button><button class='btn act' id='mOkBtn' style='flex:1;justify-content:center' onclick='simpanPin()'>Simpan</button></div></div>
 </div>
 
-<div id='hud'><span id='st'>🔴 Menunggu</span><span>⚡ <b id='hS'>0</b> km/j</span><span>🔋 <b id='hB'>-</b>%</span><span>📏 <b id='hD'>-</b></span></div>
+<div id='hud' onclick='tP("pTools")'>
+  <span class='hud-item'><i class='dot' id='sDot'></i><span id='st'>Menunggu</span></span>
+  <span class='hud-item' style='color:#fbbf24'><svg viewBox='0 0 24 24'><polygon points='13 2 3 14 12 14 11 22 21 10 12 10 13 2'/></svg><b id='hS'>0</b> km/j</span>
+  <span class='hud-item' style='color:#4ade80'><svg viewBox='0 0 24 24'><rect x='2' y='7' width='16' height='10' rx='2' ry='2'/><line x1='22' y1='11' x2='22' y2='13'/></svg><b id='hB'>-</b>%</span>
+  <span class='hud-item' style='color:#38bdf8'><svg viewBox='0 0 24 24'><path d='M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z'/><circle cx='12' cy='10' r='3'/></svg><b id='hD'>-</b></span>
+</div>
 <script src='script.js'></script></body></html>
