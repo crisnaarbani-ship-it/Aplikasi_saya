@@ -391,3 +391,36 @@ updUnitMarker = function(uId, d, src, isMain) {
 function onSmsLoc(a, b, s, bt, isSos) {
   updUnitMarker(cid, {lat: a, lng: b, speed: s, bat: bt, sos: isSos || 0, time: Date.now()}, isSos ? 'SOS SMS' : 'SMS', true);
 }
+
+// Peningkatan ikon SOS memancarkan gelombang radar merah berdenyut
+var origBuatIkon = buatIkonPanah;
+buatIkonPanah = function(deg, warna, isSos) {
+  if (isSos) {
+    return L.divIcon({
+      className: '',
+      iconSize:,
+      iconAnchor:,
+      html: '<div class="sos-wave"><div style="width:28px;height:28px;z-index:2;transform:rotate(' + deg + 'deg);display:flex;align-items:center;justify-content:center;"><svg width="26" height="26" viewBox="0 0 24 24" fill="#dc2626" stroke="#ffffff" stroke-width="2.5"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg></div></div>'
+    });
+  }
+  return origBuatIkon(deg, warna);
+};
+
+var origUpdUnit = updUnitMarker;
+updUnitMarker = function(uId, d, src, isMain) {
+  origUpdUnit(uId, d, src, isMain);
+  if (d && d.sos === 1) {
+    if (unitMarkers[uId]) {
+      unitMarkers[uId].setIcon(buatIkonPanah(0, '#dc2626', true));
+    }
+    if (isMain) {
+      document.getElementById('hud').classList.add('alert-bar');
+      document.getElementById('st').innerText = '🚨 SOS DARURAT!';
+      bunyiAlert();
+    }
+  }
+};
+
+function onSmsLoc(a, b, s, bt, isSos) {
+  updUnitMarker(cid, {lat: a, lng: b, speed: s, bat: bt, sos: isSos || 0, time: Date.now()}, isSos ? 'SOS SMS' : 'SMS', true);
+}
