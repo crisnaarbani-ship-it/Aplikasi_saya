@@ -45,6 +45,8 @@ public class MonitorActivity extends Activity implements LocationListener {
                 String url = req.getUrl().toString();
                 if (url.startsWith("https://androidplatform.net")) {
                     String path = url.replace("https://androidplatform.net", "");
+                    if (path.startsWith("/")) path = path.substring(1);
+                    if (path.isEmpty()) path = "index.html";
                     try {
                         String mime = path.endsWith(".js") ? "application/javascript" : (path.endsWith(".css") ? "text/css" : "text/html");
                         return new WebResourceResponse(mime, "UTF-8", getAssets().open(path));
