@@ -7,6 +7,7 @@ import android.os.*;
 import android.telephony.SmsManager;
 import android.webkit.*;
 import android.widget.Toast;
+import java.io.*;
 
 public class MonitorActivity extends Activity {
     private SharedPreferences p;
@@ -29,9 +30,22 @@ public class MonitorActivity extends Activity {
         ws.setDomStorageEnabled(true);
         ws.setDatabaseEnabled(true);
         ws.setAllowFileAccess(true);
-        ws.setAllowUniversalAccessFromFileURLs(true);
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         wv.setWebChromeClient(new WebChromeClient());
+        wv.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                String url = req.getUrl().toString();
+                if (url.startsWith("https://local.app")) {
+                    String path = url.replace("https://local.app", "");
+                    try {
+                        String mime = path.endsWith(".js") ? "application/javascript" : (path.endsWith(".css") ? "text/css" : "text/html");
+                        return new WebResourceResponse(mime, "UTF-8", getAssets().open(path));
+                    } catch (Exception e) {}
+                }
+                return super.shouldInterceptRequest(view, req);
+            }
+        });
         wv.addJavascriptInterface(new Bridge(), "AndroidApp");
         setContentView(wv);
 
@@ -50,7 +64,7 @@ public class MonitorActivity extends Activity {
             }
         };
         registerReceiver(smsRx, new IntentFilter("android.provider.Telephony.SMS_RECEIVED"));
-        wv.loadUrl("file:///android_asset/index.html");
+        wv.loadUrl("https://local.app");
     }
 
     @Override protected void onDestroy() { super.onDestroy(); if (smsRx != null) unregisterReceiver(smsRx); }
@@ -61,7 +75,7 @@ public class MonitorActivity extends Activity {
             runOnUiThread(()->Toast.makeText(MonitorActivity.this,"Pengaturan Disimpan",Toast.LENGTH_SHORT).show());
         }
         @JavascriptInterface public void reqSms(String ph) {
-            if(ph!=null && !ph.isEmpty()) try{ SmsManager.getDefault().sendTextMessage(ph,null,"LOKASI",null,null); runOnUiThread(()->Toast.makeText(MonitorActivity.this,"SMS Minta Lokasi Terkirim",Toast.LENGTH_SHORT).show()); }catch(Exception e){}
+            if(ph!=null && !ph.isEmpty()) try{ SmsManager.getDefault().sendTextMessage(ph,null,"LOKASI",null,null); runOnUiThread(()->Toast.makeText(MonitorActivity.this,"SMS Terkirim",Toast.LENGTH_SHORT).show()); }catch(Exception e){}
         }
         @JavascriptInterface public void gmaps(double la, double ln) {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:"+la+","+ln+"?q="+la+","+ln)));
