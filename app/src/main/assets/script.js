@@ -228,3 +228,52 @@ setInterval(async function() {
     }
   }
 }, 2000);
+
+function tP(id) {
+  var el = document.getElementById(id), v = el.style.display === 'block';
+  document.getElementById('pTools').style.display = 'none';
+  document.getElementById('pSet').style.display = 'none';
+  el.style.display = v ? 'none' : 'block';
+}
+function panelTerbuka() { return document.getElementById('pTools').style.display === 'block' || document.getElementById('pSet').style.display === 'block'; }
+function tFol() { fol = !fol; document.getElementById('bF').classList.toggle('act', fol); if (fol && ok) map.setView([la, ln], 17); }
+function tTrl() { trl = !trl; document.getElementById('bT').classList.toggle('act', trl); if (trl) poly.addTo(map); else map.removeLayer(poly); }
+function hapusRute() { poly.setLatLngs([]); }
+function swL() { sat = !sat; if (sat) { map.removeLayer(sL); stL.addTo(map); } else { map.removeLayer(stL); sL.addTo(map); } }
+
+function tGeo() {
+  geoOn = !geoOn;
+  document.getElementById('bGeo').classList.toggle('act', geoOn);
+  if (geoOn) {
+    geoCenter = ok ? [la, ln] : (myLa ? [myLa, myLn] : [map.getCenter().lat, map.getCenter().lng]);
+    if (geoCircle) map.removeLayer(geoCircle);
+    geoCircle = L.circle(geoCenter, {radius: geoRad, color: '#f59e0b', fillColor: '#f59e0b', fillOpacity: 0.12, dashArray: '6,6'}).addTo(map);
+    document.getElementById('vGeo').innerText = 'Aktif (' + geoRad + 'm)';
+  } else {
+    if (geoCircle) map.removeLayer(geoCircle);
+    document.getElementById('vGeo').innerText = 'Nonaktif';
+    document.getElementById('hud').classList.remove('alert-bar');
+  }
+}
+
+function simpanSet() {
+  ql = document.getElementById('iQl').value;
+  db = document.getElementById('iDb').value.trim().replace(/\/$/, '');
+  rawIds = document.getElementById('iId').value.trim() || 'unit_01';
+  unitList = rawIds.split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+  if (unitList.indexOf(cid) === -1) cid = unitList[0];
+  geoRad = parseInt(document.getElementById('iGeoR').value) || 200;
+  maxSpd = parseInt(document.getElementById('iMaxS').value) || 60;
+  md = document.getElementById('iMd').value;
+  hip = document.getElementById('iIp').value.trim();
+  ph = document.getElementById('iPh').value.trim();
+  localStorage.setItem('ql', ql); localStorage.setItem('db', db); localStorage.setItem('cid', rawIds);
+  localStorage.setItem('geoRad', geoRad); localStorage.setItem('maxSpd', maxSpd);
+  localStorage.setItem('md', md); localStorage.setItem('hip', hip); localStorage.setItem('ph', ph);
+  if (typeof isiDropdownUnit === 'function') isiDropdownUnit();
+  buildLayers(); hapusRute(); tP('pSet');
+  if (geoOn) { geoOn = 0; tGeo(); }
+  if (window.AndroidApp) AndroidApp.saveCfg(cid, md, hip, ph);
+}
+function kirimSms() { if (ph && window.AndroidApp) AndroidApp.reqSms(ph); else tP('pSet'); }
+function bukaGmaps() { if (ok && window.AndroidApp) AndroidApp.gmaps(la, ln); }
