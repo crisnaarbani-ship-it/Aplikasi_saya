@@ -315,3 +315,24 @@ setTimeout(function() {
   var sp = document.getElementById('splash');
   if (sp) { sp.style.opacity = '0'; setTimeout(function() { sp.style.display = 'none'; }, 600); }
 }, 1400);
+
+// Override pembaca data agar otomatis pakai Server Bawaan Gratis jika URL Firebase kosong/bukan firebase
+setInterval(async function() {
+  if (md === 'sms' || playing || md === 'hotspot') return;
+  if (db && db.indexOf('firebase') !== -1) return;
+  for (var u of unitList) {
+    try {
+      var r = await fetch('https://ntfy.sh_' + u + '/json?poll=1&since=30s');
+      var txt = await r.text();
+      var lines = txt.trim().split('\n');
+      for (var i = lines.length - 1; i >= 0; i--) {
+        if (!lines[i]) continue;
+        var wrapper = JSON.parse(lines[i]);
+        if (wrapper && wrapper.message) {
+          var d = JSON.parse(wrapper.message);
+          if (d && d.lat) { updUnitMarker(u, d, 'Cloud Auto', u === cid); break; }
+        }
+      }
+    } catch(e) {}
+  }
+}, 2000);
