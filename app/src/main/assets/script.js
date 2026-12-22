@@ -365,8 +365,8 @@ buatIkonPanah = function(deg, warna, isSos) {
   if (isSos) {
     return L.divIcon({
       className: '',
-      iconSize:,
-      iconAnchor:,
+      iconSize: [32, 32],
+      iconAnchor: [16, 16],
       html: '<div class="sos-wave"><div style="width:28px;height:28px;z-index:2;transform:rotate(' + deg + 'deg);display:flex;align-items:center;justify-content:center;"><svg width="26" height="26" viewBox="0 0 24 24" fill="#dc2626" stroke="#ffffff" stroke-width="2.5"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg></div></div>'
     });
   }
@@ -398,8 +398,8 @@ buatIkonPanah = function(deg, warna, isSos) {
   if (isSos) {
     return L.divIcon({
       className: '',
-      iconSize:,
-      iconAnchor:,
+      iconSize: [32, 32],
+      iconAnchor: [16, 16],
       html: '<div class="sos-wave"><div style="width:28px;height:28px;z-index:2;transform:rotate(' + deg + 'deg);display:flex;align-items:center;justify-content:center;"><svg width="26" height="26" viewBox="0 0 24 24" fill="#dc2626" stroke="#ffffff" stroke-width="2.5"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg></div></div>'
     });
   }
