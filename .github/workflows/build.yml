@@ -1,15 +1,10 @@
-name: Build GPS Monitor Fix
+name: Build GPS Monitor Final
 on: [push]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unduh Leaflet Resmi dari jsDelivr
-        run: |
-          curl -fSL "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" -o app/src/main/assets/leaflet.css
-          curl -fSL "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" -o app/src/main/assets/leaflet.js
-          ls -lh app/src/main/assets/
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
       - uses: gradle/actions/setup-gradle@v3
@@ -17,5 +12,5 @@ jobs:
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: APK-2-GPS-Monitor-V3
+          name: APK-2-GPS-Monitor-Final
           path: app/build/outputs/apk/debug/app-debug.apk

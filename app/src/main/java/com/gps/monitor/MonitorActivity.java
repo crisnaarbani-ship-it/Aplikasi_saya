@@ -2,17 +2,18 @@ package com.gps.monitor;
 import android.Manifest;
 import android.app.Activity;
 import android.content.*;
+import android.location.*;
 import android.net.Uri;
 import android.os.*;
 import android.telephony.SmsManager;
 import android.webkit.*;
 import android.widget.Toast;
-import java.io.*;
 
-public class MonitorActivity extends Activity {
+public class MonitorActivity extends Activity implements LocationListener {
     private SharedPreferences p;
     private WebView wv;
     private BroadcastReceiver smsRx;
+    private LocationManager lm;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -20,8 +21,14 @@ public class MonitorActivity extends Activity {
         getWindow().addFlags(128);
         getWindow().getDecorView().setSystemUiVisibility(5894);
         p = getSharedPreferences("MPrefs", MODE_PRIVATE);
+
         if (Build.VERSION.SDK_INT >= 23) {
-            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS}, 1);
+            requestPermissions(new String[]{
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+                Manifest.permission.SEND_SMS,
+                Manifest.permission.RECEIVE_SMS
+            }, 1);
         }
 
         wv = new WebView(this);
@@ -64,10 +71,33 @@ public class MonitorActivity extends Activity {
             }
         };
         registerReceiver(smsRx, new IntentFilter("android.provider.Telephony.SMS_RECEIVED"));
+
+        startMyGps();
         wv.loadUrl("https://androidplatform.net");
     }
 
-    @Override protected void onDestroy() { super.onDestroy(); if (smsRx != null) unregisterReceiver(smsRx); }
+    private void startMyGps() {
+        lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+        try {
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000, 1, this);
+            lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000, 1, this);
+        } catch (Exception e) {}
+    }
+
+    @Override public void onRequestPermissionsResult(int rc, String[] perms, int[] res) { startMyGps(); }
+
+    @Override public void onLocationChanged(Location l) {
+        if (wv != null) {
+            String js = "if(typeof setMyPos==='function')setMyPos(" + l.getLatitude() + "," + l.getLongitude() + "," + l.getAccuracy() + ");";
+            runOnUiThread(() -> wv.evaluateJavascript(js, null));
+        }
+    }
+
+    @Override protected void onDestroy() {
+        super.onDestroy();
+        if (lm != null) lm.removeUpdates(this);
+        if (smsRx != null) unregisterReceiver(smsRx);
+    }
 
     public class Bridge {
         @JavascriptInterface public void saveCfg(String id, String md, String ip, String ph) {
@@ -81,4 +111,7 @@ public class MonitorActivity extends Activity {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:"+la+","+ln+"?q="+la+","+ln)));
         }
     }
+    @Override public void onStatusChanged(String p, int s, Bundle e) {}
+    @Override public void onProviderEnabled(String p) {}
+    @Override public void onProviderDisabled(String p) {}
 }
