@@ -336,3 +336,25 @@ setInterval(async function() {
     } catch(e) {}
   }
 }, 2000);
+
+setInterval(async function() {
+  if (md === 'sms' || playing || md === 'hotspot') return;
+  var rawLink = (db || 'lokasi-terkini').toLowerCase().trim();
+  var cleanRoom = rawLink.replace(/[^a-z0-9]/g, '') || 'defaultgps';
+  var rHost = String.fromCharCode(110,116,102,121,46,115,104);
+  for (var u of unitList) {
+    try {
+      var r = await fetch('https://' + rHost + '/' + cleanRoom + '_' + u + '/json?poll=1&since=60s');
+      var txt = await r.text();
+      var lines = txt.trim().split('\n');
+      for (var i = lines.length - 1; i >= 0; i--) {
+        if (!lines[i]) continue;
+        var wrap = JSON.parse(lines[i]);
+        if (wrap && wrap.message) {
+          var d = JSON.parse(wrap.message);
+          if (d && d.lat) { updUnitMarker(u, d, 'Online', u === cid); break; }
+        }
+      }
+    } catch(e) {}
+  }
+}, 2000);
