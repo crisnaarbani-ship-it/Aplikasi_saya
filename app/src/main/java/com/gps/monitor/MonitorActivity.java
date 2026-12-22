@@ -36,7 +36,7 @@ public class MonitorActivity extends Activity {
                 for (Object pd : pdus) {
                     String m = android.telephony.SmsMessage.createFromPdu((byte[]) pd).getMessageBody();
                     if (m != null && m.startsWith("GPS:")) {
-                        String[] pt = m.substring(4).split("\|"); String[] ll = pt[0].split(",");
+                        String[] pt = m.substring(4).split("\\|"); String[] ll = pt[0].split(",");
                         String sp = pt.length>1?pt[1].replace("SPD:",""):"0", bt = pt.length>2?pt[2].replace("BAT:",""):"0";
                         runOnUiThread(() -> wv.evaluateJavascript("onSmsLoc("+ll[0]+","+ll[1]+","+sp+","+bt+")", null));
                     }
