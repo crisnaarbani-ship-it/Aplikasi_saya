@@ -10,7 +10,7 @@ var ph = localStorage.getItem('ph') || '';
 var ql = localStorage.getItem('ql') || 'med';
 
 var fol = 1, trl = 1, sat = 0, la = -2.5, ln = 112.5, myLa = 0, myLn = 0, ok = 0, myInit = false;
-var sL = null, stL = null, idb = null;
+var sL = null, stL = null, idb = null, tempLatLng = null, delPinIdx = -1;
 
 document.getElementById('iDb').value = db;
 document.getElementById('iId').value = cid;
@@ -26,6 +26,9 @@ function tP(id) {
   document.getElementById('pTools').style.display = 'none';
   document.getElementById('pSet').style.display = 'none';
   el.style.display = v ? 'none' : 'block';
+}
+function panelTerbuka() {
+  return document.getElementById('pTools').style.display === 'block' || document.getElementById('pSet').style.display === 'block';
 }
 function tFol() {
   fol = !fol;
@@ -56,14 +59,8 @@ function simpanSet() {
   buildLayers(); hapusRute(); tP('pSet');
   if (window.AndroidApp) AndroidApp.saveCfg(cid, md, hip, ph);
 }
-function kirimSms() {
-  if (!ph) { alert('Isi No HP Client di Setting dulu'); return; }
-  if (window.AndroidApp) AndroidApp.reqSms(ph);
-}
-function bukaGmaps() {
-  if (!ok) { alert('Belum ada data koordinat target'); return; }
-  if (window.AndroidApp) AndroidApp.gmaps(la, ln);
-}
+function kirimSms() { if (ph && window.AndroidApp) AndroidApp.reqSms(ph); else tP('pSet'); }
+function bukaGmaps() { if (ok && window.AndroidApp) AndroidApp.gmaps(la, ln); }
 function getQlCfg(q) {
   if (q === 'low') return {sc: '&scale=1', zMin: 11, zMax: 14, maxZ: 16, ret: false};
   if (q === 'hd')  return {sc: '&scale=2', zMin: 13, zMax: 17, maxZ: 20, ret: true};
@@ -89,6 +86,7 @@ function putTileDB(u, b) {
   if (!idb) return;
   try { idb.transaction('tiles', 'readwrite').objectStore('tiles').put(b, u); } catch(e) {}
 }
+
 var map = L.map('map', {zoomControl: false}).setView([la, ln], 5);
 function buildLayers() {
   if (sL && map.hasLayer(sL)) map.removeLayer(sL);
@@ -96,8 +94,7 @@ function buildLayers() {
   var c = getQlCfg(ql);
   var OffTile = L.TileLayer.extend({
     createTile: function(coords, done) {
-      var img = document.createElement('img');
-      var u = this.getTileUrl(coords);
+      var img = document.createElement('img'), u = this.getTileUrl(coords);
       getTileDB(u).then(function(blob) {
         if (blob) { img.src = URL.createObjectURL(blob); done(null, img); }
         else {
@@ -115,9 +112,12 @@ function buildLayers() {
 }
 buildLayers();
 
-var mk = L.circleMarker([la, ln], {radius: 8, color: '#fff', weight: 2, fillColor: '#ef4444', fillOpacity: 1});
+var targetIcon = L.divIcon({className: 'target-dot', iconSize:, iconAnchor: [8, 8]});
+var myIcon = L.divIcon({className: 'pulse-dot', iconSize:, iconAnchor: [8, 8]});
+
+var mk = L.marker([la, ln], {icon: targetIcon});
 var poly = L.polyline([], {color: '#38bdf8', weight: 4}).addTo(map);
-var myMk = L.circleMarker([0, 0], {radius: 8, color: '#ffffff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1});
+var myMk = L.marker([0, 0], {icon: myIcon});
 var myAcc = L.circle([0, 0], {radius: 20, color: '#1a73e8', weight: 1, fillOpacity: 0.15});
 
 function setMyPos(lat, lng, acc) {
@@ -131,30 +131,62 @@ function keLokasiSaya() {
   if (myLa && myLn) {
     fol = 0; document.getElementById('bF').classList.remove('act');
     map.setView([myLa, myLn], 17); tP('pTools');
-  } else {
-    alert('Mencari sinyal satelit GPS HP ini...');
   }
 }
+
 var pins = JSON.parse(localStorage.getItem('myPins') || '[]');
+var pinLayer = L.layerGroup().addTo(map);
 function rPins() {
+  pinLayer.clearLayers();
   pins.forEach(function(p, i) {
-    var m = L.circleMarker([p.lat, p.lng], {radius: 6, color: '#f59e0b', fillColor: '#fbbf24', fillOpacity: 1}).addTo(map);
+    var m = L.circleMarker([p.lat, p.lng], {radius: 6, color: '#f59e0b', fillColor: '#fbbf24', fillOpacity: 1}).addTo(pinLayer);
     m.bindTooltip(p.name, {permanent: true, direction: 'top', offset: [0, -5]}).openTooltip();
-    m.on('click', function() { if (confirm('Hapus ' + p.name + '?')) { pins.splice(i, 1); localStorage.setItem('myPins', JSON.stringify(pins)); location.reload(); } });
+    m.on('click', function(ev) {
+      L.DomEvent.stopPropagation(ev);
+      delPinIdx = i; tempLatLng = null;
+      document.getElementById('mTitle').innerText = 'Hapus Label "' + p.name + '"?';
+      document.getElementById('mInput').style.display = 'none';
+      document.getElementById('mOkBtn').innerText = 'Hapus';
+      document.getElementById('pinModal').style.display = 'flex';
+    });
   });
 }
 rPins();
+
 map.on('click', function(e) {
-  var nm = prompt('Nama tempat:');
-  if (nm && nm.trim()) { pins.push({lat: e.latlng.lat, lng: e.latlng.lng, name: nm.trim()}); localStorage.setItem('myPins', JSON.stringify(pins)); rPins(); }
+  if (panelTerbuka()) {
+    document.getElementById('pTools').style.display = 'none';
+    document.getElementById('pSet').style.display = 'none';
+    return;
+  }
+  tempLatLng = e.latlng; delPinIdx = -1;
+  document.getElementById('mTitle').innerText = 'Beri Nama Tempat Ini';
+  document.getElementById('mInput').style.display = 'block';
+  document.getElementById('mInput').value = '';
+  document.getElementById('mOkBtn').innerText = 'Simpan';
+  document.getElementById('pinModal').style.display = 'flex';
 });
+function tutupModal() { document.getElementById('pinModal').style.display = 'none'; }
+function simpanPin() {
+  if (delPinIdx >= 0) {
+    pins.splice(delPinIdx, 1);
+    localStorage.setItem('myPins', JSON.stringify(pins)); rPins();
+  } else if (tempLatLng) {
+    var nm = document.getElementById('mInput').value.trim();
+    if (nm) {
+      pins.push({lat: tempLatLng.lat, lng: tempLatLng.lng, name: nm});
+      localStorage.setItem('myPins', JSON.stringify(pins)); rPins();
+    }
+  }
+  tutupModal();
+}
 async function unduhPeta() {
   var btn = document.getElementById('bDl'), cfg = getQlCfg(ql), b = map.getBounds(), urls = [], layerUrl = (sat ? URL_STR : URL_HYB) + cfg.sc;
   for (var z = cfg.zMin; z <= cfg.zMax; z++) {
     var nw = map.project(b.getNorthWest(), z).divideBy(256).floor(), se = map.project(b.getSouthEast(), z).divideBy(256).floor();
     for (var x = nw.x; x <= se.x; x++) for (var y = nw.y; y <= se.y; y++) urls.push(layerUrl.replace('{x}', x).replace('{y}', y).replace('{z}', z));
   }
-  if (urls.length > 600) { alert('Area terlalu luas (' + urls.length + ' bagian). Zoom in peta lebih dekat dulu!'); return; }
+  if (urls.length > 600) { btn.innerText = '⚠️ Area Terlalu Luas, Zoom In!'; setTimeout(function(){btn.innerText='📥 Unduh Peta Area Ini';},2500); return; }
   var doneCount = 0;
   for (var u of urls) {
     try { var r = await fetch(u); if (r.ok) { var bl = await r.blob(); putTileDB(u, bl); } } catch(e) {}
@@ -163,6 +195,7 @@ async function unduhPeta() {
   btn.innerText = '✅ Peta ' + ql.toUpperCase() + ' Tersimpan';
   setTimeout(function() { btn.innerText = '📥 Unduh Peta Area Ini'; }, 3000);
 }
+
 function updDist() {
   if (!ok || !myLa) return;
   var R = 6371e3, p1 = myLa * Math.PI / 180, p2 = la * Math.PI / 180, dp = (la - myLa) * Math.PI / 180, dl = (ln - myLn) * Math.PI / 180;
