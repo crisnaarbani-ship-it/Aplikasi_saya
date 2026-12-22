@@ -112,8 +112,8 @@ function buildLayers() {
 }
 buildLayers();
 
-var targetIcon = L.divIcon({className: 'target-dot', iconSize:, iconAnchor: [8, 8]});
-var myIcon = L.divIcon({className: 'pulse-dot', iconSize:, iconAnchor: [8, 8]});
+var targetIcon = L.divIcon({className: 'target-dot', iconSize: [16, 16], iconAnchor: [8, 8]});
+var myIcon = L.divIcon({className: 'pulse-dot', iconSize: [16, 16], iconAnchor: [8, 8]});
 
 var mk = L.marker([la, ln], {icon: targetIcon});
 var poly = L.polyline([], {color: '#38bdf8', weight: 4}).addTo(map);
