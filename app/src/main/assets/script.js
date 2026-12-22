@@ -1,3 +1,7 @@
+setTimeout(function() {
+  var sp = document.getElementById("splash");
+  if (sp) { sp.style.opacity = "0"; setTimeout(function() { sp.style.display = "none"; }, 500); }
+}, 1200);
 var gHost = String.fromCharCode(109,116,49,46,103,111,111,103,108,101,46,99,111,109);
 var URL_HYB = "https://" + gHost + "/vt/lyrs=y&x={x}&y={y}&z={z}";
 var URL_STR = "https://" + gHost + "/vt/lyrs=m&x={x}&y={y}&z={z}";
@@ -145,14 +149,14 @@ buildLayers();
 function buatIkonPanah(deg, warna) {
   return L.divIcon({
     className: '',
-    iconSize:,
-    iconAnchor:,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
     html: '<div style="width:28px;height:28px;transform:rotate(' + deg + 'deg);display:flex;align-items:center;justify-content:center;"><svg width="26" height="26" viewBox="0 0 24 24" fill="' + warna + '" stroke="#ffffff" stroke-width="2"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg></div>'
   });
 }
 
 var poly = L.polyline([], {color: '#38bdf8', weight: 4}).addTo(map);
-var myIcon = L.divIcon({className: 'pulse-dot', iconSize:, iconAnchor: [8, 8]});
+var myIcon = L.divIcon({className: 'pulse-dot', iconSize: [16, 16], iconAnchor: [8, 8]});
 var myMk = L.marker([0, 0], {icon: myIcon});
 var myAcc = L.circle([0, 0], {radius: 20, color: '#1a73e8', weight: 1, fillOpacity: 0.15});
 
