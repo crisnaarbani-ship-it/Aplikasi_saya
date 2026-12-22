@@ -36,8 +36,8 @@ public class MonitorActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
                 String url = req.getUrl().toString();
-                if (url.startsWith("https://local.app")) {
-                    String path = url.replace("https://local.app", "");
+                if (url.startsWith("https://androidplatform.net")) {
+                    String path = url.replace("https://androidplatform.net", "");
                     try {
                         String mime = path.endsWith(".js") ? "application/javascript" : (path.endsWith(".css") ? "text/css" : "text/html");
                         return new WebResourceResponse(mime, "UTF-8", getAssets().open(path));
@@ -64,7 +64,7 @@ public class MonitorActivity extends Activity {
             }
         };
         registerReceiver(smsRx, new IntentFilter("android.provider.Telephony.SMS_RECEIVED"));
-        wv.loadUrl("https://local.app");
+        wv.loadUrl("https://androidplatform.net");
     }
 
     @Override protected void onDestroy() { super.onDestroy(); if (smsRx != null) unregisterReceiver(smsRx); }
