@@ -27,7 +27,20 @@ input:focus,select:focus{border-color:#38bdf8}
 .leaflet-tooltip{background:rgba(15,23,42,0.92);color:#fbbf24;border:1px solid #f59e0b;border-radius:6px;font-weight:bold;font-size:11px;padding:3px 7px;box-shadow:0 4px 10px rgba(0,0,0,0.4)}
 .pulse-dot{width:16px;height:16px;background:#1a73e8;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 6px rgba(26,115,232,0.35)}
 .target-dot{width:16px;height:16px;background:#ef4444;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 6px rgba(239,68,68,0.35)}
-</style></head><body><div id='map'></div>
+
+#splash{position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at center,#0f172a 0%,#05080f 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s ease}
+.sp-ring{width:84px;height:84px;border-radius:50%;border:3px solid rgba(56,189,248,0.2);border-top-color:#38bdf8;border-right-color:#f59e0b;animation:spin 1s linear infinite;display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px rgba(2,132,199,0.35)}
+.sp-core{width:28px;height:28px;background:#1a73e8;border:3px solid #fff;border-radius:50%;box-shadow:0 0 15px #38bdf8}
+.sp-title{margin-top:18px;font-size:17px;font-weight:800;letter-spacing:2px;color:#f8fafc;text-transform:uppercase}
+.sp-sub{margin-top:6px;font-size:11px;color:#38bdf8;letter-spacing:1px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style></head><body>
+<div id="splash">
+  <div class="sp-ring"><div class="sp-core"></div></div>
+  <div class="sp-title">GPS MONITOR PRO</div>
+  <div class="sp-sub">MEMUAT SATELIT & PETA ULTRA HD+...</div>
+</div>
+<div id='map'></div>
 
 <div class='topbar'>
   <div class='nav'>

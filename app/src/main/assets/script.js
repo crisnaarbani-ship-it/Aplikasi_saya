@@ -228,3 +228,7 @@ setInterval(async function() {
     if (md === 'hybrid') { try { var r2 = await fetch('http://' + hip + ':8080'); var d2 = await r2.json(); if (d2 && d2.lat) updUI(d2, 'Hotspot'); } catch(e2) {} }
   }
 }, 2000);
+setTimeout(function() {
+  var sp = document.getElementById('splash');
+  if (sp) { sp.style.opacity = '0'; setTimeout(function() { sp.style.display = 'none'; }, 600); }
+}, 1400);
