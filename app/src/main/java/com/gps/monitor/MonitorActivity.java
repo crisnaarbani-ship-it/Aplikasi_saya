@@ -64,10 +64,12 @@ public class MonitorActivity extends Activity implements LocationListener {
                 Object[] pdus = (Object[]) ex.get("pdus"); if (pdus == null) return;
                 for (Object pd : pdus) {
                     String m = android.telephony.SmsMessage.createFromPdu((byte[]) pd).getMessageBody();
-                    if (m != null && m.startsWith("GPS:")) {
-                        String[] pt = m.substring(4).split("\\|"); String[] ll = pt[0].split(",");
+                    if (m != null && (m.startsWith("GPS:") || m.startsWith("SOS! GPS:"))) {
+                        int isSos = m.startsWith("SOS!") ? 1 : 0;
+                        String clean = m.replace("SOS! GPS:", "").replace("GPS:", "");
+                        String[] pt = clean.split("\\|"); String[] ll = pt[0].split(",");
                         String sp = pt.length>1?pt[1].replace("SPD:",""):"0", bt = pt.length>2?pt[2].replace("BAT:",""):"0";
-                        runOnUiThread(() -> wv.evaluateJavascript("onSmsLoc("+ll[0]+","+ll[1]+","+sp+","+bt+")", null));
+                        runOnUiThread(() -> wv.evaluateJavascript("onSmsLoc("+ll[0]+","+ll[1]+","+sp+","+bt+","+isSos+")", null));
                     }
                 }
             }
