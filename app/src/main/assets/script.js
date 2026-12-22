@@ -146,7 +146,7 @@ function buildLayers() {
 }
 buildLayers();
 
-function buatIkonPanah(deg, warna) {
+function buatIkonPanah(deg, warna, d.sos === 1) {
   return L.divIcon({
     className: '',
     iconSize: [28, 28],
@@ -259,9 +259,9 @@ function updUnitMarker(uId, d, src, isMain) {
   if (unitMarkers[uId]) {
     var oldLL = unitMarkers[uId].getLatLng();
     if (hitungJarak(oldLL.lat, oldLL.lng, d.lat, d.lng) > 1.5) deg = hitungArah(oldLL.lat, oldLL.lng, d.lat, d.lng);
-    unitMarkers[uId].setLatLng([d.lat, d.lng]).setIcon(buatIkonPanah(deg, warna));
+    unitMarkers[uId].setLatLng([d.lat, d.lng]).setIcon(buatIkonPanah(deg, warna, d.sos === 1));
   } else {
-    unitMarkers[uId] = L.marker([d.lat, d.lng], {icon: buatIkonPanah(0, warna)}).addTo(map);
+    unitMarkers[uId] = L.marker([d.lat, d.lng], {icon: buatIkonPanah(0, warna, d.sos === 1)}).addTo(map);
     unitMarkers[uId].bindTooltip(uId, {permanent: true, direction: 'bottom', offset: [0, 8]});
   }
   if (!isMain) return;
@@ -281,7 +281,8 @@ function updUnitMarker(uId, d, src, isMain) {
 
   var hud = document.getElementById('hud');
   var alarm = false;
-  if (d.speed > maxSpd) alarm = true;
+  if (d.speed > maxSpd || d.sos === 1) alarm = true;
+  if (d.sos === 1) document.getElementById('st').innerText = '🚨 SOS DARURAT!';
   if (geoOn && geoCenter) {
     var distGeo = hitungJarak(geoCenter[0], geoCenter[1], la, ln);
     var keluar = distGeo > geoRad;
@@ -290,7 +291,7 @@ function updUnitMarker(uId, d, src, isMain) {
   }
   if (alarm) { hud.classList.add('alert-bar'); bunyiAlert(); } else { hud.classList.remove('alert-bar'); }
 }
-function onSmsLoc(a, b, s, bt) { updUnitMarker(cid, {lat: a, lng: b, speed: s, bat: bt, time: Date.now()}, 'SMS', true); }
+function onSmsLoc(a, b, s, bt, isSos) { updUnitMarker(cid, {lat: a, lng: b, speed: s, bat: bt, sos: isSos || 0, time: Date.now()}, isSos ? 'SOS SMS' : 'SMS', true); }
 if (navigator.geolocation) { navigator.geolocation.watchPosition(function(p) { setMyPos(p.coords.latitude, p.coords.longitude, p.coords.accuracy); }, function(){}, {enableHighAccuracy: true, maximumAge: 1000}); }
 setInterval(async function() {
   if (md === 'sms' || playing) return;
@@ -337,6 +338,7 @@ setInterval(async function() {
   }
 }, 2000);
 
+
 setInterval(async function() {
   if (md === 'sms' || playing || md === 'hotspot') return;
   var rawLink = (db || 'lokasi-terkini').toLowerCase().trim();
@@ -359,68 +361,7 @@ setInterval(async function() {
   }
 }, 2000);
 
-// Peningkatan ikon SOS memancarkan gelombang radar merah berdenyut
-var origBuatIkon = buatIkonPanah;
-buatIkonPanah = function(deg, warna, isSos) {
-  if (isSos) {
-    return L.divIcon({
-      className: '',
-      iconSize: [32, 32],
-      iconAnchor: [16, 16],
-      html: '<div class="sos-wave"><div style="width:28px;height:28px;z-index:2;transform:rotate(' + deg + 'deg);display:flex;align-items:center;justify-content:center;"><svg width="26" height="26" viewBox="0 0 24 24" fill="#dc2626" stroke="#ffffff" stroke-width="2.5"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg></div></div>'
-    });
-  }
-  return origBuatIkon(deg, warna);
-};
-
-var origUpdUnit = updUnitMarker;
-updUnitMarker = function(uId, d, src, isMain) {
-  origUpdUnit(uId, d, src, isMain);
-  if (d && d.sos === 1) {
-    if (unitMarkers[uId]) {
-      unitMarkers[uId].setIcon(buatIkonPanah(0, '#dc2626', true));
-    }
-    if (isMain) {
-      document.getElementById('hud').classList.add('alert-bar');
-      document.getElementById('st').innerText = '🚨 SOS DARURAT!';
-      bunyiAlert();
-    }
-  }
-};
-
-function onSmsLoc(a, b, s, bt, isSos) {
-  updUnitMarker(cid, {lat: a, lng: b, speed: s, bat: bt, sos: isSos || 0, time: Date.now()}, isSos ? 'SOS SMS' : 'SMS', true);
-}
-
-// Peningkatan ikon SOS memancarkan gelombang radar merah berdenyut
-var origBuatIkon = buatIkonPanah;
-buatIkonPanah = function(deg, warna, isSos) {
-  if (isSos) {
-    return L.divIcon({
-      className: '',
-      iconSize: [32, 32],
-      iconAnchor: [16, 16],
-      html: '<div class="sos-wave"><div style="width:28px;height:28px;z-index:2;transform:rotate(' + deg + 'deg);display:flex;align-items:center;justify-content:center;"><svg width="26" height="26" viewBox="0 0 24 24" fill="#dc2626" stroke="#ffffff" stroke-width="2.5"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg></div></div>'
-    });
-  }
-  return origBuatIkon(deg, warna);
-};
-
-var origUpdUnit = updUnitMarker;
-updUnitMarker = function(uId, d, src, isMain) {
-  origUpdUnit(uId, d, src, isMain);
-  if (d && d.sos === 1) {
-    if (unitMarkers[uId]) {
-      unitMarkers[uId].setIcon(buatIkonPanah(0, '#dc2626', true));
-    }
-    if (isMain) {
-      document.getElementById('hud').classList.add('alert-bar');
-      document.getElementById('st').innerText = '🚨 SOS DARURAT!';
-      bunyiAlert();
-    }
-  }
-};
-
-function onSmsLoc(a, b, s, bt, isSos) {
-  updUnitMarker(cid, {lat: a, lng: b, speed: s, bat: bt, sos: isSos || 0, time: Date.now()}, isSos ? 'SOS SMS' : 'SMS', true);
-}
+setTimeout(function() {
+  var sp = document.getElementById('splash');
+  if (sp) { sp.style.opacity = '0'; setTimeout(function() { sp.style.display = 'none'; }, 500); }
+}, 1000);
