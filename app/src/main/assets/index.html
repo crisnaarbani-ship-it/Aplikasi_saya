@@ -1,0 +1,37 @@
+<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'>
+<link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'/><script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>
+<style>*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif;user-select:none}body,html,#map{width:100%;height:100%;background:#0a0f18;overflow:hidden}
+#map{background-image:linear-gradient(#1e293b 1px,transparent 1px),linear-gradient(90deg,#1e293b 1px,transparent 1px);background-size:40px 40px}
+.nav{position:fixed;top:10px;z-index:9999;display:flex;gap:5px;background:rgba(15,23,42,.92);padding:5px;border-radius:10px;border:1px solid #334155}
+.nl{left:10px}.nc{left:50%;transform:translateX(-50%)}.nr{right:10px}.btn{background:#1e293b;color:#fff;border:1px solid #475569;padding:7px 10px;border-radius:7px;font-size:11px;font-weight:bold}
+.act{background:#0284c7;border-color:#38bdf8}.org{background:#b45309;border-color:#f59e0b}
+.pnl{position:fixed;top:54px;z-index:9999;background:rgba(15,23,42,.96);color:#fff;padding:12px;border-radius:10px;border:1px solid #334155;width:270px;display:none;font-size:11px}
+.pl{left:10px}.pc{left:50%;transform:translateX(-50%);width:300px}.row{display:flex;justify-content:space-between;margin-bottom:5px;color:#cbd5e1}
+input,select{width:100%;padding:6px;margin:3px 0 7px;background:#0f172a;border:1px solid #475569;color:#fff;border-radius:5px;font-size:11px}
+#hud{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:9999;background:rgba(15,23,42,.92);color:#fff;padding:5px 14px;border-radius:20px;border:1px solid #334155;font-size:11px;display:flex;gap:10px}
+.leaflet-tooltip{background:rgba(15,23,42,.9);color:#fbbf24;border:1px solid #f59e0b;font-weight:bold;font-size:11px;padding:2px 6px}
+</style></head><body><div id='map'></div>
+<div class='nav nl'><button class='btn act' id='bF' onclick='tFol()'>🎯 Kunci</button><button class='btn act' id='bT' onclick='tTrl()'>〰️ Rute</button><button class='btn' onclick='swL()'>🛰️ Peta</button><button class='btn' onclick='tP("pV")'>📊 Info</button></div>
+<div class='nav nc'><button class='btn org' onclick='tP("pSet")'>⚙️ Setting</button></div>
+<div class='nav nr'><button class='btn' onclick='AndroidApp.reqSms(ph)'>📩 Lacak SMS</button><button class='btn' onclick='if(ok)AndroidApp.gmaps(la,ln)'>🗺️ G-Maps</button></div>
+<div class='pnl pl' id='pV'><h4 style='color:#38bdf8;margin-bottom:6px'>TELEMETRI</h4><div class='row'><span>ID:</span><b id='vId'>-</b></div><div class='row'><span>Jalur:</span><b id='vSrc'>-</b></div><div class='row'><span>Koordinat:</span><b id='vLL'>-</b></div><div class='row'><span>Speed:</span><b id='vSp'>0 km/j</b></div><div class='row'><span>Baterai:</span><b id='vBt'>-%</b></div><div class='row'><span>Jarak:</span><b id='vDst'>-</b></div><button class='btn' style='width:100%;margin-top:4px' onclick='poly.setLatLngs([])'>🗑️ Hapus Rute</button></div>
+<div class='pnl pc' id='pSet'><h4 style='color:#f59e0b;margin-bottom:6px'>SETTING PEMANTAU</h4><label>ID Target</label><input id='iId'><label>Mode</label><select id='iMd'><option value='hybrid'>Hybrid</option><option value='hotspot'>Hotspot Lokal</option><option value='sms'>SMS</option></select><label>IP Hotspot Client</label><input id='iIp'><label>No HP Client (SMS)</label><input id='iPh'><button class='btn act' style='width:100%' onclick='apS()'>💾 Simpan</button></div>
+<div id='hud'><span id='st'>🔴 Menunggu</span><span>⚡ <b id='hS'>0</b> km/j</span><span>🔋 <b id='hB'>-</b>%</span><span>📏 <b id='hD'>-</b></span></div>
+<script>
+var c=AndroidApp.getCfg().split("|"),db=c[0],cid=c[1],md=c[2],hip=c[3],ph=c[4],fol=1,trl=1,sat=0,la=-2.5,ln=112.5,myLa=0,myLn=0,ok=0,map,mk,poly,sL,stL;
+['iId','iMd','iIp','iPh'].forEach((k,i)=>document.getElementById(k).value=c[i+1]);document.getElementById('vId').innerText=cid;
+try{sL=L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',{maxZoom:21});stL=L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',{maxZoom:21});map=L.map('map',{zoomControl:false,layers:[sL]}).setView([la,ln],5);mk=L.marker([la,ln]).addTo(map);poly=L.polyline([],{color:'#38bdf8',weight:4}).addTo(map);}catch(e){}
+var pins=JSON.parse(localStorage.getItem("myPins")||"[]");
+function rPins(){pins.forEach((p,i)=>{var m=L.circleMarker([p.lat,p.lng],{radius:6,color:"#f59e0b",fillColor:"#fbbf24",fillOpacity:1}).addTo(map);m.bindTooltip(p.name,{permanent:true,direction:"top",offset:[0,-5]}).openTooltip();m.on("click",()=>{if(confirm("Hapus "+p.name+"?")){pins.splice(i,1);localStorage.setItem("myPins",JSON.stringify(pins));location.reload();}});});}
+if(map){rPins();map.on("click",e=>{var nm=prompt("Nama tempat:");if(nm&&nm.trim()){pins.push({lat:e.latlng.lat,lng:e.latlng.lng,name:nm.trim()});localStorage.setItem("myPins",JSON.stringify(pins));rPins();}});}
+if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{myLa=p.coords.latitude;myLn=p.coords.longitude;updDist();});
+function tP(i){var e=document.getElementById(i),v=e.style.display=='block';['pV','pSet'].forEach(x=>document.getElementById(x).style.display='none');e.style.display=v?'none':'block';}
+function tFol(){fol=!fol;document.getElementById('bF').classList.toggle('act',fol);if(fol&&ok&&map)map.setView([la,ln],17);}
+function tTrl(){trl=!trl;document.getElementById('bT').classList.toggle('act',trl);if(poly&&map){trl?poly.addTo(map):map.removeLayer(poly);}}
+function swL(){sat=!sat;if(map&&sL&&stL){sat?(map.removeLayer(sL),stL.addTo(map)):(map.removeLayer(stL),sL.addTo(map));}}
+function apS(){cid=document.getElementById('iId').value||'unit_01';md=document.getElementById('iMd').value;hip=document.getElementById('iIp').value;ph=document.getElementById('iPh').value;document.getElementById('vId').innerText=cid;if(poly)poly.setLatLngs([]);AndroidApp.saveCfg(cid,md,hip,ph);tP('pSet');}
+function onSmsLoc(a,b,s,bt){updUI({lat:a,lng:b,speed:s,bat:bt,time:Date.now()},'SMS');}
+function updDist(){if(!ok||!myLa)return;var R=6371e3,p1=myLa*Math.PI/180,p2=la*Math.PI/180,dp=(la-myLa)*Math.PI/180,dl=(ln-myLn)*Math.PI/180,x=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2,d=R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));var tx=d>1000?(d/1000).toFixed(2)+' km':Math.round(d)+' m';document.getElementById('hD').innerText=tx;document.getElementById('vDst').innerText=tx;}
+function updUI(d,src){la=d.lat;ln=d.lng;if(mk)mk.setLatLng([la,ln]);if(poly)poly.addLatLng([la,ln]);if(map&&(!ok||fol))map.setView([la,ln],ok?map.getZoom():17);ok=1;updDist();let ag=Math.floor((Date.now()-d.time)/1000);document.getElementById('st').innerText=ag<30?'🟢 '+src:'🟡 '+src+' ('+ag+'d)';document.getElementById('vSrc').innerText=src;document.getElementById('hS').innerText=d.speed;document.getElementById('hB').innerText=d.bat;document.getElementById('vLL').innerText=la.toFixed(5)+','+ln.toFixed(5);document.getElementById('vSp').innerText=d.speed+' km/j';document.getElementById('vBt').innerText=d.bat+'%';}
+setInterval(async()=>{if(md=='sms')return;try{let u=(md=='hotspot')?'http://'+hip+':8080':db+'/devices/'+cid+'.json';let r=await fetch(u);let d=await r.json();if(d&&d.lat)updUI(d,md=='hotspot'?'Hotspot':'Online');}catch(e){if(md=='hybrid'){try{let r2=await fetch('http://'+hip+':8080');let d2=await r2.json();if(d2&&d2.lat)updUI(d2,'Hotspot');}catch(e2){}}},2000);
+</script></body></html>
