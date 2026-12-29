@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -11,6 +12,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.widget.Toast;
+import java.io.File;
 
 public class MainActivity extends Activity {
     @Override
@@ -30,7 +32,7 @@ public class MainActivity extends Activity {
         WebAppInterface(Context c) { mContext = c; }
 
         @JavascriptInterface
-        public void downloadFile(String url, String fileName) {
+        public long downloadFile(String url, String fileName) {
             try {
                 DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
                 req.setTitle(fileName);
@@ -38,12 +40,46 @@ public class MainActivity extends Activity {
                 req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
                 DownloadManager dm = (DownloadManager) mContext.getSystemService(Context.DOWNLOAD_SERVICE);
                 if (dm != null) {
-                    dm.enqueue(req);
                     Toast.makeText(mContext, "Mengunduh: " + fileName, Toast.LENGTH_SHORT).show();
+                    return dm.enqueue(req);
                 }
             } catch (Exception e) {
                 Toast.makeText(mContext, "Gagal: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
+            return -1;
+        }
+
+        @JavascriptInterface
+        public int getDownloadStatus(long downloadId) {
+            if (downloadId <= 0) return 8;
+            try {
+                DownloadManager dm = (DownloadManager) mContext.getSystemService(Context.DOWNLOAD_SERVICE);
+                DownloadManager.Query q = new DownloadManager.Query();
+                q.setFilterById(downloadId);
+                Cursor c = dm.query(q);
+                if (c != null && c.moveToFirst()) {
+                    int st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                    c.close();
+                    return st;
+                }
+                if (c != null) c.close();
+            } catch (Exception ignored) {}
+            return 8;
+        }
+
+        @JavascriptInterface
+        public boolean deletePermanentFile(long downloadId, String fileName) {
+            boolean removed = false;
+            try {
+                DownloadManager dm = (DownloadManager) mContext.getSystemService(Context.DOWNLOAD_SERVICE);
+                if (dm != null && downloadId > 0) {
+                    if (dm.remove(downloadId) > 0) removed = true;
+                }
+                File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                File f = new File(dir, fileName);
+                if (f.exists() && f.delete()) removed = true;
+            } catch (Exception ignored) {}
+            return removed;
         }
 
         @JavascriptInterface
@@ -53,14 +89,7 @@ public class MainActivity extends Activity {
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 mContext.startActivity(i);
             } catch (Exception e) {
-                try {
-                    Intent i = new Intent(Intent.ACTION_VIEW);
-                    i.setDataAndType(Uri.parse(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getPath()), "resource/folder");
-                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    mContext.startActivity(i);
-                } catch (Exception ex) {
-                    Toast.makeText(mContext, "File tersimpan di folder Download", Toast.LENGTH_SHORT).show();
-                }
+                Toast.makeText(mContext, "File tersimpan di folder Download", Toast.LENGTH_SHORT).show();
             }
         }
     }
