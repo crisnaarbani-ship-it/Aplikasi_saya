@@ -2,111 +2,65 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TikTok Saver</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
-  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-  body { margin: 0; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; padding: 20px; }
-  .card { width: 100%; max-width: 440px; background: #1e293b; border-radius: 16px; padding: 22px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
-  h2 { margin: 0 0 6px; font-size: 20px; color: #38bdf8; }
-  p.sub { margin: 0 0 18px; font-size: 13px; color: #94a3b8; }
-  .input-group { display: flex; gap: 8px; margin-bottom: 12px; }
-  input { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 14px; outline: none; }
-  button { border: none; border-radius: 10px; padding: 12px 16px; font-weight: 600; cursor: pointer; font-size: 14px; transition: 0.2s; }
-  .btn-paste { background: #334155; color: #e2e8f0; }
-  .btn-primary { width: 100%; background: #0284c7; color: #fff; margin-bottom: 14px; }
-  .btn-primary:disabled { opacity: 0.6; }
-  .result { display: none; background: #0f172a; border-radius: 12px; padding: 14px; border: 1px solid #334155; }
-  .meta { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
-  .meta img { width: 64px; height: 84px; object-fit: cover; border-radius: 8px; background: #334155; }
-  .meta-info { flex: 1; overflow: hidden; }
-  .title { font-size: 13px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px; }
-  .author { font-size: 12px; color: #38bdf8; }
-  .btn-dl { width: 100%; margin-top: 8px; background: #10b981; color: #fff; }
-  .btn-audio { width: 100%; margin-top: 8px; background: #6366f1; color: #fff; }
-  .status { font-size: 12px; color: #f87171; margin-top: 8px; text-align: center; }
+*{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+body{margin:0;min-height:100vh;background:#070b14;color:#f8fafc;display:flex;justify-content:center;padding:16px}
+.app{width:100%;max-width:430px;background:#111827;border:1px solid #1e293b;border-radius:20px;padding:18px;box-shadow:0 15px 35px rgba(0,0,0,.5)}
+.hdr{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#06b6d4,#3b82f6);display:flex;align-items:center;justify-content:center}
+h1{margin:0;font-size:18px}p{margin:2px 0 0;font-size:12px;color:#94a3b8}
+.box{display:flex;align-items:center;background:#0b1120;border:1px solid #1e293b;border-radius:12px;padding:4px 6px 4px 12px;gap:6px}
+input{flex:1;min-width:0;background:0 0;border:none;color:#fff;font-size:13.5px;padding:10px 0;outline:none}
+.ibtn{width:34px;height:34px;border-radius:9px;border:none;background:#1e293b;color:#e2e8f0;display:flex;align-items:center;justify-content:center}
+.btn{width:100%;margin-top:11px;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#06b6d4,#3b82f6);color:#fff;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+.res{display:none;margin-top:14px;background:#0b1120;border:1px solid #1e293b;border-radius:14px;padding:13px}
+.meta{display:flex;gap:11px;align-items:center;padding-bottom:12px;border-bottom:1px solid #1e293b}
+.meta img{width:58px;height:76px;border-radius:9px;object-fit:cover;background:#1e293b}
+.ttl{font-size:13px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.aut{font-size:12px;color:#06b6d4;margin-top:4px}
+select{width:100%;margin-top:12px;padding:12px;border-radius:11px;background:#1e293b;color:#fff;border:1px solid #334155;font-size:13.5px;font-weight:600;outline:none}
+.dl{width:100%;margin-top:12px;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.st{font-size:12px;color:#f87171;text-align:center;margin-top:8px}
 </style>
 </head>
 <body>
-<div class="card">
-  <h2>TikTok Saver</h2>
-  <p class="sub">Unduh video tanpa watermark & audio MP3 langsung ke folder Download</p>
-  <div class="input-group">
-    <input type="text" id="urlInput" placeholder="Tempel tautan TikTok di sini...">
-    <button class="btn-paste" onclick="pasteLink()">Tempel</button>
-  </div>
-  <button class="btn-primary" id="fetchBtn" onclick="fetchVideo()">Proses Tautan</button>
-  <div class="status" id="statusMsg"></div>
-
-  <div class="result" id="resultBox">
-    <div class="meta">
-      <img id="thumb" src="" alt="Cover">
-      <div class="meta-info">
-        <div class="title" id="vidTitle">-</div>
-        <div class="author" id="vidAuthor">@author</div>
-      </div>
-    </div>
-    <button class="btn-dl" id="dlVideoBtn">Download Video HD (Tanpa Watermark)</button>
-    <button class="btn-audio" id="dlAudioBtn">Download Audio (MP3)</button>
-  </div>
-</div>
-
+<div class="app">
+<div class="hdr"><div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><div><h1>TikTok Saver</h1><p>Unduh video tanpa watermark</p></div></div>
+<div class="box"><input id="u" placeholder="Tempel link TikTok..."><button class="ibtn" onclick="u.value=''"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button><button class="ibtn" onclick="pst()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+<button class="btn" id="fb" onclick="go()"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Proses Tautan</button>
+<div class="st" id="st"></div>
+<div class="res" id="rb">
+<div class="meta"><img id="im" referrerpolicy="no-referrer"><div><div class="ttl" id="tt"></div><div class="aut" id="au"></div></div></div>
+<select id="ql">
+<option value="hdplus">Video HD+ (1080p • Tanpa Watermark)</option>
+<option value="hd">Video HD (720p • Tanpa Watermark)</option>
+<option value="750p">Video 750p (Menengah)</option>
+<option value="360p">Video 360p (Hemat Kuota)</option>
+<option value="144p">Video 144p (Data Minimum)</option>
+<option value="mp3">Audio MP3 (Musik Asli)</option>
+</select>
+<button class="dl" onclick="dl()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download Sekarang</button>
+</div></div>
 <script>
-async function pasteLink() {
-  try {
-    const text = await navigator.clipboard.readText();
-    document.getElementById('urlInput').value = text;
-  } catch (e) {
-    document.getElementById('statusMsg').innerText = "Silakan tempel tautan secara manual.";
-  }
+const API=atob("aHR0cHM6Ly93d3cudGlrd20uY29tL2FwaS8/dXJsPQ==");let M=null;
+async function pst(){try{u.value=await navigator.clipboard.readText()}catch(e){st.innerText="Tempel manual"}}
+async function go(){
+const v=u.value.trim();if(!v){st.innerText="Masukkan link TikTok";return}
+st.innerText="";rb.style.display="none";fb.disabled=true;fb.innerText="Memproses...";
+try{
+const r=await fetch(API+encodeURIComponent(v)+"&hd=1"),j=await r.json();
+if(j.code===0&&j.data){
+const d=j.data,hi=d.hdplay||d.play,sd=d.play||d.hdplay,lo=d.wmplay||d.play;
+M={id:d.id||Date.now(),hdplus:hi,hd:sd,'750p':sd,'360p':lo,'144p':lo,mp3:d.music};
+im.src=d.cover||"";tt.innerText=d.title||"Video TikTok";au.innerText="@"+(d.author?d.author.unique_id:"tiktok");
+rb.style.display="block";
+}else st.innerText="Video tidak ditemukan";
+}catch(e){st.innerText="Gagal terhubung"}
+finally{fb.disabled=false;fb.innerText="Proses Tautan"}
 }
-
-async function fetchVideo() {
-  const url = document.getElementById('urlInput').value.trim();
-  const status = document.getElementById('statusMsg');
-  const btn = document.getElementById('fetchBtn');
-  const resBox = document.getElementById('resultBox');
-
-  if (!url) { status.innerText = "Masukkan link TikTok terlebih dahulu."; return; }
-  status.innerText = "";
-  resBox.style.display = "none";
-  btn.disabled = true;
-  btn.innerText = "Memproses...";
-
-  try {
-    const resp = await fetch("https://www.tikwm.com/api/?url=" + encodeURIComponent(url) + "&hd=1");
-    const json = await resp.json();
-    if (json.code === 0 && json.data) {
-      const d = json.data;
-      document.getElementById('thumb').src = d.cover;
-      document.getElementById('vidTitle').innerText = d.title || "Video TikTok";
-      document.getElementById('vidAuthor').innerText = "@" + (d.author ? d.author.unique_id : "tiktok");
-
-      const videoUrl = d.hdplay || d.play;
-      const musicUrl = d.music;
-      const safeId = d.id || Date.now();
-
-      document.getElementById('dlVideoBtn').onclick = () => triggerDownload(videoUrl, "TikTok_" + safeId + ".mp4");
-      document.getElementById('dlAudioBtn').onclick = () => triggerDownload(musicUrl, "TikTok_Audio_" + safeId + ".mp3");
-      resBox.style.display = "block";
-    } else {
-      status.innerText = "Video tidak ditemukan atau tautan privat.";
-    }
-  } catch (err) {
-    status.innerText = "Gagal terhubung ke server. Periksa koneksi internet.";
-  } finally {
-    btn.disabled = false;
-    btn.innerText = "Proses Tautan";
-  }
+function dl(){
+if(!M)return;const q=ql.value,ext=q==='mp3'?'.mp3':'.mp4',fn="TikTok_"+q.toUpperCase()+"_"+M.id+ext;
+if(window.AndroidBridge)AndroidBridge.downloadFile(M[q],fn);else window.open(M[q],'_blank');
 }
-
-function triggerDownload(fileUrl, fileName) {
-  if (window.AndroidBridge && window.AndroidBridge.downloadFile) {
-    window.AndroidBridge.downloadFile(fileUrl, fileName);
-  } else {
-    window.open(fileUrl, '_blank');
-  }
-}
-</script>
-</body>
-</html>
+</script></body></html>
