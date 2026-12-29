@@ -74,7 +74,7 @@ async function fetchVideo() {
   btn.innerText = "Memproses...";
 
   try {
-    const resp = await fetch("https://tikwm.com" + encodeURIComponent(url) + "&hd=1");
+    const resp = await fetch("https://https://tikwm.com/api/?url=" + encodeURIComponent(url) + "&hd=1");
     const json = await resp.json();
     if (json.code === 0 && json.data) {
       const d = json.data;
