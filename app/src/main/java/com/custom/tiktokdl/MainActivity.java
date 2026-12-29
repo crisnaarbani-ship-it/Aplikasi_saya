@@ -50,8 +50,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public int getDownloadStatus(long downloadId) {
-            if (downloadId <= 0) return 8;
+        public String getDownloadInfo(long downloadId) {
+            if (downloadId <= 0) return "8|0|0";
             try {
                 DownloadManager dm = (DownloadManager) mContext.getSystemService(Context.DOWNLOAD_SERVICE);
                 DownloadManager.Query q = new DownloadManager.Query();
@@ -59,12 +59,14 @@ public class MainActivity extends Activity {
                 Cursor c = dm.query(q);
                 if (c != null && c.moveToFirst()) {
                     int st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                    long cur = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                    long tot = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
                     c.close();
-                    return st;
+                    return st + "|" + cur + "|" + tot;
                 }
                 if (c != null) c.close();
             } catch (Exception ignored) {}
-            return 8;
+            return "8|0|0";
         }
 
         @JavascriptInterface
