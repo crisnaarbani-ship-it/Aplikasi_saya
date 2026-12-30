@@ -2,20 +2,25 @@ package com.custom.tiktokdl;
 
 import android.app.*;
 import android.content.*;
-import android.database.Cursor;
+import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.*;
 import android.provider.DocumentsContract;
 import android.webkit.*;
 import android.widget.*;
+import com.yausername.ffmpeg.FFmpeg;
+import com.yausername.youtubedl_android.YoutubeDL;
+import com.yausername.youtubedl_android.YoutubeDLRequest;
+import com.yausername.youtubedl_android.mapper.VideoInfo;
 import java.io.*;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private WebView webView;
     private static final int REQ_FOLDER = 1001;
-    private final Set<Long> movedIds = new HashSet<>();
+    private volatile boolean engineReady = false;
+    private final ConcurrentHashMap<String, String> progressMap = new ConcurrentHashMap<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -29,17 +34,26 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new WebAppInterface(this), "AndroidBridge");
         webView.loadUrl("file:///android_asset/index.html");
         setContentView(webView);
+
+        new Thread(() -> {
+            try {
+                YoutubeDL.getInstance().init(getApplicationContext());
+                FFmpeg.getInstance().init(getApplicationContext());
+                engineReady = true;
+                runOnUiThread(() -> webView.evaluateJavascript("if(window.onEngineReady)onEngineReady(true);", null));
+            } catch (Exception e) {
+                final String err = e.getMessage();
+                runOnUiThread(() -> Toast.makeText(this, "Init engine gagal: " + err, Toast.LENGTH_LONG).show());
+            }
+        }).start();
     }
 
     public void saveFolder(String path, String uriStr) {
         if (path == null || path.trim().isEmpty()) path = "Download";
         path = path.replaceAll("^/+|/+$", "");
-        SharedPreferences.Editor ed = getSharedPreferences("tk_prefs", MODE_PRIVATE).edit()
-            .putString("folder_path", path);
-        if (uriStr != null) ed.putString("folder_uri", uriStr);
-        else ed.remove("folder_uri");
+        SharedPreferences.Editor ed = getSharedPreferences("tk_prefs", MODE_PRIVATE).edit().putString("folder_path", path);
+        if (uriStr != null) ed.putString("folder_uri", uriStr); else ed.remove("folder_uri");
         ed.apply();
-
         final String fp = path;
         runOnUiThread(() -> {
             Toast.makeText(this, "Folder aktif: " + fp, Toast.LENGTH_SHORT).show();
@@ -52,45 +66,48 @@ public class MainActivity extends Activity {
         super.onActivityResult(req, res, data);
         if (req == REQ_FOLDER && res == RESULT_OK && data != null && data.getData() != null) {
             Uri uri = data.getData();
-            try {
-                getContentResolver().takePersistableUriPermission(uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            } catch (Exception ignored) {}
+            try { getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION); } catch (Exception ignored) {}
             String doc = DocumentsContract.getTreeDocumentId(uri);
-            String sub = (doc != null && doc.contains(":")) ? doc.split(":", 2)[1] : "Download";
-            saveFolder(sub, uri.toString());
+            saveFolder((doc != null && doc.contains(":")) ? doc.split(":", 2)[1] : "Download", uri.toString());
         }
     }
-
-    public void transferToPickedFolder(long downloadId, String fileName, String treeUriStr) {
-        if (treeUriStr == null || treeUriStr.isEmpty()) return;
-        try {
-            DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-            ParcelFileDescriptor pfd = dm.openDownloadedFile(downloadId);
-            if (pfd == null) return;
-
-            Uri treeUri = Uri.parse(treeUriStr);
-            Uri parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri));
-            String mime = fileName.endsWith(".mp3") ? "audio/mpeg" : "video/mp4";
-            Uri destUri = DocumentsContract.createDocument(getContentResolver(), parentDocUri, mime, fileName);
-
-            if (destUri != null) {
-                try (InputStream in = new FileInputStream(pfd.getFileDescriptor());
-                     OutputStream out = getContentResolver().openOutputStream(destUri)) {
-                    byte[] buf = new byte[8192];
-                    int len;
-                    while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
+    private File moveOutputFile(File src, String outName) {
+        String treeStr = getSharedPreferences("tk_prefs", MODE_PRIVATE).getString("folder_uri", "");
+        if (!treeStr.isEmpty()) {
+            try {
+                Uri treeUri = Uri.parse(treeStr);
+                Uri parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri));
+                String mime = outName.endsWith(".mp3") ? "audio/mpeg" : "video/mp4";
+                Uri destUri = DocumentsContract.createDocument(getContentResolver(), parentUri, mime, outName);
+                if (destUri != null) {
+                    try (InputStream in = new FileInputStream(src); OutputStream out = getContentResolver().openOutputStream(destUri)) {
+                        byte[] buf = new byte[8192]; int len;
+                        while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
+                    }
+                    src.delete();
+                    MediaScannerConnection.scanFile(this, new String[]{Environment.getExternalStorageDirectory().getPath()}, null, null);
+                    return null;
                 }
-                pfd.close();
-                dm.remove(downloadId);
-            } else {
-                pfd.close();
-            }
+            } catch (Exception ignored) {}
+        }
+        File pubDl = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+        if (!pubDl.exists()) pubDl.mkdirs();
+        File dest = new File(pubDl, outName);
+        try (InputStream in = new FileInputStream(src); OutputStream out = new FileOutputStream(dest)) {
+            byte[] buf = new byte[8192]; int len;
+            while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
         } catch (Exception ignored) {}
+        src.delete();
+        MediaScannerConnection.scanFile(this, new String[]{dest.getAbsolutePath()}, null, null);
+        return dest;
     }
+
     public static class WebAppInterface {
         MainActivity act;
         WebAppInterface(MainActivity a) { act = a; }
+
+        @JavascriptInterface
+        public boolean isEngineReady() { return act.engineReady; }
 
         @JavascriptInterface
         public void pickDownloadFolder() {
@@ -104,68 +121,93 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String getSavedFolder() {
-            return act.getSharedPreferences("tk_prefs", Context.MODE_PRIVATE).getString("folder_path", "Download");
-        }
+        public String getSavedFolder() { return act.getSharedPreferences("tk_prefs", Context.MODE_PRIVATE).getString("folder_path", "Download"); }
 
         @JavascriptInterface
-        public long downloadFile(String url, String fn) {
-            try {
-                String f = getSavedFolder();
-                DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
-                r.setTitle(fn);
-                r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fn);
-                DownloadManager dm = (DownloadManager) act.getSystemService(Context.DOWNLOAD_SERVICE);
-                if (dm != null) {
-                    Toast.makeText(act, "Mengunduh ke: " + f, Toast.LENGTH_SHORT).show();
-                    return dm.enqueue(r);
+        public void fetchMediaInfo(String url) {
+            new Thread(() -> {
+                try {
+                    if (!act.engineReady) { YoutubeDL.getInstance().init(act.getApplicationContext()); FFmpeg.getInstance().init(act.getApplicationContext()); act.engineReady = true; }
+                    YoutubeDLRequest req = new YoutubeDLRequest(url);
+                    req.addOption("--no-playlist");
+                    VideoInfo info = YoutubeDL.getInstance().getInfo(req);
+                    JSONObject obj = new JSONObject();
+                    obj.put("ok", true);
+                    obj.put("id", info.getId() != null ? info.getId() : String.valueOf(System.currentTimeMillis()));
+                    obj.put("title", info.getTitle() != null ? info.getTitle() : "Media Video");
+                    obj.put("author", info.getUploader() != null ? info.getUploader() : "Creator");
+                    obj.put("thumb", info.getThumbnail() != null ? info.getThumbnail() : "");
+                    obj.put("duration", info.getDuration());
+                    final String resJson = obj.toString();
+                    act.runOnUiThread(() -> act.webView.evaluateJavascript("onMediaInfo(" + JSONObject.quote(resJson) + ");", null));
+                } catch (Exception e) {
+                    final String err = e.getMessage() != null ? e.getMessage() : "Gagal memproses link";
+                    act.runOnUiThread(() -> act.webView.evaluateJavascript("onMediaError(" + JSONObject.quote(err) + ");", null));
                 }
-            } catch (Exception e) { Toast.makeText(act, "Gagal: " + e.getMessage(), Toast.LENGTH_SHORT).show(); }
-            return -1;
+            }).start();
         }
-
         @JavascriptInterface
-        public String getDownloadInfo(long id) {
-            if (id <= 0) return "8|0|0";
-            try {
-                DownloadManager dm = (DownloadManager) act.getSystemService(Context.DOWNLOAD_SERVICE);
-                Cursor c = dm.query(new DownloadManager.Query().setFilterById(id));
-                if (c != null && c.moveToFirst()) {
-                    int st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-                    long cur = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
-                    long tot = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
-                    String title = c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE));
-                    c.close();
-                    if (st == 8 && title != null && !act.movedIds.contains(id)) {
-                        act.movedIds.add(id);
-                        String treeUri = act.getSharedPreferences("tk_prefs", Context.MODE_PRIVATE).getString("folder_uri", "");
-                        if (!treeUri.isEmpty()) {
-                            new Thread(() -> act.transferToPickedFolder(id, title, treeUri)).start();
-                        }
+        public void startEngineDownload(String taskId, String url, String quality, String outName) {
+            act.progressMap.put(taskId, "0|0|Menyiapkan engine...");
+            new Thread(() -> {
+                try {
+                    File tmpDir = new File(act.getCacheDir(), "dl_" + taskId);
+                    if (!tmpDir.exists()) tmpDir.mkdirs();
+                    YoutubeDLRequest req = new YoutubeDLRequest(url);
+                    req.addOption("--no-playlist");
+                    req.addOption("--no-mtime");
+                    req.addOption("-o", new File(tmpDir, "media.%(ext)s").getAbsolutePath());
+
+                    if ("mp3".equals(quality)) {
+                        req.addOption("-x");
+                        req.addOption("--audio-format", "mp3");
+                        req.addOption("--audio-quality", "192K");
+                    } else {
+                        String h = "1080";
+                        if ("hd".equals(quality)) h = "720";
+                        else if ("750p".equals(quality)) h = "750";
+                        else if ("360p".equals(quality)) h = "360";
+                        else if ("144p".equals(quality)) h = "144";
+                        req.addOption("-f", "bestvideo[height<=" + h + "][vcodec^=avc]+bestaudio[ext=m4a]/bestvideo[height<=" + h + "]+bestaudio/best[height<=" + h + "]/best");
+                        req.addOption("--merge-output-format", "mp4");
                     }
-                    return st + "|" + cur + "|" + tot;
+
+                    YoutubeDL.getInstance().execute(req, taskId, (progress, etaInSeconds, line) -> {
+                        int p = Math.max(0, Math.min(99, Math.round(progress)));
+                        String st = (p >= 99) ? "Menggabungkan video & audio..." : ("Mengunduh " + p + "% (sisa " + etaInSeconds + "d)");
+                        act.progressMap.put(taskId, "0|" + p + "|" + st);
+                        return kotlin.Unit.INSTANCE;
+                    });
+
+                    File[] files = tmpDir.listFiles();
+                    if (files != null && files.length > 0) {
+                        act.moveOutputFile(files[0], outName);
+                    }
+                    tmpDir.delete();
+                    act.progressMap.put(taskId, "1|100|Selesai");
+                } catch (Exception e) {
+                    act.progressMap.put(taskId, "2|0|Gagal: " + (e.getMessage() != null ? e.getMessage() : "Error"));
                 }
-                if (c != null) c.close();
-            } catch (Exception ignored) {}
-            return "8|0|0";
+            }).start();
+        }
+
+        @JavascriptInterface
+        public String getTaskProgress(String taskId) {
+            return act.progressMap.getOrDefault(taskId, "1|100|Selesai");
         }
 
         @JavascriptInterface
         public boolean deletePermanentFile(long id, String fn, String dir) {
             boolean ok = false;
             try {
-                DownloadManager dm = (DownloadManager) act.getSystemService(Context.DOWNLOAD_SERVICE);
-                if (dm != null && id > 0 && dm.remove(id) > 0) ok = true;
                 String treeStr = act.getSharedPreferences("tk_prefs", Context.MODE_PRIVATE).getString("folder_uri", "");
                 if (!treeStr.isEmpty()) {
                     Uri treeUri = Uri.parse(treeStr);
-                    String docId = DocumentsContract.getTreeDocumentId(treeUri) + "/" + fn;
-                    Uri fileUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
+                    Uri fileUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri) + "/" + fn);
                     if (DocumentsContract.deleteDocument(act.getContentResolver(), fileUri)) ok = true;
                 }
                 File f1 = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), fn);
-                File f2 = new File(new File(Environment.getExternalStorageDirectory(), dir != null ? dir : "DCIM"), fn);
+                File f2 = new File(new File(Environment.getExternalStorageDirectory(), dir != null ? dir : "Download"), fn);
                 if (f1.exists() && f1.delete()) ok = true;
                 if (f2.exists() && f2.delete()) ok = true;
             } catch (Exception ignored) {}
