@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
                     byte[] buf = new byte[8192]; int len;
                     while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
                 }
-                Uri apkUri = android.content.FileProvider.getUriForFile(this, "com.custom.tiktokdl.provider", outApk);
+                Uri apkUri = androidx.core.content.FileProvider.getUriForFile(this, "com.custom.tiktokdl.provider", outApk);
                 Intent intent = new Intent(Intent.ACTION_VIEW);
                 intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);

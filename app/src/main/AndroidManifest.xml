@@ -24,7 +24,7 @@
             </intent-filter>
         </activity>
         <provider
-            android:name="android.content.FileProvider"
+            android:name="androidx.core.content.FileProvider"
             android:authorities="com.custom.tiktokdl.provider"
             android:exported="false"
             android:grantUriPermissions="true">
