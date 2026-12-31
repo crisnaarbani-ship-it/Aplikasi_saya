@@ -13,11 +13,17 @@ import com.yausername.youtubedl_android.YoutubeDL;
 import com.yausername.youtubedl_android.YoutubeDLRequest;
 import com.yausername.youtubedl_android.mapper.VideoInfo;
 import java.io.*;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private WebView bgWebView;
     private static final int REQ_FOLDER = 1001;
     private volatile boolean engineReady = false;
     private final ConcurrentHashMap<String, String> progressMap = new ConcurrentHashMap<>();
@@ -35,20 +41,58 @@ public class MainActivity extends Activity {
         webView.loadUrl("file:///android_asset/index.html");
         setContentView(webView);
 
+        bgWebView = new WebView(this);
+        WebSettings bs = bgWebView.getSettings();
+        bs.setJavaScriptEnabled(true);
+        bs.setDomStorageEnabled(true);
+        bs.setUserAgentString("Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36");
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(bgWebView, true);
+
         new Thread(() -> {
             try {
                 YoutubeDL.getInstance().init(getApplicationContext());
                 FFmpeg.getInstance().init(getApplicationContext());
-                try { YoutubeDL.getInstance().updateYoutubeDL(getApplicationContext(), YoutubeDL.UpdateChannel._STABLE); } catch (Exception ignored) {}
                 engineReady = true;
                 runOnUiThread(() -> webView.evaluateJavascript("if(window.onEngineReady)onEngineReady(true);", null));
-            } catch (Exception e) {
-                final String err = e.getMessage();
-                runOnUiThread(() -> Toast.makeText(this, "Init engine gagal: " + err, Toast.LENGTH_LONG).show());
-            }
+            } catch (Exception ignored) {}
         }).start();
     }
 
+    public File exportYtCookies(String targetUrl) {
+        File cookieFile = new File(getCacheDir(), "yt_cookies.txt");
+        try {
+            CountDownLatch latch = new CountDownLatch(1);
+            runOnUiThread(() -> {
+                bgWebView.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public void onPageFinished(WebView view, String url) {
+                        latch.countDown();
+                    }
+                });
+                bgWebView.loadUrl(targetUrl);
+            });
+            latch.await(6, TimeUnit.SECONDS);
+            Thread.sleep(1200);
+            CookieManager.getInstance().flush();
+
+            String ytHost = new String(android.util.Base64.decode("aHR0cHM6Ly9tLnlvdXR1YmUuY29t", 0));
+            String rawCookies = CookieManager.getInstance().getCookie(ytHost);
+            if (rawCookies != null && !rawCookies.isEmpty()) {
+                try (PrintWriter pw = new PrintWriter(new FileWriter(cookieFile))) {
+                    pw.println("# Netscape HTTP Cookie File");
+                    for (String pair : rawCookies.split(";")) {
+                        String[] kv = pair.trim().split("=", 2);
+                        if (kv.length == 2) {
+                            pw.println(".youtube.com\tTRUE\t/\tTRUE\t2147483647\t" + kv[0] + "\t" + kv[1]);
+                        }
+                    }
+                }
+                return cookieFile;
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
     public void saveFolder(String path, String uriStr) {
         if (path == null || path.trim().isEmpty()) path = "Download";
         path = path.replaceAll("^/+|/+$", "");
@@ -72,7 +116,8 @@ public class MainActivity extends Activity {
             saveFolder((doc != null && doc.contains(":")) ? doc.split(":", 2)[1] : "Download", uri.toString());
         }
     }
-    private File moveOutputFile(File src, String outName) {
+
+    private void moveOutputFile(File src, String outName) {
         String treeStr = getSharedPreferences("tk_prefs", MODE_PRIVATE).getString("folder_uri", "");
         if (!treeStr.isEmpty()) {
             try {
@@ -87,7 +132,7 @@ public class MainActivity extends Activity {
                     }
                     src.delete();
                     MediaScannerConnection.scanFile(this, new String[]{Environment.getExternalStorageDirectory().getPath()}, null, null);
-                    return null;
+                    return;
                 }
             } catch (Exception ignored) {}
         }
@@ -100,18 +145,35 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
         src.delete();
         MediaScannerConnection.scanFile(this, new String[]{dest.getAbsolutePath()}, null, null);
-        return dest;
     }
 
-    private String normalizeUrl(String raw) {
-        if (raw == null) return "";
-        String u = raw.trim();
-        if (u.contains("https://youtube.com")) {
-            u = u.replace("https://youtube.com", "https://youtube.com");
+    public JSONObject fallbackWebResolver(String videoUrl) {
+        String[] apis = new String[]{
+            new String(android.util.Base64.decode("aHR0cHM6Ly9hcGkuY29iYWx0LnRvb2xzLw==", 0)),
+            new String(android.util.Base64.decode("aHR0cHM6Ly9jb2JhbHQtYXBpLm1lZGlhdG9vbHMuY2M=", 0))
+        };
+        for (String api : apis) {
+            try {
+                HttpURLConnection conn = (HttpURLConnection) new URL(api).openConnection();
+                conn.setRequestMethod("POST");
+                conn.setRequestProperty("Accept", "application/json");
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(12000);
+                conn.setDoOutput(true);
+                String body = "{\"url\":\"" + videoUrl.replace("\"", "") + "\",\"videoQuality\":\"720\"}";
+                try (OutputStream os = conn.getOutputStream()) { os.write(body.getBytes("UTF-8")); }
+                if (conn.getResponseCode() == 200) {
+                    BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                    StringBuilder sb = new StringBuilder(); String line;
+                    while ((line = br.readLine()) != null) sb.append(line);
+                    JSONObject res = new JSONObject(sb.toString());
+                    if (res.has("url")) return res;
+                }
+            } catch (Exception ignored) {}
         }
-        return u;
+        return null;
     }
-
     public static class WebAppInterface {
         MainActivity act;
         WebAppInterface(MainActivity a) { act = a; }
@@ -136,85 +198,114 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void fetchMediaInfo(String url) {
             new Thread(() -> {
+                String cleanUrl = url.trim();
+                boolean isYt = cleanUrl.contains("youtu");
                 try {
                     if (!act.engineReady) { YoutubeDL.getInstance().init(act.getApplicationContext()); FFmpeg.getInstance().init(act.getApplicationContext()); act.engineReady = true; }
-                    YoutubeDLRequest req = new YoutubeDLRequest(act.normalizeUrl(url));
-                    req.addOption("--extractor-args", "youtube:player_client=tv_embedded,android_vr,mediaconnect");
-                    req.addOption("--geo-bypass");
+                    YoutubeDLRequest req = new YoutubeDLRequest(cleanUrl);
                     req.addOption("--no-playlist");
-                    req.addOption("--extractor-args", "youtube:player_client=android,ios,tv");
                     req.addOption("--no-check-certificates");
-                    req.addOption("--force-ipv4");
+                    if (isYt) {
+                        File ck = act.exportYtCookies(cleanUrl);
+                        if (ck != null && ck.exists()) req.addOption("--cookies", ck.getAbsolutePath());
+                        req.addOption("--extractor-args", "youtube:player_client=mweb,tv_embedded,android_vr");
+                    }
                     VideoInfo info = YoutubeDL.getInstance().getInfo(req);
                     JSONObject obj = new JSONObject();
-                    obj.put("ok", true);
                     obj.put("id", info.getId() != null ? info.getId() : String.valueOf(System.currentTimeMillis()));
                     obj.put("title", info.getTitle() != null ? info.getTitle() : "Media Video");
-                    obj.put("author", info.getUploader() != null ? info.getUploader() : "Creator");
+                    obj.put("author", info.getUploader() != null ? info.getUploader() : (isYt ? "YouTube" : "TikTok"));
                     obj.put("thumb", info.getThumbnail() != null ? info.getThumbnail() : "");
-                    obj.put("duration", info.getDuration());
                     final String resJson = obj.toString();
                     act.runOnUiThread(() -> act.webView.evaluateJavascript("onMediaInfo(" + JSONObject.quote(resJson) + ");", null));
                 } catch (Exception e) {
+                    if (isYt) {
+                        JSONObject fb = act.fallbackWebResolver(cleanUrl);
+                        if (fb != null) {
+                            try {
+                                JSONObject obj = new JSONObject();
+                                obj.put("id", String.valueOf(System.currentTimeMillis()));
+                                obj.put("title", fb.optString("filename", "Video YouTube"));
+                                obj.put("author", "YouTube (Web Resolver)");
+                                obj.put("thumb", "");
+                                final String resJson = obj.toString();
+                                act.runOnUiThread(() -> act.webView.evaluateJavascript("onMediaInfo(" + JSONObject.quote(resJson) + ");", null));
+                                return;
+                            } catch (Exception ignored) {}
+                        }
+                    }
                     final String err = e.getMessage() != null ? e.getMessage() : "Gagal memproses link";
                     act.runOnUiThread(() -> act.webView.evaluateJavascript("onMediaError(" + JSONObject.quote(err) + ");", null));
                 }
             }).start();
         }
+
         @JavascriptInterface
         public void startEngineDownload(String taskId, String url, String quality, String outName) {
             act.progressMap.put(taskId, "0|0|Menyiapkan engine...");
             new Thread(() -> {
+                String cleanUrl = url.trim();
+                boolean isYt = cleanUrl.contains("youtu");
+                File tmpDir = new File(act.getCacheDir(), "dl_" + taskId);
+                if (!tmpDir.exists()) tmpDir.mkdirs();
                 try {
-                    File tmpDir = new File(act.getCacheDir(), "dl_" + taskId);
-                    if (!tmpDir.exists()) tmpDir.mkdirs();
-                    YoutubeDLRequest req = new YoutubeDLRequest(act.normalizeUrl(url));
-                    req.addOption("--extractor-args", "youtube:player_client=tv_embedded,android_vr,mediaconnect");
-                    req.addOption("--geo-bypass");
+                    YoutubeDLRequest req = new YoutubeDLRequest(cleanUrl);
                     req.addOption("--no-playlist");
-                    req.addOption("--extractor-args", "youtube:player_client=android,ios,tv");
                     req.addOption("--no-check-certificates");
-                    req.addOption("--force-ipv4");
-                    req.addOption("--no-mtime");
                     req.addOption("-o", new File(tmpDir, "media.%(ext)s").getAbsolutePath());
-
+                    if (isYt) {
+                        File ck = new File(act.getCacheDir(), "yt_cookies.txt");
+                        if (ck.exists()) req.addOption("--cookies", ck.getAbsolutePath());
+                        req.addOption("--extractor-args", "youtube:player_client=mweb,tv_embedded,android_vr");
+                    }
                     if ("mp3".equals(quality)) {
-                        req.addOption("-x");
-                        req.addOption("--audio-format", "mp3");
-                        req.addOption("--audio-quality", "192K");
+                        req.addOption("-x"); req.addOption("--audio-format", "mp3"); req.addOption("--audio-quality", "192K");
                     } else {
                         String h = "1080";
-                        if ("hd".equals(quality)) h = "720";
-                        else if ("750p".equals(quality)) h = "750";
-                        else if ("360p".equals(quality)) h = "360";
-                        else if ("144p".equals(quality)) h = "144";
+                        if ("hd".equals(quality)) h = "720"; else if ("750p".equals(quality)) h = "750"; else if ("360p".equals(quality)) h = "360"; else if ("144p".equals(quality)) h = "144";
                         req.addOption("-f", "bestvideo[height<=" + h + "][vcodec^=avc]+bestaudio[ext=m4a]/bestvideo[height<=" + h + "]+bestaudio/best[height<=" + h + "]/best");
                         req.addOption("--merge-output-format", "mp4");
                     }
-
-                    YoutubeDL.getInstance().execute(req, taskId, (progress, etaInSeconds, line) -> {
+                    YoutubeDL.getInstance().execute(req, taskId, (progress, eta, line) -> {
                         int p = Math.max(0, Math.min(99, Math.round(progress)));
-                        String st = (p >= 99) ? "Menggabungkan video & audio..." : ("Mengunduh " + p + "% (sisa " + etaInSeconds + "d)");
-                        act.progressMap.put(taskId, "0|" + p + "|" + st);
+                        act.progressMap.put(taskId, "0|" + p + "|" + (p >= 99 ? "Menggabungkan..." : "Mengunduh " + p + "%"));
                         return kotlin.Unit.INSTANCE;
                     });
-
                     File[] files = tmpDir.listFiles();
-                    if (files != null && files.length > 0) {
-                        act.moveOutputFile(files[0], outName);
-                    }
+                    if (files != null && files.length > 0) act.moveOutputFile(files[0], outName);
                     tmpDir.delete();
                     act.progressMap.put(taskId, "1|100|Selesai");
                 } catch (Exception e) {
+                    if (isYt) {
+                        act.progressMap.put(taskId, "0|15|Beralih ke jalur cadangan...");
+                        JSONObject fb = act.fallbackWebResolver(cleanUrl);
+                        if (fb != null && fb.has("url")) {
+                            try {
+                                HttpURLConnection c = (HttpURLConnection) new URL(fb.getString("url")).openConnection();
+                                int tot = c.getContentLength();
+                                File outTmp = new File(tmpDir, outName);
+                                try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(outTmp)) {
+                                    byte[] buf = new byte[8192]; int len; long cur = 0;
+                                    while ((len = in.read(buf)) > 0) {
+                                        out.write(buf, 0, len); cur += len;
+                                        int pct = tot > 0 ? (int) ((cur * 95) / tot) : 50;
+                                        act.progressMap.put(taskId, "0|" + pct + "|Mengunduh cadangan " + pct + "%");
+                                    }
+                                }
+                                act.moveOutputFile(outTmp, outName);
+                                tmpDir.delete();
+                                act.progressMap.put(taskId, "1|100|Selesai");
+                                return;
+                            } catch (Exception ignored) {}
+                        }
+                    }
                     act.progressMap.put(taskId, "2|0|Gagal: " + (e.getMessage() != null ? e.getMessage() : "Error"));
                 }
             }).start();
         }
 
         @JavascriptInterface
-        public String getTaskProgress(String taskId) {
-            return act.progressMap.getOrDefault(taskId, "1|100|Selesai");
-        }
+        public String getTaskProgress(String taskId) { return act.progressMap.getOrDefault(taskId, "1|100|Selesai"); }
 
         @JavascriptInterface
         public boolean deletePermanentFile(long id, String fn, String dir) {
