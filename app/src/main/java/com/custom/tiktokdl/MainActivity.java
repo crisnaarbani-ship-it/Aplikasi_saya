@@ -131,6 +131,7 @@ public class MainActivity extends Activity {
                     if (!act.engineReady) { YoutubeDL.getInstance().init(act.getApplicationContext()); FFmpeg.getInstance().init(act.getApplicationContext()); act.engineReady = true; }
                     YoutubeDLRequest req = new YoutubeDLRequest(url);
                     req.addOption("--no-playlist");
+                    req.addOption("--extractor-args", "youtube:player_client=android,ios,tv");
                     req.addOption("--no-check-certificates");
                     req.addOption("--force-ipv4");
                     VideoInfo info = YoutubeDL.getInstance().getInfo(req);
@@ -158,6 +159,7 @@ public class MainActivity extends Activity {
                     if (!tmpDir.exists()) tmpDir.mkdirs();
                     YoutubeDLRequest req = new YoutubeDLRequest(url);
                     req.addOption("--no-playlist");
+                    req.addOption("--extractor-args", "youtube:player_client=android,ios,tv");
                     req.addOption("--no-check-certificates");
                     req.addOption("--force-ipv4");
                     req.addOption("--no-mtime");
