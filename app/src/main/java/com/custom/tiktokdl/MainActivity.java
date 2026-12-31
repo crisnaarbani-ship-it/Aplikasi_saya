@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
     public void checkGithubUpdate(boolean silent) {
         new Thread(() -> {
             try {
-                String verUrl = new String(android.util.Base64.decode("aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL2NyaXNuYWFyYmFuaS1zaGlwLWl0L2FwbGlrYXNpLXNheWEvbWFpbi92ZXJzaW9uLmpzb24=", 0));
+                String verUrl = new String(android.util.Base64.decode("aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL2NyaXNuYWFyYmFuaS1zaGlwLWl0L0FwbGlrYXNpX3NheWEvbWFpbi92ZXJzaW9uLmpzb24=", 0));
                 HttpURLConnection c = (HttpURLConnection) new URL(verUrl + "?t=" + System.currentTimeMillis()).openConnection();
                 c.setConnectTimeout(7000);
                 if (c.getResponseCode() == 200) {
@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
                     String notes = j.optString("changelog", "Pembaruan tersedia");
                     String apkUrl = j.optString("apkUrl", "");
                     if (apkUrl.isEmpty()) {
-                        apkUrl = new String(android.util.Base64.decode("aHR0cHM6Ly9naXRodWIuY29tL2NyaXNuYWFyYmFuaS1zaGlwLWl0L2FwbGlrYXNpLXNheWEvcmVsZWFzZXMvbGF0ZXN0L2Rvd25sb2FkL2FwcC1yZWxlYXNlLmFwaw==", 0));
+                        apkUrl = new String(android.util.Base64.decode("aHR0cHM6Ly9naXRodWIuY29tL2NyaXNuYWFyYmFuaS1zaGlwLWl0L0FwbGlrYXNpX3NheWEvcmVsZWFzZXMvbGF0ZXN0L2Rvd25sb2FkL2FwcC1yZWxlYXNlLmFwaw==", 0));
                     }
                     PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
                     int localCode = Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode;
