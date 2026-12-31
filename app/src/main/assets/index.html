@@ -103,7 +103,11 @@ im.src=d.thumb||"";tt.innerText=d.title;au.innerText=d.author;
 rb.style.display="block";
 }catch(e){st.innerText="Gagal membaca metadata"}
 }
-function onMediaError(err){fb.disabled=false;fb.innerText="Proses Tautan";st.innerText="Error: "+err}
+function onMediaError(err){
+fb.disabled=false;fb.innerText="Proses Tautan";
+if(err.includes("No address")||err.includes("TransportError")){st.innerText="Koneksi/DNS gagal. Pastikan internet aktif atau coba matikan/nyalakan Mode Pesawat.";}
+else{const lines=err.split("\n").filter(l=>l.includes("ERROR:"));st.innerText=lines.length?lines[lines.length-1]:"Gagal memproses tautan.";}
+}
 function getH(){return JSON.parse(localStorage.getItem('tk_hist')||'[]')}
 function saveH(h){localStorage.setItem('tk_hist',JSON.stringify(h.slice(0,50)))}
 function dl(){

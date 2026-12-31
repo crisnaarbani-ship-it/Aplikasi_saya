@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
             try {
                 YoutubeDL.getInstance().init(getApplicationContext());
                 FFmpeg.getInstance().init(getApplicationContext());
+                try { YoutubeDL.getInstance().updateYoutubeDL(getApplicationContext(), YoutubeDL.UpdateChannel._STABLE); } catch (Exception ignored) {}
                 engineReady = true;
                 runOnUiThread(() -> webView.evaluateJavascript("if(window.onEngineReady)onEngineReady(true);", null));
             } catch (Exception e) {
@@ -130,6 +131,8 @@ public class MainActivity extends Activity {
                     if (!act.engineReady) { YoutubeDL.getInstance().init(act.getApplicationContext()); FFmpeg.getInstance().init(act.getApplicationContext()); act.engineReady = true; }
                     YoutubeDLRequest req = new YoutubeDLRequest(url);
                     req.addOption("--no-playlist");
+                    req.addOption("--no-check-certificates");
+                    req.addOption("--force-ipv4");
                     VideoInfo info = YoutubeDL.getInstance().getInfo(req);
                     JSONObject obj = new JSONObject();
                     obj.put("ok", true);
@@ -155,6 +158,8 @@ public class MainActivity extends Activity {
                     if (!tmpDir.exists()) tmpDir.mkdirs();
                     YoutubeDLRequest req = new YoutubeDLRequest(url);
                     req.addOption("--no-playlist");
+                    req.addOption("--no-check-certificates");
+                    req.addOption("--force-ipv4");
                     req.addOption("--no-mtime");
                     req.addOption("-o", new File(tmpDir, "media.%(ext)s").getAbsolutePath());
 
