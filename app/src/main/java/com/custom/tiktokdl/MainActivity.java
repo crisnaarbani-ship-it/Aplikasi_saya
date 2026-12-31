@@ -103,6 +103,15 @@ public class MainActivity extends Activity {
         return dest;
     }
 
+    private String normalizeUrl(String raw) {
+        if (raw == null) return "";
+        String u = raw.trim();
+        if (u.contains("https://youtube.com")) {
+            u = u.replace("https://youtube.com", "https://youtube.com");
+        }
+        return u;
+    }
+
     public static class WebAppInterface {
         MainActivity act;
         WebAppInterface(MainActivity a) { act = a; }
@@ -129,7 +138,9 @@ public class MainActivity extends Activity {
             new Thread(() -> {
                 try {
                     if (!act.engineReady) { YoutubeDL.getInstance().init(act.getApplicationContext()); FFmpeg.getInstance().init(act.getApplicationContext()); act.engineReady = true; }
-                    YoutubeDLRequest req = new YoutubeDLRequest(url);
+                    YoutubeDLRequest req = new YoutubeDLRequest(act.normalizeUrl(url));
+                    req.addOption("--extractor-args", "youtube:player_client=tv_embedded,android_vr,mediaconnect");
+                    req.addOption("--geo-bypass");
                     req.addOption("--no-playlist");
                     req.addOption("--extractor-args", "youtube:player_client=android,ios,tv");
                     req.addOption("--no-check-certificates");
@@ -157,7 +168,9 @@ public class MainActivity extends Activity {
                 try {
                     File tmpDir = new File(act.getCacheDir(), "dl_" + taskId);
                     if (!tmpDir.exists()) tmpDir.mkdirs();
-                    YoutubeDLRequest req = new YoutubeDLRequest(url);
+                    YoutubeDLRequest req = new YoutubeDLRequest(act.normalizeUrl(url));
+                    req.addOption("--extractor-args", "youtube:player_client=tv_embedded,android_vr,mediaconnect");
+                    req.addOption("--geo-bypass");
                     req.addOption("--no-playlist");
                     req.addOption("--extractor-args", "youtube:player_client=android,ios,tv");
                     req.addOption("--no-check-certificates");
