@@ -106,9 +106,28 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(0,'Menghubungkan ke GitHub Releases...');", null));
                 File outApk = new File(getCacheDir(), "update_app.apk");
                 if (outApk.exists()) outApk.delete();
-                HttpURLConnection c = (HttpURLConnection) new URL(apkUrl).openConnection();
-                c.setInstanceFollowRedirects(true);
-                c.setConnectTimeout(10000);
+
+                String curUrl = apkUrl;
+                HttpURLConnection c = null;
+                for (int i = 0; i < 6; i++) {
+                    c = (HttpURLConnection) new URL(curUrl).openConnection();
+                    c.setInstanceFollowRedirects(false);
+                    c.setRequestProperty("User-Agent", "MediaSaverPro-Updater");
+                    c.setConnectTimeout(12000);
+                    c.setReadTimeout(20000);
+                    int code = c.getResponseCode();
+                    if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                        String loc = c.getHeaderField("Location");
+                        if (loc == null) break;
+                        curUrl = new URL(new URL(curUrl), loc).toString();
+                    } else {
+                        break;
+                    }
+                }
+                if (c == null || c.getResponseCode() != 200) {
+                    throw new Exception("HTTP " + (c != null ? c.getResponseCode() : 0));
+                }
+
                 int total = c.getContentLength();
                 try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(outApk)) {
                     byte[] buf = new byte[8192]; int len; long cur = 0; int lastPct = -1;
@@ -124,6 +143,9 @@ public class MainActivity extends Activity {
                             runOnUiThread(() -> webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(" + fp + "," + JSONObject.quote(msg) + ");", null));
                         }
                     }
+                }
+                if (outApk.length() < 1000000L) {
+                    throw new Exception("File APK tidak valid (" + outApk.length() + " B)");
                 }
                 runOnUiThread(() -> webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(100,'Selesai! Membuka pemasang aplikasi...');", null));
                 Thread.sleep(500);

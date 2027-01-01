@@ -81,8 +81,8 @@ input:checked+.sl{background:#06b6d4}input:checked+.sl:before{transform:translat
 <div class="wrap">
 <div class="top-card">
 <div class="hdr"><div class="hdr-l"><div class="logo"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><div><h1>Media Saver Pro</h1><p>TikTok &amp; YouTube • v2.3</p></div></div><button class="menu-btn" onclick="openDrawer()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg></button></div>
-<div class="tabs"><select id="platSel" onchange="setPlat(this.value)"><option value="tt">Platform: TikTok</option><option value="yt">Platform: YouTube</option><option value="doc">Platform: Dokumen</option></select><select id="postSel" class="act-sel"><option value="save">Selesai: Simpan Saja</option><option value="open">Selesai: Buka File</option><option value="folder">Selesai: Buka Folder</option></select></div>
-<div class="box"><input id="u" placeholder="Tempel link video TikTok..."><button class="ibtn" onclick="u.value=''"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button><button class="ibtn" onclick="pst()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+<div class="tabs"><select id="platSel" onchange="setPlat(this.value)"><option value="tt">TikTok</option><option value="yt">YouTube</option><option value="doc">Dokumen</option></select><select id="postSel" class="act-sel"><option value="save">Simpan Saja</option><option value="open">Buka File</option><option value="folder">Buka Folder</option></select></div>
+<div class="box"><input id="u" placeholder="Tempel link..."><button class="ibtn" onclick="u.value=''"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button><button class="ibtn" onclick="pst()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
 <button class="btn" id="fb" onclick="go()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Proses Tautan</button>
 <div class="st" id="st"></div>
 <div class="res" id="rb">
@@ -113,9 +113,9 @@ input:checked+.sl{background:#06b6d4}input:checked+.sl:before{transform:translat
 <div class="s-card"><div class="s-t" style="margin-bottom:6px">Daftar Donatur (Status GitHub)</div><div id="donorList"><div class="s-d" style="padding:6px 0;color:#64748b">Belum ada donatur tercatat.</div></div></div>
 </div>
 <div class="d-body" id="p3" style="display:none">
-<div class="s-card"><div class="s-t">Tentang Media Saver Pro</div><div class="s-d">Versi <b id=\"aboutVer\">2.6</b> (Release)<br>Pengunduh video &amp; audio TikTok, YouTube, dan Shorts mandiri dengan mesin internal <b>yt-dlp + FFmpeg</b> tanpa server luar.</div></div>
+<div class="s-card"><div class="s-t">Tentang Media Saver Pro</div><div class="s-d">Versi <b id=\"aboutVer\">2.7.1</b> (Release)<br>Aplikasi pengunduh <b>TikTok</b>, <b>YouTube / Shorts</b>, serta <b>Dokumen &amp; File</b> mandiri dengan mesin internal <b>yt-dlp + FFmpeg</b> tanpa bergantung server luar.</div></div>
 <div class="s-card"><div class="s-t">Support Info</div><div class="s-d">Developer: <b>Crisna Arbani</b><br>Repositori: <b>crisnaarbani-ship-it / Aplikasi_saya</b><br>Pembaruan dirilis berkala melalui GitHub Releases.</div></div>
-<div class="s-card"><div class="s-t">Cara Penggunaan</div><div class="s-d">1. Pilih tab <b>TikTok</b> atau <b>YouTube / Shorts</b>.<br>2. Tempel tautan video lalu tekan <b>Proses Tautan</b>.<br>3. Pilih kualitas (144p - HD+ atau MP3) lalu tekan <b>Download Sekarang</b>.<br>4. Gunakan tombol bawah untuk mengganti folder penyimpanan.</div></div>
+<div class="s-card"><div class="s-t">Cara Penggunaan</div><div class="s-d">1. Pilih mode di dropdown kiri (<b>TikTok</b>, <b>YouTube</b>, atau <b>Dokumen</b>).<br>2. Pilih aksi selesai di dropdown kanan (<b>Simpan Saja</b>, <b>Buka File</b>, atau <b>Buka Folder</b>).<br>3. Tempel tautan lalu tekan <b>Proses Tautan</b>.<br>4. Untuk video/audio pilih kualitas, lalu tekan <b>Download Sekarang</b>.</div></div>
 </div>
 </div>
 <div class="modal" id="delModal"><div class="m-box"><h3 style="color:#f87171">Hapus File Permanen?</h3><p id="delText"></p><div class="m-btns"><button style="background:#1e293b;color:#e2e8f0" onclick="closeDel()">Batal</button><button style="background:#ef4444;color:#fff" onclick="confirmDel()">Hapus Permanen</button></div></div></div>
@@ -137,7 +137,7 @@ const bridge=()=>window.AndroidBridge||null;
 function onEngineReady(){if(splash)splash.classList.add('hide')}
 setTimeout(onEngineReady,1200);
 
-function openDrawer(){refreshPermStatus();dBg.classList.add('open');drawer.classList.add('open')}
+function openDrawer(){syncAllVersion();refreshPermStatus();dBg.classList.add('open');drawer.classList.add('open')}
 function closeDrawer(){dBg.classList.remove('open');drawer.classList.remove('open')}
 function showTab(n){[1,2,3].forEach(i=>{$('dt'+i).classList.toggle('act',i===n);$('p'+i).style.display=i===n?'flex':'none'})}
 function toggleUpd(v){const b=bridge();if(b&&b.setAutoUpdate)b.setAutoUpdate(v)}
@@ -194,11 +194,9 @@ function refreshPermStatus(){
 }
 
 function setPlat(m){
-  PLAT=m;
-  tabTT.classList.toggle('act',m==='tt');
-  tabYT.classList.toggle('act',m==='yt');
-  u.placeholder=m==='tt'?'Tempel link video TikTok...':'Tempel link video Youtube atau Shorts...';
-  st.innerText='';rb.style.display='none';
+PLAT=m||document.getElementById("platSel").value;
+u.placeholder="Tempel link...";
+st.innerText="";rb.style.display="none";
 }
 
 async function pst(){
