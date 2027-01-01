@@ -443,38 +443,21 @@ document.addEventListener("DOMContentLoaded", function() {
   }
 });
 </script>
+
 <script>
-(function() {
-  function syncVersionFromHeader() {
-    var hdr = document.querySelector(".hdr-l p");
-    var hdrText = hdr ? hdr.textContent : "";
-    var match = hdrText.match(/v(\d+\.\d+(?:\.\d+)?)/i);
-    var ver = (match && match[1]) ? match[1] : ((window.AndroidBridge && AndroidBridge.getAppVersion) ? AndroidBridge.getAppVersion() : "");
-    if (!ver) return;
-
-    var abt = document.getElementById("aboutVer");
-    if (abt) abt.textContent = ver;
-
-    document.querySelectorAll("*").forEach(function(el) {
-      if (el.children.length === 0 && /Versi\s+\d+\.\d+/.test(el.textContent)) {
-        el.textContent = el.textContent.replace(/Versi\s+\d+\.\d+(?:\.\d+)?/, "Versi " + ver);
-      }
-    });
-  }
-
-  window.addEventListener("load", syncVersionFromHeader);
-  document.addEventListener("click", syncVersionFromHeader);
-  setTimeout(syncVersionFromHeader, 400);
-
-  var origUpd = window.onUpdProg;
-  window.onUpdProg = function(p, msg) {
-    document.querySelectorAll("*").forEach(function(el) {
-      if (el.children.length === 0 && (el.textContent.indexOf("Menyiapkan...") !== -1 || el.id === "updStatus" || el.id === "updText")) {
-        el.style.display = (p < 0) ? "none" : "block";
-      }
-    });
-    if (typeof origUpd === "function") origUpd(p, msg);
-  };
-})();
-</script>
-</body></html>
+function triggerCheckUpd(){
+  const box=document.getElementById("setUpdBox"),fill=document.getElementById("setUpdFill"),st=document.getElementById("setUpdSt"),pc=document.getElementById("setUpdPct");
+  if(box){box.style.display="block";fill.style.width="25%";pc.innerText="...";st.innerText="Menghubungkan ke GitHub...";}
+  const b=bridge();
+  if(b&&b.checkUpdateNow){b.checkUpdateNow();}
+  else{if(st)st.innerText="Mode Browser Lokal (AndroidBridge tidak aktif)";}
+}
+window.onUpdProg=function(pct,msg){
+  const box=document.getElementById("setUpdBox"),fill=document.getElementById("setUpdFill"),st=document.getElementById("setUpdSt"),pc=document.getElementById("setUpdPct");
+  if(box){box.style.display="block";if(pct>=0){fill.style.width=pct+"%";pc.innerText=pct+"%";}else{pc.innerText="!";}st.innerText=msg;}
+  if(pct<0){if(document.getElementById("updBtns"))updBtns.style.display="flex";if(document.getElementById("updStTxt"))updStTxt.innerText=msg;return;}
+  if(document.getElementById("updFill"))updFill.style.width=pct+"%";
+  if(document.getElementById("updPctTxt"))updPctTxt.innerText=pct+"%";
+  if(document.getElementById("updStTxt"))updStTxt.innerText=msg;
+};
+</script></body></html>

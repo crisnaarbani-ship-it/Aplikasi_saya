@@ -63,42 +63,58 @@ public class MainActivity extends Activity {
     }
 
     public void checkGithubUpdate(boolean silent) {
-        runOnUiThread(() -> webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(25,'Memeriksa rilis GitHub...');", null));
+        if (!silent) {
+            runOnUiThread(() -> {
+                Toast.makeText(this, "Mengecek pembaruan ke GitHub...", Toast.LENGTH_SHORT).show();
+                webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(35,'Mengecek rilis GitHub...');", null);
+            });
+        }
         new Thread(() -> {
             try {
-                String verUrl = new String(android.util.Base64.decode("aHR0cHM6Ly9naXRodWIuY29tL2NyaXNuYWFyYmFuaS1zaGlwLWl0L0FwbGlrYXNpX3NheWEvcmVsZWFzZXMvbGF0ZXN0L2Rvd25sb2FkL3ZlcnNpb24uanNvbg==", 0));
-                HttpURLConnection c = (HttpURLConnection) new URL(verUrl + "?t=" + System.currentTimeMillis()).openConnection();
-                c.setConnectTimeout(7000);
-                if (c.getResponseCode() == 200) {
-                    BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream()));
-                    StringBuilder sb = new StringBuilder(); String line;
-                    while ((line = br.readLine()) != null) sb.append(line);
-                    JSONObject j = new JSONObject(sb.toString());
-                    int remoteCode = j.optInt("versionCode", 4);
-                    String remoteName = j.optString("versionName", "2.1");
-                    String notes = j.optString("changelog", "Pembaruan tersedia");
-                    String apkUrl = j.optString("apkUrl", "");
-                    if (apkUrl.isEmpty()) {
-                        apkUrl = new String(android.util.Base64.decode("aHR0cHM6Ly9naXRodWIuY29tL2NyaXNuYWFyYmFuaS1zaGlwLWl0L0FwbGlrYXNpX3NheWEvcmVsZWFzZXMvbGF0ZXN0L2Rvd25sb2FkL2FwcC1yZWxlYXNlLmFwaw==", 0));
-                    }
-                    PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
-                    int localCode = Build.VERSION.SDK_INT >= 28 ? (int) pi.getLongVersionCode() : pi.versionCode;
-                    final String finalApk = apkUrl;
-                    runOnUiThread(() -> {
-                        if (remoteCode > localCode) {
-                            webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(100,'Pembaruan v" + remoteName + " ditemukan!');", null);
-                            String js = "if(window.showAppUpdate)showAppUpdate(" + JSONObject.quote(remoteName) + "," + JSONObject.quote(notes) + "," + JSONObject.quote(finalApk) + ");";
-                            webView.evaluateJavascript(js, null);
-                        } else if (!silent) {
-                            webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(100,'✓ Versi terbaru terpasang (v" + pi.versionName + ")');", null);
-                            Toast.makeText(this, "Aplikasi sudah versi terbaru (v" + pi.versionName + ")", Toast.LENGTH_SHORT).show();
-                        }
-                    });
-                } else if (!silent) {
-                    runOnUiThread(() -> { webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(-1,'');", null); try { Toast.makeText(this, "Aplikasi sudah versi terbaru (v" + getPackageManager().getPackageInfo(getPackageName(), 0).versionName + ")", Toast.LENGTH_SHORT).show(); } catch (Exception ignored) {} });
+                String relUrl = new String(android.util.Base64.decode("aHR0cHM6Ly9naXRodWIuY29tL2NyaXNuYWFyYmFuaS1zaGlwLWl0L0FwbGlrYXNpX3NheWEvcmVsZWFzZXMvbGF0ZXN0L2Rvd25sb2FkL3ZlcnNpb24uanNvbg==", 0)) + "?t=" + System.currentTimeMillis();
+                HttpURLConnection c = (HttpURLConnection) new URL(relUrl).openConnection();
+                c.setInstanceFollowRedirects(true);
+                c.setRequestProperty("User-Agent", "MediaSaverPro-Updater");
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(10000);
+                int code = c.getResponseCode();
+                if (code != 200) throw new Exception("HTTP " + code);
+
+                BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream()));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+                JSONObject jo = new JSONObject(sb.toString());
+
+                int remoteCode = jo.optInt("versionCode", 0);
+                String remoteName = jo.optString("versionName", "");
+                String notes = jo.optString("changelog", "Pembaruan aplikasi tersedia.");
+                String apkUrl = jo.optString("apkUrl", "");
+                if (apkUrl.isEmpty()) {
+                    apkUrl = new String(android.util.Base64.decode("aHR0cHM6Ly9naXRodWIuY29tL2NyaXNuYWFyYmFuaS1zaGlwLWl0L0FwbGlrYXNpX3NheWEvcmVsZWFzZXMvbGF0ZXN0L2Rvd25sb2FkL2FwcC1yZWxlYXNlLmFwaw==", 0));
                 }
+
+                android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                long localCode = android.os.Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+
+                final String finalApkUrl = apkUrl;
+                runOnUiThread(() -> {
+                    if (remoteCode > localCode) {
+                        webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(100,'Pembaruan v" + remoteName + " ditemukan!');", null);
+                        webView.evaluateJavascript("showAppUpdate(" + JSONObject.quote(remoteName) + "," + JSONObject.quote(notes) + "," + JSONObject.quote(finalApkUrl) + ");", null);
+                    } else if (!silent) {
+                        webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(100,'✓ Aplikasi sudah versi terbaru (v" + pi.versionName + ")');", null);
+                        Toast.makeText(this, "Aplikasi sudah versi terbaru (v" + pi.versionName + ")", Toast.LENGTH_SHORT).show();
+                    }
+                });
             } catch (Exception e) {
-                if (!silent) runOnUiThread(() -> Toast.makeText(this, "Gagal memeriksa update GitHub", Toast.LENGTH_SHORT).show());
+                if (!silent) {
+                    final String msg = e.getMessage() != null ? e.getMessage() : "Gagal terhubung";
+                    runOnUiThread(() -> {
+                        webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(-1,'Gagal cek update: " + msg.replace("'", "") + "');", null);
+                        Toast.makeText(this, "Gagal cek update: " + msg, Toast.LENGTH_SHORT).show();
+                    });
+                }
             }
         }).start();
     }
