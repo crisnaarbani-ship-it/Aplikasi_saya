@@ -233,18 +233,24 @@ function getH(){return JSON.parse(localStorage.getItem('tk_hist')||'[]')}
 function saveH(h){localStorage.setItem('tk_hist',JSON.stringify(h.slice(0,50)))}
 
 function dl(){
-  if(!M||dlLock)return;
-  const q=ql.value,ext=q==='mp3'?'.mp3':'.mp4',prefix=M.url.includes('youtu')?'YT_':'TT_',fn=prefix+q.toUpperCase()+'_'+M.id+ext;
-  const h=getH(),existing=h.find(x=>x.fn===fn&&!x.err);
-  if(existing){st.innerText=!existing.done?'File ini sedang dalam antrean unduhan!':'File ini sudah pernah diunduh (lihat riwayat).';return}
-  dlLock=true;dlBtn.disabled=true;setTimeout(()=>{dlLock=false;dlBtn.disabled=false},1200);
-  st.innerText='';
-  const b=bridge(),taskId='t_'+Date.now(),curDir=(b&&b.getSavedFolder)?b.getSavedFolder():simDir;
-  if(b&&b.startEngineDownload)b.startEngineDownload(taskId,M.url,q,fn);
-  h.unshift({taskId,dlId:-1,fn,dir:curDir,q:q.toUpperCase(),done:!b,pct:b?0:100,szTxt:b?'Menyiapkan...':'Selesai',postAct:postSel.value,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});
-  saveH(h);renderH();
+if(!M||dlLock)return;
+const isDocMode=Boolean(M.isDoc)||(document.getElementById("platSel")&&document.getElementById("platSel").value==="doc");
+const q=isDocMode?"DOC":ql.value;
+const ext=isDocMode?"":(q==="mp3"?".mp3":".mp4");
+const prefix=M.url.includes("youtu")?"YT_":"TT_";
+const fn=isDocMode?(M.docName||"Dokumen_"+Date.now()+".pdf"):(prefix+q.toUpperCase()+"_"+M.id+ext);
+const h=getH(),existing=h.find(x=>x.fn===fn&&!x.err);
+if(existing){st.innerText=!existing.done?"File ini sedang dalam antrean unduhan!":"File ini sudah pernah diunduh (lihat riwayat).";return;}
+dlLock=true;dlBtn.disabled=true;setTimeout(()=>{dlLock=false;dlBtn.disabled=false;},1200);st.innerText="";
+const taskId="t_"+Date.now(),curDir=(window.AndroidBridge&&AndroidBridge.getSavedFolder)?AndroidBridge.getSavedFolder():"Download";
+if(isDocMode){
+if(window.AndroidBridge&&AndroidBridge.startDocumentDownload)AndroidBridge.startDocumentDownload(taskId,M.url,fn);
+}else{
+if(window.AndroidBridge&&AndroidBridge.startEngineDownload)AndroidBridge.startEngineDownload(taskId,M.url,q,fn);
 }
-
+h.unshift({taskId,dlId:-1,fn,dir:curDir,q:q.toUpperCase(),done:false,pct:0,szTxt:"Menyiapkan...",postAct:postSel.value,time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})});
+saveH(h);renderH();
+}
 function pickDir(){
   const b=bridge();
   if(b&&b.pickDownloadFolder){b.pickDownloadFolder()}
