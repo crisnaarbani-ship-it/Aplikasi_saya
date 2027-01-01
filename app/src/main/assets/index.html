@@ -446,46 +446,29 @@ document.addEventListener("DOMContentLoaded", function() {
 (function() {
   function syncVersionFromHeader() {
     var hdr = document.getElementById("hdrVer");
-    var hdrText = hdr ? hdr.textContent : document.body.innerText;
+    var hdrText = hdr ? hdr.textContent : "";
     var match = hdrText.match(/v(\d+\.\d+(?:\.\d+)?)/i);
-    if (match && match[1]) {
-      var ver = match[1];
-      var abt = document.getElementById("aboutVer");
-      if (abt) abt.textContent = ver;
-      document.querySelectorAll("*").forEach(function(el) {
-        if (el.children.length === 0 && /Versi\s+\d+\.\d+/.test(el.textContent)) {
-          el.textContent = el.textContent.replace(/Versi\s+\d+\.\d+(?:\.\d+)?/, "Versi " + ver);
-        }
-      });
-    }
+    var ver = (match && match[1]) ? match[1] : ((window.AndroidBridge && AndroidBridge.getAppVersion) ? AndroidBridge.getAppVersion() : "");
+    if (!ver) return;
+
+    var abt = document.getElementById("aboutVer");
+    if (abt) abt.textContent = ver;
+
+    document.querySelectorAll("*").forEach(function(el) {
+      if (el.children.length === 0 && /Versi\s+\d+\.\d+/.test(el.textContent)) {
+        el.textContent = el.textContent.replace(/Versi\s+\d+\.\d+(?:\.\d+)?/, "Versi " + ver);
+      }
+    });
   }
+
   window.addEventListener("load", syncVersionFromHeader);
+  document.addEventListener("click", syncVersionFromHeader);
   setTimeout(syncVersionFromHeader, 400);
-})();
-</script>
-<script>
-(function() {
-  function syncUI() {
-    if (window.AndroidBridge && AndroidBridge.getAppVersion) {
-      var v = AndroidBridge.getAppVersion();
-      var hdr = document.getElementById("hdrVer");
-      if (hdr) hdr.innerText = "TikTok & Youtube • v" + v;
-      var abt = document.getElementById("aboutVer");
-      if (abt) abt.innerText = v;
-      document.querySelectorAll("*").forEach(function(el) {
-        if (el.children.length === 0 && el.textContent.includes("Versi 2.7.")) {
-          el.textContent = el.textContent.replace(/2\.7\.\d+/, v);
-        }
-      });
-    }
-  }
-  window.addEventListener("load", syncUI);
-  setTimeout(syncUI, 300);
 
   var origUpd = window.onUpdProg;
   window.onUpdProg = function(p, msg) {
     document.querySelectorAll("*").forEach(function(el) {
-      if (el.children.length === 0 && (el.textContent.includes("Menyiapkan...") || el.id === "updStatus" || el.id === "updText")) {
+      if (el.children.length === 0 && (el.textContent.indexOf("Menyiapkan...") !== -1 || el.id === "updStatus" || el.id === "updText")) {
         el.style.display = (p < 0) ? "none" : "block";
       }
     });
