@@ -101,23 +101,43 @@ public class MainActivity extends Activity {
     }
 
     public void downloadAndInstallApk(String apkUrl) {
-        runOnUiThread(() -> Toast.makeText(this, "Mengunduh pembaruan APK...", Toast.LENGTH_LONG).show());
         new Thread(() -> {
             try {
+                runOnUiThread(() -> webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(0,'Menghubungkan ke GitHub Releases...');", null));
                 File outApk = new File(getCacheDir(), "update_app.apk");
+                if (outApk.exists()) outApk.delete();
                 HttpURLConnection c = (HttpURLConnection) new URL(apkUrl).openConnection();
                 c.setInstanceFollowRedirects(true);
+                c.setConnectTimeout(10000);
+                int total = c.getContentLength();
                 try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(outApk)) {
-                    byte[] buf = new byte[8192]; int len;
-                    while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
+                    byte[] buf = new byte[8192]; int len; long cur = 0; int lastPct = -1;
+                    while ((len = in.read(buf)) > 0) {
+                        out.write(buf, 0, len);
+                        cur += len;
+                        int pct = total > 0 ? (int)((cur * 100L) / total) : 50;
+                        if (pct != lastPct) {
+                            lastPct = pct;
+                            String mbInfo = total > 0 ? String.format("%.1f / %.1f MB", cur/1048576.0, total/1048576.0) : String.format("%.1f MB", cur/1048576.0);
+                            final int fp = pct;
+                            final String msg = "Mengunduh pembaruan " + fp + "% (" + mbInfo + ")";
+                            runOnUiThread(() -> webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(" + fp + "," + JSONObject.quote(msg) + ");", null));
+                        }
+                    }
                 }
+                runOnUiThread(() -> webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(100,'Selesai! Membuka pemasang aplikasi...');", null));
+                Thread.sleep(500);
                 Uri apkUri = androidx.core.content.FileProvider.getUriForFile(this, "com.custom.tiktokdl.provider", outApk);
                 Intent intent = new Intent(Intent.ACTION_VIEW);
                 intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(intent);
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "Gagal memasang APK: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                final String err = e.getMessage() != null ? e.getMessage() : "Error";
+                runOnUiThread(() -> {
+                    webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(-1,'Gagal mengunduh update');", null);
+                    Toast.makeText(this, "Gagal memasang APK: " + err, Toast.LENGTH_LONG).show();
+                });
             }
         }).start();
     }
