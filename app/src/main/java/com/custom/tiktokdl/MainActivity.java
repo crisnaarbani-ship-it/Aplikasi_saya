@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
     }
 
     public void checkGithubUpdate(boolean silent) {
+        runOnUiThread(() -> webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(25,'Memeriksa rilis GitHub...');", null));
         new Thread(() -> {
             try {
                 String verUrl = new String(android.util.Base64.decode("aHR0cHM6Ly9naXRodWIuY29tL2NyaXNuYWFyYmFuaS1zaGlwLWl0L0FwbGlrYXNpX3NheWEvcmVsZWFzZXMvbGF0ZXN0L2Rvd25sb2FkL3ZlcnNpb24uanNvbg==", 0));
@@ -85,9 +86,11 @@ public class MainActivity extends Activity {
                     final String finalApk = apkUrl;
                     runOnUiThread(() -> {
                         if (remoteCode > localCode) {
+                            webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(100,'Pembaruan v" + remoteName + " ditemukan!');", null);
                             String js = "if(window.showAppUpdate)showAppUpdate(" + JSONObject.quote(remoteName) + "," + JSONObject.quote(notes) + "," + JSONObject.quote(finalApk) + ");";
                             webView.evaluateJavascript(js, null);
                         } else if (!silent) {
+                            webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(100,'✓ Versi terbaru terpasang (v" + pi.versionName + ")');", null);
                             Toast.makeText(this, "Aplikasi sudah versi terbaru (v" + pi.versionName + ")", Toast.LENGTH_SHORT).show();
                         }
                     });
@@ -207,7 +210,7 @@ public class MainActivity extends Activity {
         }
         if (!"open".equals(action)) return;
         try {
-            String mime = "*/*";
+            String mime = DocumentDownloader.getMimeType(outName);
             String low = outName.toLowerCase();
             if (low.endsWith(".mp4")) mime = "video/mp4";
             else if (low.endsWith(".mp3")) mime = "audio/mpeg";
@@ -348,44 +351,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void startDocumentDownload(String taskId, String rawUrl, String outName) {
-            act.progressMap.put(taskId, "0|0|Menghubungkan dokumen...");
-            new Thread(() -> {
-                File tmpDir = new File(act.getCacheDir(), "dl_" + taskId);
-                if (!tmpDir.exists()) tmpDir.mkdirs();
-                try {
-                    String u = rawUrl.trim();
-                    String gdPrefix = new String(android.util.Base64.decode("aHR0cHM6Ly9kcml2ZS5nb29nbGUuY29tL2ZpbGUvZC8=", 0));
-                    if (u.startsWith(gdPrefix)) {
-                        String id = u.substring(gdPrefix.length()).split("/")[0];
-                        u = new String(android.util.Base64.decode("aHR0cHM6Ly9kcml2ZS5nb29nbGUuY29tL3VjP2V4cG9ydD1kb3dubG9hZCZpZD0=", 0)) + id;
-                    }
-                    HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
-                    c.setInstanceFollowRedirects(true);
-                    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36");
-                    c.setConnectTimeout(12000);
-                    c.setReadTimeout(20000);
-                    int tot = c.getContentLength();
-                    File outTmp = new File(tmpDir, outName);
-                    try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(outTmp)) {
-                        byte[] buf = new byte[8192]; int len; long cur = 0; int lastP = -1;
-                        while ((len = in.read(buf)) > 0) {
-                            out.write(buf, 0, len);
-                            cur += len;
-                            int pct = tot > 0 ? (int)((cur * 98L) / tot) : 50;
-                            if (pct != lastP) {
-                                lastP = pct;
-                                String mb = tot > 0 ? String.format("%.1f/%.1f MB", cur/1048576.0, tot/1048576.0) : String.format("%.1f MB", cur/1048576.0);
-                                act.progressMap.put(taskId, "0|" + pct + "|Mengunduh " + pct + "% (" + mb + ")");
-                            }
-                        }
-                    }
-                    act.moveOutputFile(outTmp, outName);
-                    tmpDir.delete();
-                    act.progressMap.put(taskId, "1|100|Selesai");
-                } catch (Exception e) {
-                    act.progressMap.put(taskId, "2|0|Gagal unduh dokumen");
-                }
-            }).start();
+            DocumentDownloader.download(act, taskId, rawUrl, outName, act.progressMap);
         }
 
         @JavascriptInterface public boolean getAutoUpdate() { return act.getSharedPreferences("tk_prefs", Context.MODE_PRIVATE).getBoolean("auto_update", true); }
