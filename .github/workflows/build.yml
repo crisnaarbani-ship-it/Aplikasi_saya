@@ -31,5 +31,7 @@ jobs:
         with:
           tag_name: v-latest
           name: Latest Release
-          files: app/build/outputs/apk/release/app-release.apk
+          files: |
+            app/build/outputs/apk/release/app-release.apk
+            version.json
           prerelease: false
