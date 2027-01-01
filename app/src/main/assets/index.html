@@ -431,4 +431,15 @@ if(document.getElementById("updPctTxt"))updPctTxt.innerText=pct+"%";
 if(document.getElementById("updStTxt"))updStTxt.innerText=msg;
 }
 
-</script></body></html>
+</script><script>
+document.addEventListener("DOMContentLoaded", function() {
+  if (window.AndroidBridge && AndroidBridge.getAppVersion) {
+    var v = AndroidBridge.getAppVersion();
+    var h = document.getElementById("hdrVer");
+    if (h) h.innerText = "TikTok & Youtube • v" + v;
+    var a = document.getElementById("aboutVer");
+    if (a) a.innerText = v;
+  }
+});
+</script>
+</body></html>

@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
                         }
                     });
                 } else if (!silent) {
-                    runOnUiThread(() -> Toast.makeText(this, "Belum ada rilis baru di GitHub", Toast.LENGTH_SHORT).show());
+                    runOnUiThread(() -> { webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(-1,'');", null); Toast.makeText(this, "Aplikasi sudah versi terbaru (v" + remoteName + ")", Toast.LENGTH_SHORT).show(); });
                 }
             } catch (Exception e) {
                 if (!silent) runOnUiThread(() -> Toast.makeText(this, "Gagal memeriksa update GitHub", Toast.LENGTH_SHORT).show());
@@ -524,28 +524,38 @@ public class MainActivity extends Activity {
         }
 
 
-        @JavascriptInterface
-        public void openDownloadedFile(String fn, String dir) {
-            try {
-                String mime = fn.endsWith(".mp3") ? "audio/*" : "video/*";
-                String treeStr = act.getSharedPreferences("tk_prefs", Context.MODE_PRIVATE).getString("folder_uri", "");
-                Uri targetUri = null;
-                if (!treeStr.isEmpty()) {
-                    Uri treeUri = Uri.parse(treeStr);
-                    targetUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri) + "/" + fn);
-                } else {
-                    File f = new File(new File(Environment.getExternalStorageDirectory(), dir != null ? dir : "Download"), fn);
-                    if (!f.exists()) f = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), fn);
-                    targetUri = Uri.fromFile(f);
+            @JavascriptInterface
+    public void openDownloadedFile(String fn, String dir) {
+        try {
+            String low = fn.toLowerCase();
+            String mime = DocumentDownloader.getMimeType(fn);
+            if (low.endsWith(".mp4") || low.endsWith(".mkv") || low.endsWith(".webm")) mime = "video/mp4";
+            else if (low.endsWith(".mp3") || low.endsWith(".m4a")) mime = "audio/mpeg";
+
+            String treeStr = act.getSharedPreferences("tk_prefs", Context.MODE_PRIVATE).getString("folder_uri", "");
+            Uri targetUri = null;
+            if (!treeStr.isEmpty()) {
+                Uri treeUri = Uri.parse(treeStr);
+                targetUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri) + "/" + fn);
+            } else {
+                File f = new File(new File(Environment.getExternalStorageDirectory(), dir != null && !dir.isEmpty() ? dir : "Download"), fn);
+                if (!f.exists()) f = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), fn);
+                if (f.exists()) {
+                    targetUri = androidx.core.content.FileProvider.getUriForFile(act, "com.custom.tiktokdl.provider", f);
                 }
+            }
+            if (targetUri != null) {
                 Intent intent = new Intent(Intent.ACTION_VIEW);
                 intent.setDataAndType(targetUri, mime);
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                act.startActivity(intent);
-            } catch (Exception e) {
+                act.startActivity(Intent.createChooser(intent, "Buka file dengan..."));
+            } else {
                 openFileLocation();
             }
+        } catch (Exception e) {
+            openFileLocation();
         }
+    }
 
         @JavascriptInterface
         public void openFileLocation() {
