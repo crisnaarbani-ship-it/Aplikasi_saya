@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
                         }
                     });
                 } else if (!silent) {
-                    runOnUiThread(() -> { webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(-1,'');", null); Toast.makeText(this, "Aplikasi sudah versi terbaru (v" + remoteName + ")", Toast.LENGTH_SHORT).show(); });
+                    runOnUiThread(() -> { webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(-1,'');", null); try { Toast.makeText(this, "Aplikasi sudah versi terbaru (v" + getPackageManager().getPackageInfo(getPackageName(), 0).versionName + ")", Toast.LENGTH_SHORT).show(); } catch (Exception ignored) {} });
                 }
             } catch (Exception e) {
                 if (!silent) runOnUiThread(() -> Toast.makeText(this, "Gagal memeriksa update GitHub", Toast.LENGTH_SHORT).show());
