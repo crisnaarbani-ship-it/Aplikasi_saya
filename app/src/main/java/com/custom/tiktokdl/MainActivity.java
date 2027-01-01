@@ -65,31 +65,55 @@ public class MainActivity extends Activity {
     public void checkGithubUpdate(boolean silent) {
         if (!silent) {
             runOnUiThread(() -> {
-                Toast.makeText(this, "Mengecek pembaruan ke GitHub...", Toast.LENGTH_SHORT).show();
                 webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(35,'Mengecek rilis GitHub...');", null);
             });
         }
         new Thread(() -> {
             try {
-                String relUrl = new String(android.util.Base64.decode("aHR0cHM6Ly9naXRodWIuY29tL2NyaXNuYWFyYmFuaS1zaGlwLWl0L0FwbGlrYXNpX3NheWEvcmVsZWFzZXMvbGF0ZXN0L2Rvd25sb2FkL3ZlcnNpb24uanNvbg==", 0)) + "?t=" + System.currentTimeMillis();
-                HttpURLConnection c = (HttpURLConnection) new URL(relUrl).openConnection();
-                c.setInstanceFollowRedirects(true);
+                String apiRel = new String(android.util.Base64.decode("aHR0cHM6Ly9hcGkuZ2l0aHViLmNvbS9yZXBvcy9jcmlzbmFhcmJhbmktc2hpcC1pdC9BcGxpa2FzaV9zYXlhL3JlbGVhc2VzL2xhdGVzdA==", 0));
+                HttpURLConnection c = (HttpURLConnection) new URL(apiRel).openConnection();
+                c.setRequestProperty("Accept", "application/vnd.github+json");
                 c.setRequestProperty("User-Agent", "MediaSaverPro-Updater");
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(10000);
-                int code = c.getResponseCode();
-                if (code != 200) throw new Exception("HTTP " + code);
+                if (c.getResponseCode() != 200) throw new Exception("GitHub API HTTP " + c.getResponseCode());
 
                 BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream()));
                 StringBuilder sb = new StringBuilder();
                 String line;
                 while ((line = br.readLine()) != null) sb.append(line);
-                JSONObject jo = new JSONObject(sb.toString());
+                JSONObject relObj = new JSONObject(sb.toString());
+                org.json.JSONArray assets = relObj.optJSONArray("assets");
+
+                String verJsonUrl = "";
+                String apkUrl = "";
+                if (assets != null) {
+                    for (int i = 0; i < assets.length(); i++) {
+                        JSONObject a = assets.getJSONObject(i);
+                        String nm = a.optString("name", "");
+                        String dl = a.optString("browser_download_url", "");
+                        if (nm.equals("version.json")) verJsonUrl = dl;
+                        if (nm.endsWith(".apk")) apkUrl = dl;
+                    }
+                }
+                if (verJsonUrl.isEmpty()) {
+                    verJsonUrl = new String(android.util.Base64.decode("aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL2NyaXNuYWFyYmFuaS1zaGlwLWl0L0FwbGlrYXNpX3NheWEvbWFpbi92ZXJzaW9uLmpzb24=", 0)) + "?t=" + System.currentTimeMillis();
+                }
+
+                HttpURLConnection vc = (HttpURLConnection) new URL(verJsonUrl).openConnection();
+                vc.setInstanceFollowRedirects(true);
+                vc.setRequestProperty("User-Agent", "MediaSaverPro-Updater");
+                vc.setConnectTimeout(10000);
+                if (vc.getResponseCode() != 200) throw new Exception("Version HTTP " + vc.getResponseCode());
+
+                BufferedReader vbr = new BufferedReader(new InputStreamReader(vc.getInputStream()));
+                StringBuilder vsb = new StringBuilder();
+                while ((line = vbr.readLine()) != null) vsb.append(line);
+                JSONObject jo = new JSONObject(vsb.toString());
 
                 int remoteCode = jo.optInt("versionCode", 0);
                 String remoteName = jo.optString("versionName", "");
                 String notes = jo.optString("changelog", "Pembaruan aplikasi tersedia.");
-                String apkUrl = jo.optString("apkUrl", "");
                 if (apkUrl.isEmpty()) {
                     apkUrl = new String(android.util.Base64.decode("aHR0cHM6Ly9naXRodWIuY29tL2NyaXNuYWFyYmFuaS1zaGlwLWl0L0FwbGlrYXNpX3NheWEvcmVsZWFzZXMvbGF0ZXN0L2Rvd25sb2FkL2FwcC1yZWxlYXNlLmFwaw==", 0));
                 }
@@ -103,7 +127,7 @@ public class MainActivity extends Activity {
                         webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(100,'Pembaruan v" + remoteName + " ditemukan!');", null);
                         webView.evaluateJavascript("showAppUpdate(" + JSONObject.quote(remoteName) + "," + JSONObject.quote(notes) + "," + JSONObject.quote(finalApkUrl) + ");", null);
                     } else if (!silent) {
-                        webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(100,'✓ Aplikasi sudah versi terbaru (v" + pi.versionName + ")');", null);
+                        webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(100,'✓ Versi terbaru (v" + pi.versionName + ")');", null);
                         Toast.makeText(this, "Aplikasi sudah versi terbaru (v" + pi.versionName + ")", Toast.LENGTH_SHORT).show();
                     }
                 });
@@ -111,8 +135,8 @@ public class MainActivity extends Activity {
                 if (!silent) {
                     final String msg = e.getMessage() != null ? e.getMessage() : "Gagal terhubung";
                     runOnUiThread(() -> {
-                        webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(-1,'Gagal cek update: " + msg.replace("'", "") + "');", null);
-                        Toast.makeText(this, "Gagal cek update: " + msg, Toast.LENGTH_SHORT).show();
+                        webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(-1,'" + msg.replace("'", "") + "');", null);
+                        Toast.makeText(this, "Gagal cek update: " + msg, Toast.LENGTH_LONG).show();
                     });
                 }
             }
