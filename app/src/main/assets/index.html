@@ -442,4 +442,25 @@ document.addEventListener("DOMContentLoaded", function() {
   }
 });
 </script>
+<script>
+(function() {
+  function syncVersionFromHeader() {
+    var hdr = document.getElementById("hdrVer");
+    var hdrText = hdr ? hdr.textContent : document.body.innerText;
+    var match = hdrText.match(/v(\d+\.\d+(?:\.\d+)?)/i);
+    if (match && match[1]) {
+      var ver = match[1];
+      var abt = document.getElementById("aboutVer");
+      if (abt) abt.textContent = ver;
+      document.querySelectorAll("*").forEach(function(el) {
+        if (el.children.length === 0 && /Versi\s+\d+\.\d+/.test(el.textContent)) {
+          el.textContent = el.textContent.replace(/Versi\s+\d+\.\d+(?:\.\d+)?/, "Versi " + ver);
+        }
+      });
+    }
+  }
+  window.addEventListener("load", syncVersionFromHeader);
+  setTimeout(syncVersionFromHeader, 400);
+})();
+</script>
 </body></html>
