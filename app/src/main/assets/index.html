@@ -137,7 +137,7 @@ const bridge=()=>window.AndroidBridge||null;
 function onEngineReady(){if(splash)splash.classList.add('hide')}
 setTimeout(onEngineReady,1200);
 
-function openDrawer(){dBg.classList.add("open");drawer.classList.add("open");if(document.getElementById("menuArrow"))menuArrow.classList.add("down");try{syncAllVersion();window.addEventListener("load", syncAllVersion);refreshPermStatus();dBg.classList.add('open');drawer.classList.add('open')}
+function openDrawer(){dBg.classList.add("open");drawer.classList.add("open");if(document.getElementById("menuArrow"))menuArrow.classList.add("down");try{syncAllVersion();window.addEventListener("load", syncAllVersion);refreshPermStatus();dBg.classList.add('open');drawer.classList.add('open')}catch(e){}}
 function closeDrawer(){dBg.classList.remove('open');drawer.classList.remove('open')}
 function showTab(n){[1,2,3].forEach(i=>{$('dt'+i).classList.toggle('act',i===n);$('p'+i).style.display=i===n?'flex':'none'})}
 function toggleUpd(v){const b=bridge();if(b&&b.setAutoUpdate)b.setAutoUpdate(v)}
