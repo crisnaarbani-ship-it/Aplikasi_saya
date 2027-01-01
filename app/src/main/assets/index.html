@@ -205,17 +205,20 @@ async function pst(){
 }
 
 function go(){
-  const v=u.value.trim();
-  if(!v){st.innerText='Masukkan link terlebih dahulu';return}
-  st.innerText='';rb.style.display='none';fb.disabled=true;fb.innerText='Mengekstrak info...';
-  const b=bridge();
-  if(b&&b.fetchMediaInfo){
-    try{b.fetchMediaInfo(v)}catch(e){b.fetchMediaInfo()}
-  }else{
-    setTimeout(()=>onMediaInfo(JSON.stringify({id:Math.random().toString(36).slice(2,10),title:'Sample_'+PLAT.toUpperCase()+'_Video',author:'@creator',thumb:''})),500);
-  }
+const v=u.value.trim();if(!v){st.innerText="Masukkan link terlebih dahulu";return}
+const curPlat=document.getElementById("platSel")?document.getElementById("platSel").value:PLAT;
+st.innerText="";rb.style.display="none";
+if(curPlat==="doc"){
+let rawName=v.split("?")[0].split("/").pop()||"";
+if(!rawName||!rawName.includes("."))rawName="Dokumen_"+Date.now()+".pdf";
+rawName=decodeURIComponent(rawName).replace(/[^a-zA-Z0-9._-]/g,"_");
+M={url:v,id:String(Date.now()),title:rawName,author:"File Dokumen • Siap Unduh",isDoc:true,docName:rawName};
+im.style.display="none";tt.innerText=rawName;au.innerText="File Dokumen • Siap Unduh";
+ql.style.display="none";rb.style.display="block";return;
 }
-
+im.style.display="block";ql.style.display="block";fb.disabled=true;fb.innerText="Mengekstrak info...";
+if(window.AndroidBridge&&AndroidBridge.fetchMediaInfo)AndroidBridge.fetchMediaInfo(v);else{fb.disabled=false;fb.innerText="Proses Tautan";}
+}
 function onMediaInfo(raw){
   fb.disabled=false;fb.innerText='Proses Tautan';
   try{
