@@ -104,7 +104,9 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 runOnUiThread(() -> webView.evaluateJavascript("if(window.onUpdProg)onUpdProg(0,'Menghubungkan ke GitHub Releases...');", null));
-                File dlDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS); if (dlDir != null File outApk = new File(getCacheDir(), "update_app.apk");File outApk = new File(getCacheDir(), "update_app.apk"); !dlDir.exists()) dlDir.mkdirs(); File outApk = new File(dlDir != null ? dlDir : getCacheDir(), "update_app.apk");
+                File dlDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                if (dlDir != null && !dlDir.exists()) dlDir.mkdirs();
+                File outApk = new File(dlDir != null ? dlDir : getCacheDir(), "update_app.apk");
                 if (outApk.exists()) outApk.delete();
 
                 String curUrl = apkUrl;
