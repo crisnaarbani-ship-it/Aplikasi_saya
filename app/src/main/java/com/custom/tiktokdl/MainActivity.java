@@ -176,6 +176,42 @@ public class MainActivity extends Activity {
         }
     }
 
+    public void runPostAction(String outName, String action) {
+        if ("folder".equals(action)) {
+            try { startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {}
+            return;
+        }
+        if (!"open".equals(action)) return;
+        try {
+            String mime = "*/*";
+            String low = outName.toLowerCase();
+            if (low.endsWith(".mp4")) mime = "video/mp4";
+            else if (low.endsWith(".mp3")) mime = "audio/mpeg";
+            else if (low.endsWith(".pdf")) mime = "application/pdf";
+            else if (low.endsWith(".zip")) mime = "application/zip";
+            else if (low.endsWith(".doc") || low.endsWith(".docx")) mime = "application/msword";
+            else if (low.endsWith(".xls") || low.endsWith(".xlsx")) mime = "application/vnd.ms-excel";
+
+            Uri targetUri = null;
+            String treeStr = getSharedPreferences("tk_prefs", MODE_PRIVATE).getString("folder_uri", "");
+            if (!treeStr.isEmpty()) {
+                Uri treeUri = Uri.parse(treeStr);
+                targetUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri) + "/" + outName);
+            } else {
+                File f = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), outName);
+                if (f.exists()) targetUri = androidx.core.content.FileProvider.getUriForFile(this, "com.custom.tiktokdl.provider", f);
+            }
+            if (targetUri != null) {
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(targetUri, mime);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            }
+        } catch (Exception e) {
+            runOnUiThread(() -> Toast.makeText(this, "File tersimpan, tidak ada aplikasi pembuka otomatis", Toast.LENGTH_SHORT).show());
+        }
+    }
+
     public void saveFolder(String path, String uriStr) {
         if (path == null || path.trim().isEmpty()) path = "Download";
         path = path.replaceAll("^/+|/+$", "");
@@ -277,6 +313,53 @@ public class MainActivity extends Activity {
                     act.runOnUiThread(() -> Toast.makeText(act, "QRIS tersimpan di Pictures/QRIS_Donasi_MediaSaver.jpg", Toast.LENGTH_LONG).show());
                 } catch (Exception e) {
                     act.runOnUiThread(() -> Toast.makeText(act, "Gagal menyimpan QRIS", Toast.LENGTH_SHORT).show());
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void triggerPostAction(String outName, String action) {
+            act.runPostAction(outName, action);
+        }
+
+        @JavascriptInterface
+        public void startDocumentDownload(String taskId, String rawUrl, String outName) {
+            act.progressMap.put(taskId, "0|0|Menghubungkan dokumen...");
+            new Thread(() -> {
+                File tmpDir = new File(act.getCacheDir(), "dl_" + taskId);
+                if (!tmpDir.exists()) tmpDir.mkdirs();
+                try {
+                    String u = rawUrl.trim();
+                    String gdPrefix = new String(android.util.Base64.decode("aHR0cHM6Ly9kcml2ZS5nb29nbGUuY29tL2ZpbGUvZC8=", 0));
+                    if (u.startsWith(gdPrefix)) {
+                        String id = u.substring(gdPrefix.length()).split("/")[0];
+                        u = new String(android.util.Base64.decode("aHR0cHM6Ly9kcml2ZS5nb29nbGUuY29tL3VjP2V4cG9ydD1kb3dubG9hZCZpZD0=", 0)) + id;
+                    }
+                    HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+                    c.setInstanceFollowRedirects(true);
+                    c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36");
+                    c.setConnectTimeout(12000);
+                    c.setReadTimeout(20000);
+                    int tot = c.getContentLength();
+                    File outTmp = new File(tmpDir, outName);
+                    try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(outTmp)) {
+                        byte[] buf = new byte[8192]; int len; long cur = 0; int lastP = -1;
+                        while ((len = in.read(buf)) > 0) {
+                            out.write(buf, 0, len);
+                            cur += len;
+                            int pct = tot > 0 ? (int)((cur * 98L) / tot) : 50;
+                            if (pct != lastP) {
+                                lastP = pct;
+                                String mb = tot > 0 ? String.format("%.1f/%.1f MB", cur/1048576.0, tot/1048576.0) : String.format("%.1f MB", cur/1048576.0);
+                                act.progressMap.put(taskId, "0|" + pct + "|Mengunduh " + pct + "% (" + mb + ")");
+                            }
+                        }
+                    }
+                    act.moveOutputFile(outTmp, outName);
+                    tmpDir.delete();
+                    act.progressMap.put(taskId, "1|100|Selesai");
+                } catch (Exception e) {
+                    act.progressMap.put(taskId, "2|0|Gagal unduh dokumen");
                 }
             }).start();
         }

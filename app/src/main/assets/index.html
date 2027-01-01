@@ -21,6 +21,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#070b14;color:#f8fafc}
 h1{margin:0;font-size:17px}p{margin:1px 0 0;font-size:11.5px;color:#94a3b8}
 .menu-btn{width:36px;height:36px;border-radius:10px;border:1px solid #1e293b;background:#0b1120;color:#06b6d4;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .tabs{display:flex;gap:8px;margin-bottom:11px}
+.tabs select{margin-top:0;flex:1;padding:9px 10px;font-size:12.5px;background:#0b1120;border:1px solid #1e293b;color:#38bdf8;border-radius:10px}
+.tabs select.act-sel{color:#a7f3d0}
 .tab{flex:1;padding:8px;border-radius:10px;border:1px solid #1e293b;background:#0b1120;color:#94a3b8;font-size:12px;font-weight:700;text-align:center;cursor:pointer}
 .tab.act{background:rgba(6,182,212,.16);border-color:#06b6d4;color:#06b6d4}
 .box{display:flex;align-items:center;background:#0b1120;border:1px solid #1e293b;border-radius:11px;padding:3px 5px 3px 11px;gap:5px}
@@ -79,7 +81,7 @@ input:checked+.sl{background:#06b6d4}input:checked+.sl:before{transform:translat
 <div class="wrap">
 <div class="top-card">
 <div class="hdr"><div class="hdr-l"><div class="logo"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><div><h1>Media Saver Pro</h1><p>TikTok &amp; YouTube • v2.3</p></div></div><button class="menu-btn" onclick="openDrawer()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg></button></div>
-<div class="tabs"><div class="tab act" id="tabTT" onclick="setPlat('tt')">TikTok</div><div class="tab" id="tabYT" onclick="setPlat('yt')">YouTube / Shorts</div></div>
+<div class="tabs"><select id="platSel" onchange="setPlat(this.value)"><option value="tt">Platform: TikTok</option><option value="yt">Platform: YouTube</option><option value="doc">Platform: Dokumen</option></select><select id="postSel" class="act-sel"><option value="save">Selesai: Simpan Saja</option><option value="open">Selesai: Buka File</option><option value="folder">Selesai: Buka Folder</option></select></div>
 <div class="box"><input id="u" placeholder="Tempel link video TikTok..."><button class="ibtn" onclick="u.value=''"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button><button class="ibtn" onclick="pst()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
 <button class="btn" id="fb" onclick="go()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Proses Tautan</button>
 <div class="st" id="st"></div>
@@ -238,7 +240,7 @@ function dl(){
   st.innerText='';
   const b=bridge(),taskId='t_'+Date.now(),curDir=(b&&b.getSavedFolder)?b.getSavedFolder():simDir;
   if(b&&b.startEngineDownload)b.startEngineDownload(taskId,M.url,q,fn);
-  h.unshift({taskId,dlId:-1,fn,dir:curDir,q:q.toUpperCase(),done:!b,pct:b?0:100,szTxt:b?'Menyiapkan...':'Selesai',time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});
+  h.unshift({taskId,dlId:-1,fn,dir:curDir,q:q.toUpperCase(),done:!b,pct:b?0:100,szTxt:b?'Menyiapkan...':'Selesai',postAct:postSel.value,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})});
   saveH(h);renderH();
 }
 

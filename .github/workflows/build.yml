@@ -15,7 +15,7 @@ jobs:
       - name: Auto Sync App Version
         run: |
           VCODE=$((100 + ${{ github.run_number }}))
-          VNAME="2.6.${{ github.run_number }}"
+          VNAME="2.7.${{ github.run_number }}"
           sed -i "s/versionCode [0-9]*/versionCode $VCODE/" app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"$VNAME\"/" app/build.gradle
           cat << JSON > version.json
